@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Games · kenndoesdev</title>
+<meta name="description" content="Simple, fun games to play on your own or with friends.">
+<meta name="theme-color" content="#191919">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<link rel="icon" href="/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Bagel+Fat+One&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#191919;--surface:#222222;--surface2:#2a2a2a;--line:#333333;--line2:#3d3d3d;
+  --ink:#f3f1ec;--muted:#a6a39c;--faint:#77746e;
+  --accent:#ffd166;--accent-ink:#2a2003;--online:#3ddc6a;--danger:#ff6b6b;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+  --r:18px;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left)}
+button,input,textarea{font:inherit;color:inherit}
+button{cursor:pointer}
+a{color:inherit}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+
+/* top bar */
+.top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(var(--bg) 70%,rgba(25,25,25,0))}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0}
+.iconbtn:hover{background:var(--surface2)}
+.iconbtn svg{width:22px;height:22px}
+.acct{position:relative}
+.avatar{width:44px;height:44px;border-radius:50%;border:2px solid var(--line2);background:var(--surface2);display:grid;place-items:center;padding:0;overflow:hidden}
+.avatar svg{width:28px;height:28px;color:var(--muted)}
+.avatar:hover{border-color:var(--faint)}
+.menu{position:absolute;right:0;top:52px;min-width:220px;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:6px;box-shadow:0 18px 40px rgba(0,0,0,.45)}
+.menu .who{padding:10px 12px 12px;border-bottom:1px solid var(--line);margin-bottom:6px}
+.menu .who b{display:block;font-size:.95rem}
+.menu .who small{color:var(--muted);font-size:.8rem}
+.menu button{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:11px 12px;border:0;border-radius:10px;background:none;font-weight:500}
+.menu button:hover,.menu button:focus-visible{background:var(--surface2)}
+.menu svg{width:18px;height:18px;color:var(--muted)}
+
+/* page */
+main{max-width:640px;margin:0 auto;padding:12px 16px 48px}
+.hero{text-align:center;margin:18px 0 28px}
+.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(2.8rem,12vw,4.2rem);letter-spacing:-.03em;line-height:.95;margin:0}
+.hero p{margin:8px 0 0;color:var(--muted);font-weight:500;letter-spacing:.02em}
+.hero p b{color:var(--accent);font-weight:600}
+.games{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:14px}
+.game{position:relative}
+.game>a{display:grid;grid-template-columns:auto 1fr auto;align-items:center;gap:16px;padding:18px 16px 18px 18px;min-height:112px;border-radius:var(--r);background:var(--surface);border:1px solid var(--line);text-decoration:none;transition:background .15s,border-color .15s,transform .15s}
+.game>a:hover{background:var(--surface2);border-color:var(--line2)}
+.game>a:active{transform:scale(.99)}
+.game .art{width:72px;height:72px;border-radius:16px;overflow:hidden;flex:none;margin-left:22px}
+.game .art svg{width:100%;height:100%;display:block}
+.game h2{margin:0;font-weight:400;font-size:1.45rem;line-height:1.1}
+.game h2.gloopfont{font-family:"Bagel Fat One",var(--display);color:#ffd27a}
+.game .desc{margin:4px 0 8px;color:var(--muted);font-size:.9rem;line-height:1.35}
+.online{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--online)}
+.online i{width:8px;height:8px;border-radius:50%;background:var(--online);box-shadow:0 0 0 3px rgba(61,220,106,.18),0 0 8px var(--online)}
+.online.off{color:var(--faint)}.online.off i{background:var(--faint);box-shadow:none}
+.go{width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:var(--surface2);color:var(--ink)}
+.game>a:hover .go{background:var(--accent);color:var(--accent-ink)}
+.go svg{width:18px;height:18px}
+.info{position:absolute;top:10px;left:10px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;font-size:.9rem;display:grid;place-items:center;padding:0;z-index:1}
+.info:hover{color:var(--ink);border-color:var(--faint)}
+.soon{border:1.5px dashed var(--line2);border-radius:var(--r);padding:18px;text-align:center;color:var(--faint);font-size:.9rem}
+.foot{margin-top:36px;text-align:center;color:var(--faint);font-size:.8rem}
+
+/* side drawer */
+.scrim{position:fixed;inset:0;background:rgba(0,0,0,.55);z-index:40;opacity:0;transition:opacity .2s}
+.scrim.on{opacity:1}
+.drawer{position:fixed;top:0;left:0;bottom:0;width:min(300px,86vw);background:#1f1f1f;border-right:1px solid var(--line);z-index:41;transform:translateX(-102%);transition:transform .22s ease;display:flex;flex-direction:column;padding:calc(12px + env(safe-area-inset-top)) 12px calc(12px + env(safe-area-inset-bottom))}
+.drawer.on{transform:none}
+.drawer .dhead{display:flex;align-items:center;justify-content:space-between;padding:0 4px 12px}
+.drawer .dhead b{font-family:var(--display);font-weight:800;font-size:1.4rem}
+.drawer nav{display:flex;flex-direction:column;gap:2px;overflow-y:auto}
+.drawer .sec{color:var(--faint);font-size:.72rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;padding:14px 12px 6px}
+.drawer .item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:12px;background:none;text-decoration:none;text-align:left;font-weight:500}
+.drawer .item:hover,.drawer .item:focus-visible{background:var(--surface2)}
+.drawer .item svg{width:20px;height:20px;color:var(--muted);flex:none}
+.drawer .item .dot{width:20px;height:20px;border-radius:7px;flex:none}
+.toggle{margin-left:auto;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative;flex:none;transition:background .15s}
+.toggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
+[aria-checked="true"] .toggle{background:var(--online)}
+[aria-checked="true"] .toggle::after{transform:translateX(18px)}
+
+/* dialogs */
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);padding:0;width:min(420px,calc(100vw - 32px));max-height:calc(100dvh - 48px);box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg{padding:22px 22px 20px;display:flex;flex-direction:column;gap:12px}
+.dlg h3{margin:0;font-family:var(--display);font-weight:800;font-size:1.6rem;padding-right:36px}
+.dlg p{margin:0;color:var(--muted);line-height:1.5}
+.dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);display:grid;place-items:center;padding:0;font-size:1.2rem}
+.dlg ul{margin:0;padding-left:20px;color:var(--muted);line-height:1.6}
+.ai{margin-top:4px;padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);color:var(--muted);font-size:.85rem}
+.ai b{color:var(--ink)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 18px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;text-decoration:none}
+.btn:hover{filter:brightness(1.06)}
+.btn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line2)}
+.row{display:flex;gap:10px;flex-wrap:wrap}
+.tabs{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tabs button{flex:1;border:0;background:none;padding:8px 10px;border-radius:999px;font-weight:600;color:var(--muted)}
+.tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.lb{list-style:none;margin:0;padding:0;max-height:min(50vh,420px);overflow-y:auto;counter-reset:r}
+.lb li{display:grid;grid-template-columns:2em 1fr auto;gap:8px;padding:8px 10px;border-radius:10px;counter-increment:r}
+.lb li:nth-child(odd){background:rgba(255,255,255,.025)}
+.lb li::before{content:counter(r);color:var(--faint);font-variant-numeric:tabular-nums}
+.lb li:nth-child(-n+3)::before{color:var(--accent);font-weight:700}
+.lb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lb .s{font-variant-numeric:tabular-nums;font-weight:600}
+.lb .n.dev{justify-self:start;max-width:100%;font-weight:700;background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
+@keyframes rainbow{to{background-position:200% center}}
+label.f{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:600;color:var(--muted)}
+label.f input,label.f textarea{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:11px 12px;font-weight:400;font-size:1rem;color:var(--ink)}
+label.f textarea{min-height:120px;resize:vertical}
+label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.note{font-size:.85rem;color:var(--muted);min-height:1.2em}
+.note.ok{color:var(--online)}.note.err{color:var(--danger)}
+.steps{display:flex;flex-direction:column;gap:10px}
+.steps div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.steps b{display:block;margin-bottom:2px}
+.steps span{color:var(--muted);font-size:.9rem}
+@media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+</style>
+</head>
+<body>
+
+<header class="top">
+  <button class="iconbtn" id="menubtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
+    <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+  </button>
+  <div class="acct">
+    <button class="avatar" id="acctbtn" type="button" aria-label="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="acctmenu">
+      <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="9" r="4"/><path d="M4 20c1.2-3.6 4.4-5.5 8-5.5s6.8 1.9 8 5.5"/></svg>
+    </button>
+    <div class="menu" id="acctmenu" role="menu" hidden>
+      <div class="who"><b>Guest</b><small>Accounts are coming soon</small></div>
+      <button role="menuitem" type="button" data-dialog="dlg-account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>View account</button>
+      <button role="menuitem" type="button" data-dialog="dlg-acctset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Account settings</button>
+    </div>
+  </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Games</h1>
+    <p><b>kenndoesdev</b>.com</p>
+  </div>
+  <ul class="games" id="games">
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-gloop" aria-label="About Gloop Gloop">?</button>
+      <a href="/gloop/">
+        <div class="art" aria-hidden="true">
+          <svg viewBox="0 0 72 72"><rect width="72" height="72" fill="#0b0d14"/>
+            <circle cx="22" cy="50" r="17" fill="#ffb36b"/><circle cx="51" cy="49" r="19" fill="#f5e663"/><circle cx="39" cy="22" r="13" fill="#ff8fbf"/>
+            <g font-family="Bagel Fat One, sans-serif" text-anchor="middle" fill="#fff" stroke="rgba(25,15,40,.55)" stroke-width="2.4" paint-order="stroke">
+              <text x="22" y="57" font-size="18">4</text><text x="51" y="56" font-size="19">8</text><text x="39" y="28" font-size="15">2</text></g></svg>
+        </div>
+        <div>
+          <h2 class="gloopfont">Gloop Gloop</h2>
+          <p class="desc">Fling and merge squishy numbered gloops. Play solo or head to head.</p>
+          <span class="online off" id="online-gloop"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
+    <li class="soon">More games coming soon</li>
+  </ul>
+  <p class="foot">Made by Daniel · kenndoesdev.com</p>
+</main>
+
+<div class="scrim" id="scrim" hidden></div>
+<aside class="drawer" id="drawer" aria-label="Menu" hidden>
+  <div class="dhead">
+    <b>Menu</b>
+    <button class="iconbtn" id="drawerclose" type="button" aria-label="Close menu"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg></button>
+  </div>
+  <nav>
+    <a class="item" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
+    <div class="sec">Games</div>
+    <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
+    <div class="sec">More</div>
+    <button class="item" type="button" data-dialog="dlg-lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Leaderboards</button>
+    <button class="item" type="button" data-dialog="dlg-howto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" stroke-linecap="round"/></svg>How to play</button>
+    <button class="item" type="button" role="switch" id="soundtoggle" aria-checked="false"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11" stroke-linecap="round"/></svg>Sound<span class="toggle" aria-hidden="true"></span></button>
+    <button class="item" type="button" data-dialog="dlg-install"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 3v12M7 10l5 5 5-5M5 21h14"/></svg>Install app</button>
+    <div class="sec">Help</div>
+    <button class="item" type="button" data-fb="feedback"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M21 12a8 8 0 0 1-11.6 7.1L4 20l1-4.6A8 8 0 1 1 21 12z"/></svg>Send feedback</button>
+    <button class="item" type="button" data-fb="bug"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><rect x="7" y="7" width="10" height="13" rx="5"/><path d="M9 7a3 3 0 0 1 6 0M4 12h3M17 12h3M5 7l2.5 2M19 7l-2.5 2M5 18l2.5-2M19 18l-2.5-2"/></svg>Report a bug</button>
+    <button class="item" type="button" data-dialog="dlg-about"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="12" r="9"/><path d="M12 11v6M12 7.5h.01"/></svg>About</button>
+  </nav>
+</aside>
+
+<!-- game info -->
+<dialog id="dlg-gloop" aria-labelledby="t-gloop"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-gloop">Gloop Gloop</h3>
+  <p>A squishy merge game. Fling numbered gloops into the pit, and when two matching numbers touch they merge into one bigger gloop. Don't let the pit fill both pressure pads.</p>
+  <ul><li>Single player in Casual, Normal or Hard</li><li>Multiplayer against friends or random players, where chains send stones to your opponent</li><li>Bots from Easy to Extreme</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/gloop/">Play Gloop Gloop</a></div>
+</div></dialog>
+
+<dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-howto">How to play</h3>
+  <div class="steps">
+    <div><b>Gloop Gloop</b><span>Drag a gloop from the top row and let go to shoot it. Matching numbers merge. In multiplayer, chains send stones to your opponent. Make an 8 or bigger next to a stone to break it, and merge in the top row to block incoming stones. Tap the ? in Gloop's menu for the full guide.</span></div>
+  </div>
+</div></dialog>
+
+<dialog id="dlg-lb" aria-labelledby="t-lb"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-lb">Leaderboards</h3>
+  <p style="font-weight:600;color:var(--ink)">Gloop Gloop</p>
+  <div class="tabs" role="tablist" aria-label="Difficulty">
+    <button type="button" role="tab" data-mode="easy" aria-selected="false">Casual</button>
+    <button type="button" role="tab" data-mode="normal" aria-selected="true">Normal</button>
+    <button type="button" role="tab" data-mode="hard" aria-selected="false">Hard</button>
+  </div>
+  <ol class="lb" id="lblist"></ol>
+  <p class="note" id="lbnote" aria-live="polite"></p>
+</div></dialog>
+
+<dialog id="dlg-install" aria-labelledby="t-install"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-install">Install the app</h3>
+  <p>Put Games on your home screen. It opens full screen like an app, with every game inside.</p>
+  <div class="row" id="installrow" hidden><button class="btn" id="installbtn" type="button">Install</button></div>
+  <div class="steps">
+    <div><b>iPhone or iPad</b><span>Open this page in Safari, tap the Share button, then “Add to Home Screen”.</span></div>
+    <div><b>Android</b><span>In Chrome, tap the ⋮ menu in the top right, then “Install app” or “Add to Home screen”.</span></div>
+    <div><b>Computer</b><span>In Chrome or Edge, click the install icon at the right end of the address bar.</span></div>
+  </div>
+</div></dialog>
+
+<dialog id="dlg-fb" aria-labelledby="t-fb"><form class="dlg" id="fbform" method="dialog">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-fb">Send feedback</h3>
+  <p id="fbintro">Ideas, likes, dislikes: I read everything.</p>
+  <label class="f"><span id="fblabel">Your feedback</span><textarea id="fbmsg" maxlength="4000" required></textarea></label>
+  <label class="f">Name (optional)<input id="fbname" maxlength="40" autocomplete="nickname"></label>
+  <label class="f">Email, if you'd like a reply (optional)<input id="fbemail" type="email" maxlength="200" autocomplete="email"></label>
+  <p class="note" id="fbnote" aria-live="polite"></p>
+  <div class="row"><button class="btn" id="fbsend" type="submit">Send</button></div>
+</form></dialog>
+
+<dialog id="dlg-about" aria-labelledby="t-about"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-about">About</h3>
+  <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
+  <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
+</div></dialog>
+
+<dialog id="dlg-account" aria-labelledby="t-account"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-account">Your account</h3>
+  <p>You're playing as a guest. Accounts are coming soon. You'll be able to sign in with Google and see your stats and rankings for every game in one place.</p>
+</div></dialog>
+
+<dialog id="dlg-acctset" aria-labelledby="t-acctset"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-acctset">Account settings</h3>
+  <p>Coming soon, once accounts arrive:</p>
+  <ul><li>Change your username</li><li>Pick an avatar</li><li>Choose an accent color</li><li>Link your Google account</li><li>Privacy options</li><li>Delete your account</li></ul>
+</div></dialog>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+let lastFocus=null;
+
+// ---------- side drawer ----------
+const drawer=$('drawer'),scrim=$('scrim'),menubtn=$('menubtn');
+function openDrawer(){lastFocus=document.activeElement;drawer.hidden=false;scrim.hidden=false;requestAnimationFrame(()=>{drawer.classList.add('on');scrim.classList.add('on')});
+  menubtn.setAttribute('aria-expanded','true');setTimeout(()=>$('drawerclose').focus(),60)}
+function closeDrawer(back=true){drawer.classList.remove('on');scrim.classList.remove('on');menubtn.setAttribute('aria-expanded','false');
+  setTimeout(()=>{if(!drawer.classList.contains('on')){drawer.hidden=true;scrim.hidden=true}},230);if(back)menubtn.focus()}
+menubtn.onclick=openDrawer;$('drawerclose').onclick=()=>closeDrawer();scrim.onclick=()=>closeDrawer();
+// swipe the drawer closed
+{let sx=null;drawer.addEventListener('pointerdown',e=>{sx=e.clientX});drawer.addEventListener('pointerup',e=>{if(sx!=null&&sx-e.clientX>60)closeDrawer();sx=null})}
+
+// ---------- account menu ----------
+const acctbtn=$('acctbtn'),acctmenu=$('acctmenu');
+function toggleAcct(open){acctmenu.hidden=!open;acctbtn.setAttribute('aria-expanded',open?'true':'false');if(open)acctmenu.querySelector('[role=menuitem]').focus()}
+acctbtn.onclick=e=>{e.stopPropagation();toggleAcct(acctmenu.hidden)};
+document.addEventListener('click',e=>{if(!acctmenu.hidden&&!acctmenu.contains(e.target))toggleAcct(false)});
+acctmenu.addEventListener('keydown',e=>{const items=[...acctmenu.querySelectorAll('[role=menuitem]')],i=items.indexOf(document.activeElement);
+  if(e.key==='ArrowDown'){e.preventDefault();items[(i+1)%items.length].focus()}else if(e.key==='ArrowUp'){e.preventDefault();items[(i-1+items.length)%items.length].focus()}
+  else if(e.key==='Escape'){toggleAcct(false);acctbtn.focus()}});
+
+// ---------- dialogs ----------
+function openDialog(id){const d=$(id);if(!d)return;toggleAcct(false);if(!drawer.hidden)closeDrawer(false);d.showModal();
+  if(id==='dlg-lb')loadBoard();if(id==='dlg-install')$('installrow').hidden=!installEvt}
+for(const b of document.querySelectorAll('[data-dialog]'))b.addEventListener('click',()=>openDialog(b.dataset.dialog));
+for(const d of document.querySelectorAll('dialog')){
+  d.addEventListener('click',e=>{if(e.target===d)d.close()});   // tap outside to close
+  for(const x of d.querySelectorAll('[data-close]'))x.onclick=()=>d.close()}
+document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('on'))closeDrawer()});
+
+// ---------- sound (one setting shared by every game) ----------
+const snd=$('soundtoggle');
+function paintSound(){let on=false;try{on=localStorage.getItem('games-sound')==='on'}catch(e){}snd.setAttribute('aria-checked',on?'true':'false')}
+snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localStorage.setItem('games-sound',on?'on':'off')}catch(e){}paintSound()};
+paintSound();
+
+// ---------- players online ----------
+async function refreshOnline(){
+  if(document.hidden)return;const el=$('online-gloop'),tx=el.querySelector('span');
+  try{const r=await fetch('/api/mp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'count'})});
+    const j=await r.json();if(!r.ok)throw 0;el.classList.toggle('off',!j.online);tx.textContent=j.online+' online'+(j.queue?' · '+j.queue+' looking for a match':'')}
+  catch(e){el.classList.add('off');tx.textContent='Online count unavailable'}}
+refreshOnline();setInterval(refreshOnline,15000);document.addEventListener('visibilitychange',refreshOnline);
+
+// ---------- leaderboards ----------
+let lbMode='normal';
+for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.onclick=()=>{lbMode=t.dataset.mode;loadBoard()};
+async function loadBoard(){
+  for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
+  const list=$('lblist'),note=$('lbnote');list.textContent='';note.textContent='Loading…';
+  try{const r=await fetch('/api/leaderboard?mode='+lbMode,{cache:'no-store'}),j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached.');
+    for(const en of j.entries||[]){const li=document.createElement('li'),n=document.createElement('span'),s=document.createElement('span');
+      n.className=en.dev?'n dev':'n';n.textContent=en.name;s.className='s';s.textContent=Number(en.score).toLocaleString();li.append(n,s);list.appendChild(li)}
+    note.textContent=(j.entries||[]).length?'':'No scores yet. Be the first!'}
+  catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
+
+// ---------- install ----------
+let installEvt=null;
+addEventListener('beforeinstallprompt',e=>{e.preventDefault();installEvt=e;$('installrow').hidden=false});
+$('installbtn').onclick=async()=>{if(!installEvt)return;installEvt.prompt();await installEvt.userChoice.catch(()=>{});installEvt=null;$('installrow').hidden=true};
+
+// ---------- feedback and bug reports ----------
+let fbType='feedback';
+for(const b of document.querySelectorAll('[data-fb]'))b.onclick=()=>{
+  fbType=b.dataset.fb;const bug=fbType==='bug';
+  $('t-fb').textContent=bug?'Report a bug':'Send feedback';
+  $('fbintro').textContent=bug?'What went wrong? Which game, what you were doing, and what happened instead. Your device and browser are added automatically.':'Ideas, likes, dislikes: I read everything.';
+  $('fblabel').textContent=bug?'What happened?':'Your feedback';$('fbnote').textContent='';$('fbnote').className='note';$('fbsend').disabled=false;
+  openDialog('dlg-fb');setTimeout(()=>$('fbmsg').focus(),50)};
+$('fbform').addEventListener('submit',async e=>{
+  e.preventDefault();const msg=$('fbmsg').value.trim(),note=$('fbnote');
+  if(msg.length<3){note.className='note err';note.textContent='Write a little more first.';$('fbmsg').focus();return}
+  $('fbsend').disabled=true;note.className='note';note.textContent='Sending…';
+  try{const r=await fetch('/api/feedback',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({
+      type:fbType,message:msg,name:$('fbname').value,email:$('fbemail').value,page:location.pathname,screen:innerWidth+'×'+innerHeight})});
+    const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Could not send. Try again in a moment.');
+    note.className='note ok';note.textContent='Thanks! It’s on its way.';$('fbmsg').value='';setTimeout(()=>$('dlg-fb').close(),1400)}
+  catch(err){note.className='note err';note.textContent=err.message;$('fbsend').disabled=false}});
+})();
+</script>
+</body>
+</html>
