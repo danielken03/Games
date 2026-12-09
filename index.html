@@ -64,8 +64,8 @@ main{max-width:640px;margin:0 auto;padding:12px 16px 48px}
 .game>a:active{transform:scale(.99)}
 .game .art{width:72px;height:72px;border-radius:16px;overflow:hidden;flex:none;margin-left:22px}
 .game .art svg{width:100%;height:100%;display:block}
-.game h2{margin:0;font-weight:400;font-size:1.45rem;line-height:1.1}
-.game h2.gloopfont{font-family:"Bagel Fat One",var(--display);color:#ffd27a}
+.game h2{margin:0;font-family:var(--display);font-weight:800;font-size:1.35rem;line-height:1.1;letter-spacing:-.01em}
+.game h2.gloopfont{font-family:"Bagel Fat One",var(--display);font-weight:400;font-size:1.45rem;letter-spacing:0;color:#ffd27a}
 .game .desc{margin:4px 0 8px;color:var(--muted);font-size:.9rem;line-height:1.35}
 .online{display:inline-flex;align-items:center;gap:7px;font-size:.8rem;font-weight:600;color:var(--online)}
 .online i{width:8px;height:8px;border-radius:50%;background:var(--online);box-shadow:0 0 0 3px rgba(61,220,106,.18),0 0 8px var(--online)}
@@ -176,6 +176,30 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-ttt" aria-label="About Tic Tac Toe">?</button>
+      <a href="/tictactoe/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 72 72"><rect width="72" height="72" fill="#121212"/><path d="M27 12v48M45 12v48M12 27h48M12 45h48" stroke="#3a3a3a" stroke-width="3" stroke-linecap="round"/><path d="M14 14l9 9M23 14l-9 9M49 49l9 9M58 49l-9 9" stroke="#ff7a9a" stroke-width="3.6" stroke-linecap="round"/><circle cx="36" cy="36" r="5.2" fill="none" stroke="#5ac8ff" stroke-width="3.6"/><circle cx="53.5" cy="18.5" r="5.2" fill="none" stroke="#5ac8ff" stroke-width="3.6"/></svg></div>
+        <div>
+          <h2>Tic Tac Toe</h2>
+          <p class="desc">The classic. Take on a bot or play your friends.</p>
+          <span class="online off" id="online-ttt"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-dab" aria-label="About Dots and Boxes">?</button>
+      <a href="/dots/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 72 72"><rect width="72" height="72" fill="#121212"/><rect x="16" y="16" width="20" height="20" rx="3" fill="#ff7a9a" fill-opacity=".28"/><path d="M16 16h20v20H16z" fill="none" stroke="#ff7a9a" stroke-width="3.4" stroke-linejoin="round"/><path d="M36 36h20v20" fill="none" stroke="#5ac8ff" stroke-width="3.4" stroke-linecap="round" stroke-linejoin="round"/><g fill="#e9e6df"><circle cx="16" cy="16" r="3.2"/><circle cx="36" cy="16" r="3.2"/><circle cx="56" cy="16" r="3.2"/><circle cx="16" cy="36" r="3.2"/><circle cx="36" cy="36" r="3.2"/><circle cx="56" cy="36" r="3.2"/><circle cx="16" cy="56" r="3.2"/><circle cx="36" cy="56" r="3.2"/><circle cx="56" cy="56" r="3.2"/></g></svg></div>
+        <div>
+          <h2>Dots and Boxes</h2>
+          <p class="desc">Connect the dots, close the boxes, outscore your friends.</p>
+          <span class="online off" id="online-dab"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
     <li class="soon">More games coming soon</li>
   </ul>
   <p class="foot">Made by Daniel · kenndoesdev.com</p>
@@ -191,6 +215,8 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
     <div class="sec">Games</div>
     <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
+    <a class="item" href="/tictactoe/"><span class="dot" style="background:#ff7a9a"></span>Tic Tac Toe</a>
+    <a class="item" href="/dots/"><span class="dot" style="background:#5ac8ff"></span>Dots and Boxes</a>
     <div class="sec">More</div>
     <button class="item" type="button" data-dialog="dlg-lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Leaderboards</button>
     <button class="item" type="button" data-dialog="dlg-howto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" stroke-linecap="round"/></svg>How to play</button>
@@ -213,11 +239,31 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/gloop/">Play Gloop Gloop</a></div>
 </div></dialog>
 
+<dialog id="dlg-ttt" aria-labelledby="t-ttt"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-ttt">Tic Tac Toe</h3>
+  <p>The classic game of X's and O's. Get three in a row to win the round, and swap who goes first every round.</p>
+  <ul><li>Easy and Hard bots</li><li>Play random players or a friend with a room code</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/tictactoe/">Play Tic Tac Toe</a></div>
+</div></dialog>
+
+<dialog id="dlg-dab" aria-labelledby="t-dab"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-dab">Dots and Boxes</h3>
+  <p>Take turns drawing lines between dots. Close the fourth side of a box to claim it and go again. Most boxes wins.</p>
+  <ul><li>Easy and Hard bots</li><li>Play random players or a friend with a room code</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/dots/">Play Dots and Boxes</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
   <div class="steps">
     <div><b>Gloop Gloop</b><span>Drag a gloop from the top row and let go to shoot it. Matching numbers merge. In multiplayer, chains send stones to your opponent. Make an 8 or bigger next to a stone to break it, and merge in the top row to block incoming stones. Tap the ? in Gloop's menu for the full guide.</span></div>
+    <div><b>Tic Tac Toe</b><span>Take turns placing X's and O's. Three in a row wins. X goes first, and you swap every round.</span></div>
+    <div><b>Dots and Boxes</b><span>Draw one line per turn. Close the fourth side of a box to claim it and go again. Try not to draw a box's third side, or your opponent gets it.</span></div>
   </div>
 </div></dialog>
 
@@ -317,11 +363,13 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab'};
 async function refreshOnline(){
-  if(document.hidden)return;const el=$('online-gloop'),tx=el.querySelector('span');
-  try{const r=await fetch('/api/mp',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'count'})});
-    const j=await r.json();if(!r.ok)throw 0;el.classList.toggle('off',!j.online);tx.textContent=j.online+' online'+(j.queue?' · '+j.queue+' looking for a match':'')}
-  catch(e){el.classList.add('off');tx.textContent='Online count unavailable'}}
+  if(document.hidden)return;
+  for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
+    try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'count'})});
+      const j=await r.json();if(!r.ok)throw 0;el.classList.toggle('off',!j.online);tx.textContent=j.online+' online'+(j.queue?' · '+j.queue+' looking for a match':'')}
+    catch(e){el.classList.add('off');tx.textContent='Online count unavailable'}}}
 refreshOnline();setInterval(refreshOnline,15000);document.addEventListener('visibilitychange',refreshOnline);
 
 // ---------- leaderboards ----------
