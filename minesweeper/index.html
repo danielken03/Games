@@ -145,7 +145,6 @@ main.wide .bar{max-width:none}
       <span class="stat"><span id="time">0</span><svg viewBox="0 0 24 24" fill="none" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span>
     </div>
     <div class="wrap"><div class="board" id="board" role="grid" aria-label="Minefield"></div></div>
-    <p class="hint" id="hint">Tap the flag to switch between flagging and digging. You can also long-press or right-click a square.</p>
     <p class="toast" id="toast" aria-live="polite"></p>
   </section>
 </main>
@@ -259,15 +258,16 @@ function setMode(f){flagMode=f;$('flagbtn').setAttribute('aria-pressed',f?'true'
 $('flagbtn').onclick=()=>{if(over)return;setMode(!flagMode);blip(flagMode?760:520,.05)};
 
 // taps, long-presses and right-clicks
-const board=$('board');let press=null;
+const board=$('board');let press=null,lastLong={t:-1e9,i:-1};
 board.addEventListener('pointerdown',e=>{const t=e.target.closest('.t');if(!t||e.button===2)return;const i=+t.dataset.i;
-  press={i,x:e.clientX,y:e.clientY,long:false,tm:setTimeout(()=>{if(press&&press.i===i){press.long=true;open[i]?chord(i):toggleFlag(i)}},380)}});
+  press={i,x:e.clientX,y:e.clientY,long:false,tm:setTimeout(()=>{if(press&&press.i===i){press.long=true;lastLong={t:performance.now(),i};open[i]?chord(i):toggleFlag(i)}},380)}});
 board.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){clearTimeout(press.tm);press=null}});
 addEventListener('pointerup',e=>{if(!press)return;clearTimeout(press.tm);const p=press;press=null;if(p.long)return;
   const t=e.target.closest&&e.target.closest('.t');if(!t||+t.dataset.i!==p.i)return;const i=p.i;
   if(open[i])chord(i);else if(flagMode)toggleFlag(i);else dig(i)});
 board.addEventListener('pointercancel',()=>{if(press)clearTimeout(press.tm);press=null});
-board.addEventListener('contextmenu',e=>{e.preventDefault();const t=e.target.closest('.t');if(!t)return;if(press){clearTimeout(press.tm);press=null}const i=+t.dataset.i;open[i]?chord(i):toggleFlag(i)});
+// phones also send a context-menu event after a long press; the long press already placed the flag, so ignore it
+board.addEventListener('contextmenu',e=>{e.preventDefault();{const t0=e.target.closest('.t');if(t0&&+t0.dataset.i===lastLong.i&&performance.now()-lastLong.t<1500){lastLong={t:-1e9,i:-1};return}}const t=e.target.closest('.t');if(!t)return;if(press){clearTimeout(press.tm);press=null}const i=+t.dataset.i;open[i]?chord(i):toggleFlag(i)});
 board.addEventListener('keydown',e=>{const t=e.target.closest('.t');if(!t)return;const i=+t.dataset.i;
   if(e.key==='f'||e.key==='F'){e.preventDefault();toggleFlag(i)}else if(e.key===' '||e.key==='Enter'){e.preventDefault();open[i]?chord(i):(flagMode?toggleFlag(i):dig(i))}
   else if(e.key.startsWith('Arrow')){e.preventDefault();const x=i%W,y=i/W|0;const j=e.key==='ArrowUp'?Math.max(0,y-1)*W+x:e.key==='ArrowDown'?Math.min(H-1,y+1)*W+x:e.key==='ArrowLeft'?y*W+Math.max(0,x-1):y*W+Math.min(W-1,x+1);tiles[j].focus()}});
