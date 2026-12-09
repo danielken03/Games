@@ -391,7 +391,14 @@ function negamax(b,w,d,al,be){const o=w==='R'?'Y':'R',ms=opens(b);if(!ms.length)
   return best}
 function pick(board,w,level){
   const b=board.slice(),o=w==='R'?'Y':'R',ms=opens(b),rand=a=>a[Math.random()*a.length|0];
-  if(level==='easy'){const win=ms.find(c=>wins(b,c,w));if(win!=null&&Math.random()<.5)return win;return rand(ms)}
+  if(level==='easy'){
+    // easy tries: usually takes a win and usually blocks yours, but it misses some, and otherwise plays loosely toward the middle
+    const win=ms.find(c=>wins(b,c,w));if(win!=null&&Math.random()<.7)return win;
+    const block=ms.find(c=>wins(b,c,o));if(block!=null&&Math.random()<.65)return block;
+    let pool=ms;
+    if(Math.random()<.5){const safe=ms.filter(c=>{const r=lowest(b,c);b[r*COLS+c]=w;const bad=wins(b,c,o);b[r*COLS+c]='';return !bad});if(safe.length)pool=safe}
+    const wt=c=>[1,2,3,4,3,2,1][c],tot=pool.reduce((a,c)=>a+wt(c),0);let x=Math.random()*tot;
+    for(const c of pool){x-=wt(c);if(x<0)return c}return pool[pool.length-1]}
   const win=ms.find(c=>wins(b,c,w));if(win!=null)return win;
   const block=ms.find(c=>wins(b,c,o));if(block!=null)return block;
   if(level==='normal'){

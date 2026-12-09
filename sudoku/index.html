@@ -53,6 +53,15 @@ main{max-width:480px;margin:0 auto;padding:0 16px 40px}
 .bests div{background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:10px;text-align:center}
 .bests small{display:block;color:var(--faint);font-size:.72rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
 .bests b{font-family:var(--display);font-size:1.2rem}
+.streak{display:flex;align-items:center;gap:12px}
+.streak .flame{font-size:2rem;line-height:1;filter:grayscale(1);opacity:.5}
+.streak.on .flame{filter:none;opacity:1}
+.streak b{font-family:var(--display);font-size:1.3rem;display:block}
+.streak small{color:var(--muted);font-size:.82rem}
+.streak .sbest{margin-left:auto;text-align:center;background:var(--bg);border:1px solid var(--line);border-radius:12px;padding:6px 12px}
+.streak .sbest small{display:block;color:var(--faint);font-size:.7rem;font-weight:700;text-transform:uppercase;letter-spacing:.06em}
+.solvedbar{display:flex;gap:10px;margin-top:12px}.solvedbar .btn{flex:1}
+.dlg .streakline{color:var(--accent);font-weight:700}
 .back{display:block;text-align:center;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem;margin-top:6px}
 
 /* game */
@@ -123,6 +132,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button class="btn ghost" id="resume" type="button" hidden>Continue</button>
     </div>
     <div class="panel">
+      <h2>Daily streak</h2>
+      <div class="streak"><span class="flame" aria-hidden="true">🔥</span><div><b id="streakn">0 days</b><small id="streaknote">Solve a puzzle today to start a streak.</small></div><div class="sbest"><small>Best</small><b id="streakbest">0</b></div></div>
+    </div>
+    <div class="panel">
       <h2>Best times</h2>
       <div class="bests" id="bests"></div>
     </div>
@@ -141,6 +154,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </div>
     <div class="pad" id="pad"></div>
     <p class="toast" id="toast" aria-live="polite"></p>
+    <div class="solvedbar" id="solvedbar" hidden><button class="btn" id="barnew" type="button">New puzzle</button><button class="btn ghost" id="barmenu" type="button">Menu</button></div>
   </section>
 </main>
 
@@ -156,10 +170,12 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>
 <dialog id="done" aria-labelledby="donetitle"><div class="dlg">
+  <button class="x" type="button" id="donex" aria-label="Close and see the board">×</button>
   <h3 id="donetitle">Solved!</h3>
   <div class="big" id="donetime">0:00</div>
   <p id="doneline"></p>
-  <div class="row"><button class="btn" id="donenew" type="button">New puzzle</button><button class="btn ghost" id="donemenu" type="button">Menu</button></div>
+  <p class="streakline" id="donestreak"></p>
+  <div class="row"><button class="btn" id="donenew" type="button" autofocus>New puzzle</button><button class="btn ghost" id="donemenu" type="button">Menu</button></div>
 </div></dialog>
 
 <script>
@@ -210,7 +226,20 @@ function paintMenu(){
 for(const k in DIFFS)$('d'+k).onclick=()=>{diff=k;store.set('sudoku-diff',k);paintMenu()};
 $('newgame').onclick=()=>newGame(diff);
 $('resume').onclick=()=>{s=store.get('sudoku-save');if(!s)return;s.notes=s.notes||Array(81).fill(0);s.history=s.history||[];startPlay()};
-paintMenu();
+// ---------- daily streak: solve at least one puzzle a day ----------
+const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
+const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
+function streak(){const st=store.get('sudoku-streak')||{last:'',cur:0,best:0};
+  // a streak only counts if the last solve was today or yesterday
+  const live=st.last===dayKey()||st.last===yesterday();return {...st,cur:live?st.cur:0}}
+function bumpStreak(){const st=streak(),today=dayKey();if(st.last===today)return {st,grew:false};
+  st.cur=st.last===yesterday()?st.cur+1:1;st.last=today;st.best=Math.max(st.best||0,st.cur);store.set('sudoku-streak',st);
+  if(window.Acct)Acct.best('sudoku','streak',st.best,false);return {st,grew:true}}
+function paintStreak(){const st=streak(),done=st.last===dayKey();
+  $('streakn').textContent=st.cur+(st.cur===1?' day':' days');$('streakbest').textContent=st.best||0;
+  $('streaknote').textContent=done?"Today's puzzle is done. See you tomorrow!":st.cur?'Solve a puzzle today to keep it going.':'Solve a puzzle today to start a streak.';
+  document.querySelector('.streak').classList.toggle('on',st.cur>0)}
+paintStreak();
 
 // ---------- board ----------
 const gridEl=$('grid'),cells=[];
@@ -224,7 +253,7 @@ function newGame(d){
   setTimeout(()=>{const {puzzle,solution}=makePuzzle(d);
     s={diff:d,puzzle,solution,vals:puzzle.slice(),notes:Array(81).fill(0),elapsed:0,penalty:0,errs:[],history:[],done:false};startPlay()},30)}
 function startPlay(){
-  $('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('toast').textContent='';$('toast').className='toast';
+  $('solvedbar').hidden=true;$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('toast').textContent='';$('toast').className='toast';
   $('lvl').textContent=DIFFS[s.diff].name;sel=s.vals.findIndex(v=>!v);notesMode=false;$('notes').setAttribute('aria-pressed','false');document.body.classList.remove('notesmode');
   last=performance.now();clearInterval(timer);timer=setInterval(tick,250);paint();save()}
 function tick(){const now=performance.now();if(!document.hidden&&s&&!s.done&&!$('game').hidden)s.elapsed+=(now-last)/1000;last=now;
@@ -270,12 +299,17 @@ function finish(){
   s.done=true;clearInterval(timer);const total=Math.round(s.elapsed+s.penalty),key='sudoku-best-'+s.diff,best=store.get(key);
   const isBest=!best||total<best;if(isBest)store.set(key,total);save();
   if(window.Acct){Acct.record('sudoku',s.diff,'w');Acct.best('sudoku',s.diff,total,true)}
-  $('donetime').textContent=fmt(total);
+  $('donetime').textContent=fmt(total);$('time').textContent=fmt(total);sel=-1;paint();$('time').textContent=fmt(total);
+  const sk=bumpStreak();$('donestreak').textContent=sk.grew?(sk.st.cur>1?`🔥 ${sk.st.cur}-day streak!`:'🔥 Your daily streak has started!'):`🔥 ${sk.st.cur}-day streak`;
   $('doneline').textContent=(isBest?'New best time for ':'Your best for ')+DIFFS[s.diff].name+(isBest?'!':': '+fmt(best))+(s.penalty?` Includes ${s.penalty} seconds of check penalties.`:'');
   blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),140);$('done').showModal()}
 $('donenew').onclick=()=>{$('done').close();newGame(s.diff)};
+// close the popup to look at (or screenshot) the finished board
+$('donex').onclick=()=>{$('done').close();$('toast').textContent='Solved in '+$('donetime').textContent;$('toast').className='toast ok';$('solvedbar').hidden=false};
+$('done').addEventListener('cancel',e=>{e.preventDefault();$('donex').click()});
+$('barnew').onclick=()=>newGame(s.diff);$('barmenu').onclick=()=>toMenu();
 $('donemenu').onclick=()=>{$('done').close();toMenu()};
-function toMenu(){save();clearInterval(timer);$('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');paintMenu()}
+function toMenu(){save();clearInterval(timer);$('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');paintMenu();paintStreak()}
 // back arrow: from a game it goes to this game's menu (your puzzle is saved); from the menu, to all games
 $('backbtn').addEventListener('click',e=>{if(!$('game').hidden){e.preventDefault();toMenu()}});
 addEventListener('keydown',e=>{

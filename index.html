@@ -581,7 +581,7 @@ const STATS=[
   ['bs','Battleship',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']]],
   ['man','Mancala',[['bot_easy','vs Easy bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['c4','Connect Four',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
-  ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time']],'time','solved'],
+  ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time']],'time'],
 ];
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
@@ -590,7 +590,7 @@ function paintStats(){const S=Acct.stats||{},out=[];
   for(const [g,label,rows,bests,kind,solved] of STATS){
     const n=(k,r)=>+S[g+':'+k+':'+r]||0;let W=0,L=0,D=0,lines=[];
     for(const [k,l] of rows){const w=n(k,'w'),lo=n(k,'l'),d=n(k,'d');W+=w;L+=lo;D+=d;if(w+lo+d)lines.push(`<div>${l}<b>${solved?w:`${w} W · ${lo} L${d?` · ${d} D`:''}`}</b></div>`)}
-    for(const [k,l] of bests||[]){const v=S[g+':best_'+k];if(v!=null)lines.push(`<div>${l}<b>${kind==='time'?fmtT(+v):Number(v).toLocaleString()}</b></div>`)}
+    for(const [k,l,unit] of bests||[]){const v=S[g+':best_'+k];if(v!=null)lines.push(`<div>${l}<b>${unit?v+' '+(+v===1?unit.slice(0,-1):unit):kind==='time'?fmtT(+v):Number(v).toLocaleString()}</b></div>`)}
     const head=solved?`${W} solved`:(W+L+D?`${W} W · ${L} L${D?` · ${D} D`:''}`:'');
     out.push(`<div class="sg"><h4>${label}<span>${head}</span></h4>${lines.join('')||'<p>No games yet</p>'}</div>`)}
   $('acctstats').innerHTML=out.join('')}
