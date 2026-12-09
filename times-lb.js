@@ -3,8 +3,9 @@
 // TimesLB.submit(game, mode, seconds)      post a finished time (signed-in players only) -> {best, rank} or null
 // TimesLB.fmt(game, seconds)               how times are written for that game
 (function(){
-const MODES=[['easy','Easy'],['normal','Normal'],['hard','Hard']];
-const fmt=(game,t)=>{t=+t;const m=Math.floor(t/60),s=t-m*60;
+const MODES={sudoku:[['easy','Easy'],['normal','Normal'],['hard','Hard']],ms:[['easy','Easy'],['normal','Normal'],['hard','Hard']],golf:[['h9','9 holes'],['h18','18 holes']]};
+const TITLE={sudoku:'Sudoku',ms:'Minesweeper',golf:'Mini Golf'};
+const fmt=(game,t)=>{t=+t;if(game==='golf')return t+' strokes';const m=Math.floor(t/60),s=t-m*60;
   return game==='ms'?m+':'+(s<10?'0':'')+s.toFixed(1):m+':'+String(Math.round(s)).padStart(2,'0')};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=document.createElement('style');css.textContent=`
@@ -25,12 +26,11 @@ const css=document.createElement('style');css.textContent=`
 document.head.appendChild(css);
 const d=document.createElement('dialog');d.className='tlb';d.setAttribute('aria-labelledby','tlbt');
 d.innerHTML=`<div class="dlg"><button class="x" type="button" aria-label="Close">×</button><h3 id="tlbt">Leaderboard</h3>
-<div class="tabs" role="tablist" aria-label="Difficulty">${MODES.map(([k,l])=>`<button type="button" role="tab" data-m="${k}">${l}</button>`).join('')}</div>
+<div class="tabs" role="tablist" aria-label="Difficulty"></div>
 <ol></ol><p class="note" aria-live="polite"></p></div>`;
 const add=()=>document.body.appendChild(d);if(document.body)add();else document.addEventListener('DOMContentLoaded',add);
 d.querySelector('.x').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()});
 let cur={game:'sudoku',mode:'easy'};
-for(const b of d.querySelectorAll('[data-m]'))b.onclick=()=>{cur.mode=b.dataset.m;load()};
 async function load(){
   for(const b of d.querySelectorAll('[data-m]'))b.setAttribute('aria-selected',b.dataset.m===cur.mode?'true':'false');
   const list=d.querySelector('ol'),note=d.querySelector('.note');list.textContent='';note.textContent='Loading…';
@@ -45,5 +45,7 @@ async function submit(game,mode,time){
   try{const token=await Acct.token();if(!token)return null;
     const r=await fetch('/api/times',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,game,mode,time})});
     const j=await r.json().catch(()=>({}));return r.ok?j:null}catch(e){return null}}
-window.TimesLB={open(game,mode){cur={game,mode:mode||'easy'};d.querySelector('#tlbt').textContent=(game==='ms'?'Minesweeper':'Sudoku')+' leaderboard';d.showModal();load()},submit,fmt};
+window.TimesLB={open(game,mode){cur={game,mode:mode||MODES[game][0][0]};d.querySelector('#tlbt').textContent=TITLE[game]+' leaderboard';
+  const tabs=d.querySelector('.tabs');tabs.innerHTML=MODES[game].map(([k,l])=>`<button type="button" role="tab" data-m="${k}">${l}</button>`).join('');
+  for(const b of tabs.children)b.onclick=()=>{cur.mode=b.dataset.m;load()};d.showModal();load()},submit,fmt};
 })();

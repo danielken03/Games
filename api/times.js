@@ -1,4 +1,4 @@
-// Best-time leaderboards for the single player games (Sudoku, Minesweeper).
+// Best-result leaderboards for the single player games: fastest times (Sudoku, Minesweeper), fewest strokes (Mini Golf).
 // Only signed-in players are listed, under their username, so nobody can post as someone else.
 // GET  /api/times?game=sudoku&mode=easy  -> { entries: [{ name, time, av, dev }] }   fastest first, top 50
 // POST /api/times {token, game, mode, time} -> { ok, best, rank }                  keeps each player's fastest time
@@ -6,8 +6,8 @@
 const { creds, redis, readBody } = require('../lib/store.js');
 const { verify } = require('../lib/auth.js');
 
-const GAMES = { sudoku: 20, ms: 1 };            // fastest believable time in seconds, per game
-const MODES = ['easy', 'normal', 'hard'];
+// the best believable result per game and mode: seconds for the puzzles, strokes for mini golf
+const MIN = { sudoku: { easy: 20, normal: 20, hard: 20 }, ms: { easy: 1, normal: 1, hard: 1 }, golf: { h9: 9, h18: 18 } };
 const SHOW = 50, KEEP = 1000;
 const key = (g, m) => 'hub:times:' + g + ':' + m;
 
@@ -19,7 +19,7 @@ module.exports = async (req, res) => {
     if (req.method === 'GET') {
       const q = new URL(req.url || '/', 'http://x').searchParams;
       const g = (req.query && req.query.game) || q.get('game'), m = (req.query && req.query.mode) || q.get('mode');
-      if (!(g in GAMES) || !MODES.includes(m)) { res.status(400).json({ error: 'Unknown leaderboard.' }); return; }
+      if (!MIN[g] || !(m in MIN[g])) { res.status(400).json({ error: 'Unknown leaderboard.' }); return; }
       const [list] = await redis(c, [['ZRANGE', key(g, m), '0', String(SHOW - 1), 'WITHSCORES']]);
       const rows = [];
       for (let i = 0; list && i < list.length; i += 2) rows.push({ uid: list[i], time: Number(list[i + 1]) });
@@ -39,7 +39,7 @@ module.exports = async (req, res) => {
       const who = await verify(b.token);
       if (!who) { res.status(401).json({ error: 'Sign in to get on the leaderboard.' }); return; }
       const g = b.game, m = b.mode, t = Math.round(Number(b.time) * 10) / 10;
-      if (!(g in GAMES) || !MODES.includes(m) || !Number.isFinite(t) || t < GAMES[g] || t > 86400) { res.status(400).json({ error: 'That time is not valid.' }); return; }
+      if (!MIN[g] || !(m in MIN[g]) || !Number.isFinite(t) || t < MIN[g][m] || t > 86400) { res.status(400).json({ error: 'That result is not valid.' }); return; }
       const [name] = await redis(c, [['HGET', 'acct:u:' + who.uid, 'name']]);
       if (!name) { res.status(400).json({ error: 'Pick a username first.' }); return; }
       const k = key(g, m);

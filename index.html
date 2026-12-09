@@ -327,6 +327,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-golf" aria-label="About Mini Golf">?</button>
+      <a href="/golf/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><path d="M14 54V20L26 8H50V54Z" fill="#2f9e55" stroke="#f4f4f0" stroke-width="3" stroke-linejoin="round"/><circle cx="38" cy="22" r="4" fill="#101010"/><path d="M38 22V8" stroke="#ddd" stroke-width="1.6"/><path d="M38 8L46 10.5L38 13Z" fill="#e5484d"/><circle cx="26" cy="44" r="3.4" fill="#fff"/><path d="M27 41L35 27" stroke="#fff" stroke-width="1.6" stroke-linecap="round" opacity=".75"/></svg></div>
+        <div>
+          <h2>Mini Golf</h2>
+          <p class="desc">Pull back and putt. Play the course solo or race a friend.</p>
+          <span class="online off" id="online-golf"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
   </ul>
   <h2 class="section">Single player</h2>
   <ul class="games">
@@ -377,6 +389,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/checkers/"><span class="dot" style="background:#e5484d;box-shadow:inset 0 0 0 3px #262626"></span>Checkers</a>
     <a class="item" href="/chess/"><span class="dot" style="background:#ecd9b6;box-shadow:inset 0 0 0 3px #a8774e"></span>Chess</a>
     <a class="item" href="/pool/"><span class="dot" style="background:#238553;box-shadow:inset 0 0 0 3px #5a3820"></span>Pool</a>
+    <a class="item" href="/golf/"><span class="dot" style="background:#2f9e55;box-shadow:inset 0 0 0 3px #f4f4f0"></span>Mini Golf</a>
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
     <div class="sec">More</div>
@@ -509,6 +522,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/pool/">Play Pool</a></div>
 </div></dialog>
 
+<dialog id="dlg-golf" aria-labelledby="t-golf"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-golf">Mini Golf</h3>
+  <p>Touch anywhere and pull back to putt. The line shows direction and power, but not the bounces. Fewest strokes wins.</p>
+  <ul><li>Solo: the same 9 or 18 holes every time, with leaderboards</li><li>Against a bot or a friend: 9 holes played side by side, each hole capped at 3 over par</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI. The holes are placeholders for now.</p>
+  <div class="row"><a class="btn" href="/golf/">Play Mini Golf</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -523,6 +545,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Checkers</b><span>Tap a glowing piece, then a dot. If you can jump you must, and you keep jumping while you can.</span></div>
     <div><b>Chess</b><span>Tap a piece to see its moves, then tap a dot. Rings mark captures.</span></div>
     <div><b>Pool</b><span>Drag on the table to aim; the ball you'll hit gets a white ring. Pull the cue on the left down and let go to shoot. Pot your group, then the 8.</span></div>
+    <div><b>Mini Golf</b><span>Drag your ball anywhere in the starting box, then touch anywhere and pull back to putt. Sand slows you down; water costs a stroke.</span></div>
     <div><b>Connect Four</b><span>Tap a column to drop a checker. Four in a row in any direction wins.</span></div>
     <div><b>Sudoku</b><span>Tap a square, then a number. Use Notes to pencil in candidates, and hold the hide button to see the board without them. Check marks mistakes but adds 30 seconds.</span></div>
     <div><b>Minesweeper</b><span>Tap to dig. Long-press, right-click or use Flag mode to flag a mine. Tap a number whose mines are all flagged to clear around it.</span></div>
@@ -532,7 +555,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <dialog id="dlg-lb" aria-labelledby="t-lb"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-lb">Leaderboards</h3>
-  <select class="lbgame" id="lbgame" aria-label="Game"><option value="gloop">Gloop Gloop</option><option value="sudoku">Sudoku</option><option value="ms">Minesweeper</option></select>
+  <select class="lbgame" id="lbgame" aria-label="Game"><option value="gloop">Gloop Gloop</option><option value="sudoku">Sudoku</option><option value="ms">Minesweeper</option><option value="golf">Mini Golf</option></select>
   <div class="tabs" role="tablist" aria-label="Difficulty">
     <button type="button" role="tab" data-mode="easy" aria-selected="false" id="lbeasy">Casual</button>
     <button type="button" role="tab" data-mode="normal" aria-selected="true">Normal</button>
@@ -703,6 +726,7 @@ const STATS=[
   ['ck','Checkers',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['chess','Chess',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['pool','Pool',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['golf','Mini Golf',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']],[['h9','Best 9 holes','strokes'],['h18','Best 18 holes','strokes']],'score'],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
@@ -746,7 +770,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
@@ -760,12 +784,14 @@ refreshOnline();setInterval(refreshOnline,15000);document.addEventListener('visi
 let lbMode='normal',lbGame='gloop';
 for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.onclick=()=>{lbMode=t.dataset.mode;loadBoard()};
 $('lbgame').onchange=()=>{lbGame=$('lbgame').value;loadBoard()};
-const fmtTime=(g,t)=>{t=+t;const m=Math.floor(t/60),x=t-m*60;return g==='ms'?m+':'+(x<10?'0':'')+x.toFixed(1):m+':'+String(Math.round(x)).padStart(2,'0')};
+const fmtTime=(g,t)=>{t=+t;if(g==='golf')return t+' strokes';const m=Math.floor(t/60),x=t-m*60;return g==='ms'?m+':'+(x<10?'0':'')+x.toFixed(1):m+':'+String(Math.round(x)).padStart(2,'0')};
 async function loadBoard(){
   for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
-  $('lbeasy').textContent=lbGame==='gloop'?'Casual':'Easy';
+  $('lbeasy').textContent=lbGame==='gloop'?'Casual':lbGame==='golf'?'9 holes':'Easy';
+  const nb=document.querySelector('#dlg-lb [data-mode="normal"]'),hb=document.querySelector('#dlg-lb [data-mode="hard"]');nb.textContent=lbGame==='golf'?'18 holes':'Normal';hb.hidden=lbGame==='golf';if(lbGame==='golf'&&lbMode==='hard')lbMode='normal';
+  for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
   const list=$('lblist'),note=$('lbnote');list.textContent='';note.textContent='Loading…';const g=lbGame;
-  try{const url=g==='gloop'?'/api/leaderboard?mode='+lbMode:`/api/times?game=${g}&mode=${lbMode}`;
+  try{const md=g==='golf'?(lbMode==='easy'?'h9':'h18'):lbMode,url=g==='gloop'?'/api/leaderboard?mode='+lbMode:`/api/times?game=${g}&mode=${md}`;
     const r=await fetch(url,{cache:'no-store'}),j=await r.json().catch(()=>({}));
     if(g!==lbGame)return;
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached.');
