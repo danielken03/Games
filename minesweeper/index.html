@@ -90,6 +90,8 @@ main.wide{max-width:1200px}
 main.wide .bar,main.wide .mode{max-width:560px;margin-left:auto;margin-right:auto}
 main.wide .bar{max-width:none}
 </style>
+<script src="/firebase-config.js"></script>
+<script src="/account.js"></script>
 </head>
 <body>
 <header class="top">
@@ -208,12 +210,13 @@ function chord(i){
 function toggleFlag(i){if(over||open[i])return;flag[i]^=1;tiles[i].innerHTML=flag[i]?FLAG:'';tiles[i].setAttribute('aria-label',`Row ${(i/W|0)+1}, column ${i%W+1}, ${flag[i]?'flagged':'hidden'}`);
   $('left').textContent=M-flag.reduce((a,b)=>a+b,0);blip(flag[i]?820:600,.04);if(navigator.vibrate)navigator.vibrate(15)}
 function check(){let c=0;for(let i=0;i<W*H;i++)if(open[i])c++;if(c===W*H-M)win()}
-function lose(i){over=true;clearInterval(timer);$('face').textContent='😵';blip(120,.5,'sawtooth',.08);
+function lose(i){over=true;clearInterval(timer);if(window.Acct)Acct.record('ms',diff,'l');$('face').textContent='😵';blip(120,.5,'sawtooth',.08);
   for(let j=0;j<W*H;j++){if(mine[j]&&!flag[j]){tiles[j].className='t o'+(j===i?' boom':'');tiles[j].innerHTML=MINE}else if(flag[j]&&!mine[j]){tiles[j].classList.add('wrongflag')}}
   $('toast').textContent='Boom! Tap the face to try again.';$('toast').style.color='var(--danger)'}
 function win(){over=true;clearInterval(timer);elapsed=(performance.now()-t0)/1000;$('face').textContent='😎';
   for(let j=0;j<W*H;j++)if(mine[j]&&!flag[j]){flag[j]=1;tiles[j].innerHTML=FLAG}$('left').textContent=0;
   const total=Math.round(elapsed*10)/10,key='mines-best-'+diff,best=store.get(key),isBest=!best||total<best;if(isBest)store.set(key,total);
+  if(window.Acct){Acct.record('ms',diff,'w');Acct.best('ms',diff,total,true)}
   $('donetime').textContent=fmt(total);$('doneline').textContent=isBest?`New best time for ${DIFFS[diff].name}!`:`Your best for ${DIFFS[diff].name}: ${fmt(best)}`;
   blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),140);setTimeout(()=>$('done').showModal(),500)}
 function setMode(f){flagMode=f;$('mdig').setAttribute('aria-pressed',f?'false':'true');$('mflag').setAttribute('aria-pressed',f?'true':'false')}

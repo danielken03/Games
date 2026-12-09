@@ -15,6 +15,8 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}[hidden]{display:none!important}.card .hublink{color:var(--muted);font-size:.85rem;font-weight:700;text-decoration:none;margin-top:4px}.card .hublink:hover{color:var(--ink)}
 </style>
 <title>Gloop Gloop</title>
+<script src="/firebase-config.js"></script>
+<script src="/account.js"></script>
 </head>
 <body>
 
@@ -896,6 +898,7 @@ function gameOver(){
   if(newBest){if(difficulty==='easy'){bestEasy=score;try{localStorage.setItem('gloop-best-easy',bestEasy)}catch(e){}}
     else if(difficulty==='hard'){bestHard=score;try{localStorage.setItem('gloop-best-hard',bestHard)}catch(e){}}
     else{best=score;try{localStorage.setItem('gloop-best',best)}catch(e){}}}
+  if(window.Acct&&!BOT&&score>0)Acct.best('gloop',difficulty,score,false);
   askName(score>0); // every finished game can go on the leaderboard; it keeps each name's best
   clearSave();
   showMode();$('final').textContent=fmt(score);
@@ -977,7 +980,7 @@ try{const u=new URL(location.href),k=u.searchParams.get('dev');if(k){localStorag
 $('lbbtn').hidden=!LB_URL;
 function askName(newBest){
   const f=$('nameform');f.hidden=!(LB_URL&&newBest);$('overbtns').hidden=!f.hidden;$('namenote').textContent='';
-  if(!f.hidden){$('lbname').value=lastName;$('lbsubmit').disabled=false;setTimeout(()=>$('lbname').focus(),50)}
+  if(!f.hidden){const ap=window.Acct&&Acct.profile;$('lbname').value=ap?ap.name:lastName;$('lbname').readOnly=!!ap;$('lbsubmit').disabled=false;setTimeout(()=>$('lbname').focus(),50)}
 }
 function closeNameForm(){$('nameform').hidden=true;$('overbtns').hidden=false;$('again').focus()}
 $('lbskip').onclick=closeNameForm;
@@ -1226,7 +1229,8 @@ function vsMessage(m){
 function vsLose(){if(vs.ended)return;vs.ended=true;over=true;grab=null;vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);vsCard(false,'')}
 function vsWin(note){if(vs.ended)return;vs.ended=true;over=true;grab=null;blip(660,.3,'triangle',.1);setTimeout(()=>blip(990,.35,'triangle',.1),160);vsCard(true,note)}
 function vsCard(win,note){
-  if(BOT)return;vs.myRe=false;vs.oppRe=false;
+  if(BOT)return;
+  if(window.Acct)Acct.record('gloop',vs.botLevel?'bot_'+vs.botLevel:'online',win?'w':'l');vs.myRe=false;vs.oppRe=false;
   $('vstitle').textContent=win?'You win!':'You lost';$('vstitle').className=win?'win':'';
   $('vsline').textContent='vs '+vs.oppName+' · '+fmtTime(vs.t|0);$('vsscore').textContent=fmt(score);
   $('vsnote').textContent=note||'';$('rematch').disabled=vs.oppLeft||vs.link.closed;

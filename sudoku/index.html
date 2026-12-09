@@ -99,6 +99,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
 .row{display:flex;gap:10px}.row .btn{flex:1}
 </style>
+<script src="/firebase-config.js"></script>
+<script src="/account.js"></script>
 </head>
 <body>
 <header class="top">
@@ -267,6 +269,7 @@ $('check').onclick=()=>{
 function finish(){
   s.done=true;clearInterval(timer);const total=Math.round(s.elapsed+s.penalty),key='sudoku-best-'+s.diff,best=store.get(key);
   const isBest=!best||total<best;if(isBest)store.set(key,total);save();
+  if(window.Acct){Acct.record('sudoku',s.diff,'w');Acct.best('sudoku',s.diff,total,true)}
   $('donetime').textContent=fmt(total);
   $('doneline').textContent=(isBest?'New best time for ':'Your best for ')+DIFFS[s.diff].name+(isBest?'!':': '+fmt(best))+(s.penalty?` Includes ${s.penalty} seconds of check penalties.`:'');
   blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),140);$('done').showModal()}

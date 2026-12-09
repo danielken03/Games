@@ -111,6 +111,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
 @media (prefers-reduced-motion:reduce){.draw,.winline line{animation:none;stroke-dashoffset:0}}
 </style>
+<script src="/firebase-config.js"></script>
+<script src="/account.js"></script>
 </head>
 <body>
 <header class="top">
@@ -281,9 +283,10 @@ let g=null;   // {mode,level,link,seat,oppName,round,board,turn,me,over,score:{m
 const cells=[];
 for(let i=0;i<9;i++){const b=document.createElement('button');b.className='cell';b.type='button';b.setAttribute('role','gridcell');b.onclick=()=>tap(i);$('board').appendChild(b);cells.push(b)}
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:(botLevel==='hard'?'Hard':'Easy')+' bot',round:1,score:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,score:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,score:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
-function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName}
+function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
+  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
 $('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
@@ -315,6 +318,7 @@ function tap(i){if(!g||g.over||g.turn!==g.me||g.board[i])return;
   if(g.mode==='bot'&&!g.over)botMove()}
 function endRound(r){
   g.over=true;const st=$('status');
+  if(window.Acct)Acct.record('ttt',g.mode==='bot'?'bot_'+g.level:'online',r.w==='draw'?'d':r.w===g.me?'w':'l');
   if(r.w==='draw'){st.textContent='Draw';blip(330,.25)}
   else if(r.w===g.me){g.score.me++;st.textContent='You win!';st.classList.add('win');blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   else{g.score.opp++;st.textContent=g.mode==='bot'?'The bot wins':g.oppName+' wins';st.classList.add('lose');blip(200,.4,'sawtooth',.06)}

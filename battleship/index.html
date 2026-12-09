@@ -144,6 +144,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
 @media (prefers-reduced-motion:reduce){.c::after{animation:none}}
 </style>
+<script src="/firebase-config.js"></script>
+<script src="/account.js"></script>
 </head>
 <body>
 <header class="top">
@@ -392,10 +394,11 @@ for(const el of [mineEl,theirsEl])for(let i=0;i<NC;i++){const c=document.createE
   c.setAttribute('aria-label',`${'ABCDEFGHIJ'[i%W]}${(i/W|0)+1}`);el.appendChild(c)}
 const cellEl=(el,i)=>el.children[i];
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,game:mode,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};g.link=botLink(g);showGame();newRound()}
-function startNet(j){const gm=j.opp&&FLEETS[j.opp.meta]&&j.seat==='a'?j.opp.meta:mode;
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;const gm=j.opp&&FLEETS[j.opp.meta]&&j.seat==='a'?j.opp.meta:mode;
   g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',game:gm,oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
-function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName}
+function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
+  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
 $('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
@@ -556,6 +559,7 @@ function onAttack(m){
 let toastT=null;function toast(t){$('substatus').textContent=t;clearTimeout(toastT)}
 function endRound(won){
   g.phase='over';g.turn=null;const st=$('status');
+  if(window.Acct)Acct.record('bs',g.mode==='bot'?'bot_'+g.level:'online',won?'w':'l');
   if(won){g.wins.me++;st.textContent='You win!';st.className='status win';blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),130)}
   else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot':g.oppName)+' wins';st.className='status lose';blip(200,.4,'sawtooth',.06)}
   $('substatus').textContent='';theirsEl.classList.remove('aim');

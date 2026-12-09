@@ -134,7 +134,36 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .steps b{display:block;margin-bottom:2px}
 .steps span{color:var(--muted);font-size:.9rem}
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+
+/* accounts */
+.avatar .acct-av{width:100%;height:100%}
+.menu .who{display:flex;align-items:center;gap:10px}
+.menu .who .acct-av{width:36px;height:36px}
+.gbtn{background:#fff;color:#1f1f1f}
+.gbtn svg{width:20px;height:20px}
+.avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.avgrid button{border:2px solid transparent;background:var(--bg);border-radius:16px;padding:8px;display:grid;place-items:center;aspect-ratio:1}
+.avgrid button .acct-av{width:100%;height:100%}
+.avgrid button[aria-checked="true"]{border-color:var(--accent);background:var(--surface2)}
+.err{color:var(--danger);font-size:.88rem;min-height:1.2em}
+.me{display:flex;align-items:center;gap:14px}
+.me .acct-av{width:64px;height:64px}
+.me b{font-family:var(--display);font-size:1.5rem;display:block}
+.me small{color:var(--muted)}
+.me b.dev{background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
+.stats{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto}
+.sg{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
+.sg h4{margin:0 0 6px;display:flex;justify-content:space-between;font-size:1rem}
+.sg h4 span{color:var(--muted);font-weight:600;font-size:.85rem}
+.sg div{display:flex;justify-content:space-between;color:var(--muted);font-size:.88rem;padding:2px 0}
+.sg div b{color:var(--ink);font-weight:600}
+.sg p{font-size:.88rem}
+.col{display:flex;flex-direction:column;gap:10px}
+.col .btn{width:100%}
+.btn.danger{background:none;border:1px solid #5a2a2a;color:var(--danger)}
 </style>
+<script src="/firebase-config.js"></script>
+<script src="/account.js"></script>
 </head>
 <body>
 
@@ -147,9 +176,8 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
       <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="9" r="4"/><path d="M4 20c1.2-3.6 4.4-5.5 8-5.5s6.8 1.9 8 5.5"/></svg>
     </button>
     <div class="menu" id="acctmenu" role="menu" hidden>
-      <div class="who"><b>Guest</b><small>Accounts are coming soon</small></div>
-      <button role="menuitem" type="button" data-dialog="dlg-account"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>View account</button>
-      <button role="menuitem" type="button" data-dialog="dlg-acctset"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.7 1.7 0 0 0 .3 1.8l.1.1a2 2 0 1 1-2.8 2.8l-.1-.1a1.7 1.7 0 0 0-1.8-.3 1.7 1.7 0 0 0-1 1.5V21a2 2 0 1 1-4 0v-.1a1.7 1.7 0 0 0-1.1-1.5 1.7 1.7 0 0 0-1.8.3l-.1.1a2 2 0 1 1-2.8-2.8l.1-.1a1.7 1.7 0 0 0 .3-1.8 1.7 1.7 0 0 0-1.5-1H3a2 2 0 1 1 0-4h.1a1.7 1.7 0 0 0 1.5-1.1 1.7 1.7 0 0 0-.3-1.8l-.1-.1a2 2 0 1 1 2.8-2.8l.1.1a1.7 1.7 0 0 0 1.8.3H9a1.7 1.7 0 0 0 1-1.5V3a2 2 0 1 1 4 0v.1a1.7 1.7 0 0 0 1 1.5 1.7 1.7 0 0 0 1.8-.3l.1-.1a2 2 0 1 1 2.8 2.8l-.1.1a1.7 1.7 0 0 0-.3 1.8V9a1.7 1.7 0 0 0 1.5 1H21a2 2 0 1 1 0 4h-.1a1.7 1.7 0 0 0-1.5 1z"/></svg>Account settings</button>
+      <div class="who" id="acctwho"><div><b>Guest</b><small>Not signed in</small></div></div>
+      <div id="acctitems"></div>
     </div>
   </div>
 </header>
@@ -427,17 +455,48 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
 </div></dialog>
 
+<dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-signin">Sign in</h3>
+  <p>Get a username and avatar, and keep your wins, losses and best times for every game.</p>
+  <div class="col">
+    <button class="btn gbtn" id="sigoogle" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>Sign in with Google</button>
+    <button class="btn ghost" id="siguest" type="button">Play as guest</button>
+  </div>
+  <p style="font-size:.85rem">A guest account stays on this device. You can add Google later and keep your stats.</p>
+  <p class="err" id="sierr" aria-live="polite"></p>
+</div></dialog>
+
+<dialog id="dlg-setup" aria-labelledby="t-setup"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close" id="setupx">×</button>
+  <h3 id="t-setup">Pick a username</h3>
+  <label class="f">Username<input id="suname" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="3 to 16 characters"></label>
+  <p style="font-size:.85rem">Everyone sees this name, and only you can use it.</p>
+  <b style="font-size:.9rem">Avatar</b>
+  <div class="avgrid" id="avgrid" role="radiogroup" aria-label="Avatar"></div>
+  <p class="err" id="suerr" aria-live="polite"></p>
+  <button class="btn" id="susave" type="button">Save</button>
+</div></dialog>
+
 <dialog id="dlg-account" aria-labelledby="t-account"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-account">Your account</h3>
-  <p>You're playing as a guest. Accounts are coming soon. You'll be able to sign in with Google and see your stats and rankings for every game in one place.</p>
+  <div class="me" id="acctme"></div>
+  <div class="stats" id="acctstats"></div>
 </div></dialog>
 
 <dialog id="dlg-acctset" aria-labelledby="t-acctset"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-acctset">Account settings</h3>
-  <p>Coming soon, once accounts arrive:</p>
-  <ul><li>Change your username</li><li>Pick an avatar</li><li>Choose an accent color</li><li>Link your Google account</li><li>Privacy options</li><li>Delete your account</li></ul>
+  <div class="me" id="setme"></div>
+  <div class="col">
+    <button class="btn ghost" id="asedit" type="button">Change username or avatar</button>
+    <button class="btn gbtn" id="aslink" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>Add Google to this account</button>
+    <button class="btn ghost" id="asout" type="button">Sign out</button>
+    <button class="btn danger" id="asdel" type="button">Delete account</button>
+  </div>
+  <p id="asnote" style="font-size:.85rem"></p>
+  <p class="err" id="aserr" aria-live="polite"></p>
 </div></dialog>
 
 <script>
@@ -457,7 +516,7 @@ menubtn.onclick=openDrawer;$('drawerclose').onclick=()=>closeDrawer();scrim.oncl
 
 // ---------- account menu ----------
 const acctbtn=$('acctbtn'),acctmenu=$('acctmenu');
-function toggleAcct(open){acctmenu.hidden=!open;acctbtn.setAttribute('aria-expanded',open?'true':'false');if(open)acctmenu.querySelector('[role=menuitem]').focus()}
+function toggleAcct(open){acctmenu.hidden=!open;acctbtn.setAttribute('aria-expanded',open?'true':'false');if(open){const f=acctmenu.querySelector('[role=menuitem]');if(f)f.focus()}}
 acctbtn.onclick=e=>{e.stopPropagation();toggleAcct(acctmenu.hidden)};
 document.addEventListener('click',e=>{if(!acctmenu.hidden&&!acctmenu.contains(e.target))toggleAcct(false)});
 acctmenu.addEventListener('keydown',e=>{const items=[...acctmenu.querySelectorAll('[role=menuitem]')],i=items.indexOf(document.activeElement);
@@ -472,6 +531,91 @@ for(const d of document.querySelectorAll('dialog')){
   d.addEventListener('click',e=>{if(e.target===d)d.close()});   // tap outside to close
   for(const x of d.querySelectorAll('[data-close]'))x.onclick=()=>d.close()}
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('on'))closeDrawer()});
+
+// ---------- accounts ----------
+const ICON={view:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+  set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
+  out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
+  in:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 16l4-4-4-4M18 12H8"/></svg>'};
+const PERSON=acctbtn.innerHTML;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function menuItem(label,icon,fn){const b=document.createElement('button');b.type='button';b.setAttribute('role','menuitem');b.innerHTML=icon+label;b.onclick=()=>{toggleAcct(false);fn()};return b}
+function paintAcct(){
+  const p=Acct.profile,items=$('acctitems');items.textContent='';
+  if(p){acctbtn.innerHTML=Acct.avatar(p.av,40);acctbtn.setAttribute('aria-label','Account: '+p.name);
+    $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b>${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
+    items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
+  else{acctbtn.innerHTML=PERSON;acctbtn.setAttribute('aria-label','Account');
+    const half=Acct.signedIn;
+    $('acctwho').innerHTML=`<div><b>${half?'Almost there':'Guest'}</b><small>${!Acct.enabled?'Accounts aren\'t available right now':half?'Pick a username to finish':'Not signed in'}</small></div>`;
+    if(half)items.append(menuItem('Pick a username',ICON.view,()=>openSetup(true)),menuItem('Sign out',ICON.out,()=>Acct.signOut()));
+    else if(Acct.enabled)items.append(menuItem('Sign in',ICON.in,()=>openDialog('dlg-signin')))}
+  // signed in but no username yet: ask for one
+  if(Acct.signedIn&&!p&&!asked&&!document.querySelector('dialog[open]')){asked=true;openSetup(true)}}
+let asked=false;
+Acct.on(paintAcct);
+async function trySignIn(fn){$('sierr').textContent='';
+  try{await fn();$('dlg-signin').close();await Acct.ready;if(!Acct.profile)openSetup(true)}
+  catch(e){if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')$('sierr').textContent='Sign-in didn\'t work. Please try again.'}}
+$('sigoogle').onclick=()=>trySignIn(Acct.signInGoogle);
+$('siguest').onclick=()=>trySignIn(Acct.signInGuest);
+
+// username + avatar
+let pickAv=0;
+function paintAvs(){$('avgrid').innerHTML=Array.from({length:Acct.AV_COUNT},(_,i)=>`<button type="button" role="radio" aria-label="Avatar ${i+1}" aria-checked="${i===pickAv}" data-av="${i}">${Acct.avatar(i,48)}</button>`).join('');
+  for(const b of $('avgrid').children)b.onclick=()=>{pickAv=+b.dataset.av;paintAvs();$('avgrid').children[pickAv].focus()}}
+function openSetup(first){const p=Acct.profile;
+  $('t-setup').textContent=first?'Pick a username':'Username and avatar';
+  $('suname').value=p?p.name:(Acct.user&&Acct.user.isAnonymous?'Guest'+Math.floor(1000+Math.random()*9000):'');
+  pickAv=p?p.av:Math.floor(Math.random()*Acct.AV_COUNT);paintAvs();$('suerr').textContent='';$('susave').disabled=false;
+  toggleAcct(false);for(const d of document.querySelectorAll('dialog[open]'))d.close();$('dlg-setup').showModal();$('suname').focus()}
+$('susave').onclick=async()=>{$('susave').disabled=true;$('suerr').textContent='';
+  try{await Acct.setup($('suname').value,pickAv);$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
+$('suname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('susave').click()}});
+
+// stats
+const STATS=[
+  ['gloop','Gloop Gloop',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']],[['easy','Best Casual score'],['normal','Best Normal score'],['hard','Best Hard score']],'score'],
+  ['ttt','Tic Tac Toe',[['bot_easy','vs Easy bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['dab','Dots and Boxes',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['bs','Battleship',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']]],
+  ['man','Mancala',[['bot_easy','vs Easy bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['c4','Connect Four',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time']],'time','solved'],
+  ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time']],'time'],
+];
+const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+function paintMe(el){const p=Acct.profile;el.innerHTML=p?Acct.avatar(p.av,64)+`<div><b class="${p.dev?'dev':''}">${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`:''}
+function paintStats(){const S=Acct.stats||{},out=[];
+  for(const [g,label,rows,bests,kind,solved] of STATS){
+    const n=(k,r)=>+S[g+':'+k+':'+r]||0;let W=0,L=0,D=0,lines=[];
+    for(const [k,l] of rows){const w=n(k,'w'),lo=n(k,'l'),d=n(k,'d');W+=w;L+=lo;D+=d;if(w+lo+d)lines.push(`<div>${l}<b>${solved?w:`${w} W · ${lo} L${d?` · ${d} D`:''}`}</b></div>`)}
+    for(const [k,l] of bests||[]){const v=S[g+':best_'+k];if(v!=null)lines.push(`<div>${l}<b>${kind==='time'?fmtT(+v):Number(v).toLocaleString()}</b></div>`)}
+    const head=solved?`${W} solved`:(W+L+D?`${W} W · ${L} L${D?` · ${D} D`:''}`:'');
+    out.push(`<div class="sg"><h4>${label}<span>${head}</span></h4>${lines.join('')||'<p>No games yet</p>'}</div>`)}
+  $('acctstats').innerHTML=out.join('')}
+const _open=openDialog;
+openDialog=function(id){
+  if(id==='dlg-account'){if(!Acct.profile){_open('dlg-signin');return}paintMe($('acctme'));paintStats();Acct.refresh().then(paintStats).catch(()=>{})}
+  if(id==='dlg-acctset'){if(!Acct.profile){_open('dlg-signin');return}paintSet()}
+  _open(id)};
+function paintSet(){paintMe($('setme'));const p=Acct.profile;$('aslink').hidden=!p||!p.anon;$('aserr').textContent='';
+  $('asnote').textContent=p&&p.anon?'Guest accounts only live on this device. Add Google to play on your other devices too.':'';
+  $('asdel').textContent='Delete account';delArmed=false}
+$('asedit').onclick=()=>openSetup(false);
+$('asout').onclick=async()=>{await Acct.signOut();$('dlg-acctset').close()};
+$('aslink').onclick=async()=>{$('aserr').textContent='';
+  try{const r=await Acct.linkGoogle();
+    if(r==='exists'){$('aserr').textContent='That Google account already has its own account here. Sign out and sign in with Google to use it (this guest account\'s stats stay with the guest account).'}
+    else paintSet()}
+  catch(e){if(e&&e.code!=='auth/popup-closed-by-user')$('aserr').textContent='Couldn\'t add Google. Please try again.'}};
+let delArmed=false;
+$('asdel').onclick=async()=>{
+  if(!delArmed){delArmed=true;$('asdel').textContent='Tap again to delete for good';$('aserr').textContent='This removes your username and all your stats. It can\'t be undone.';return}
+  $('asdel').disabled=true;
+  try{await Acct.deleteAccount();$('dlg-acctset').close()}catch(e){$('aserr').textContent='Couldn\'t delete the account. Please try again.'}
+  $('asdel').disabled=false};
+
 
 // ---------- sound (one setting shared by every game) ----------
 const snd=$('soundtoggle');

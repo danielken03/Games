@@ -6,6 +6,7 @@
 // Vercel project and it adds the URL/token environment variables read below.
 
 const crypto = require('crypto');
+const { verify } = require('../lib/auth.js');
 const KEY = 'gloop:leaderboard';            // Normal (kept as-is so existing scores stay)
 const keyFor = mode => (mode === 'easy' || mode === 'hard' ? KEY + ':' + mode : KEY);
 const KEEP = 500;      // how many scores to keep in total
@@ -70,12 +71,21 @@ module.exports = async (req, res) => {
     }
     if (req.method === 'POST') {
       const body = await readBody(req);
-      const name = cleanName(body && body.name);
+      let name = cleanName(body && body.name);
       const score = Math.floor(Number(body && body.score));
+      // signed in: the score goes under your username, and your account decides the rainbow name
+      const who = body && body.token ? await verify(body.token) : null;
+      let acctDev = false;
+      if (who) {
+        const [p, d] = await redis(c, [['HGET', 'acct:u:' + who.uid, 'name'], ['SISMEMBER', 'acct:dev', who.uid]]);
+        if (p.result) name = p.result;
+        acctDev = d.result === 1;
+      }
       if (!name) { res.status(400).json({ error: 'Type a name first.' }); return; }
-      const dev = isDev(body && body.dev), low = name.toLowerCase();
-      const [taken] = await redis(c, [['SISMEMBER', DEV, low]]);
+      const dev = acctDev || isDev(body && body.dev), low = name.toLowerCase();
+      const [taken, owner] = await redis(c, [['SISMEMBER', DEV, low], ['GET', 'acct:n:' + low]]);
       if (!dev && taken.result === 1) { res.status(403).json({ error: 'That name is taken. Pick another one.' }); return; }
+      if (owner.result && (!who || owner.result !== who.uid)) { res.status(403).json({ error: 'That name belongs to an account. Sign in to use it, or pick another one.' }); return; }
       if (body && body.claim) {
         if (!dev) { res.status(403).json({ error: 'Not allowed.' }); return; }
         await redis(c, [['SADD', DEV, low]]);
