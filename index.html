@@ -353,6 +353,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-ff" aria-label="About Face Finder">?</button>
+      <a href="/facefinder/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="7" y="12" width="22" height="28" rx="4" fill="#ece6da"/><rect x="35" y="12" width="22" height="28" rx="4" fill="#2c2c2c" stroke="#3a3a3a" stroke-width="1.5"/><circle cx="18" cy="25" r="7" fill="#e8b48f"/><path d="M11 24Q11 16 18 16Q25 16 25 24Q22 19 18 19Q14 19 11 24Z" fill="#74461f"/><path d="M9 40Q10 33 18 33Q26 33 27 40Z" fill="#3b82f6"/><text x="46" y="32" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="14" fill="#555">?</text><rect x="7" y="44" width="50" height="9" rx="4.5" fill="#ffd166"/></svg></div>
+        <div>
+          <h2>Face Finder</h2>
+          <p class="desc">Ask yes-or-no questions to find their secret person first.</p>
+          <span class="online off" id="online-ff"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
   </ul>
   <h2 class="section">Single player</h2>
   <ul class="games">
@@ -404,6 +416,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/chess/"><span class="dot" style="background:#ecd9b6;box-shadow:inset 0 0 0 3px #a8774e"></span>Chess</a>
     <a class="item" href="/pool/"><span class="dot" style="background:#238553;box-shadow:inset 0 0 0 3px #5a3820"></span>Pool</a>
     <a class="item" href="/golf/"><span class="dot" style="background:#2f9e55;box-shadow:inset 0 0 0 3px #f4f4f0"></span>Mini Golf</a>
+    <a class="item" href="/facefinder/"><span class="dot" style="background:#ece6da;box-shadow:inset 0 0 0 3px #ffd166"></span>Face Finder</a>
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
     <div class="sec">More</div>
@@ -545,6 +558,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/golf/">Play Mini Golf</a></div>
 </div></dialog>
 
+<dialog id="dlg-ff" aria-labelledby="t-ff"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-ff">Face Finder</h3>
+  <p>You each get a secret person from the same 24 faces. Take turns asking yes-or-no questions with the buttons. The game answers, and anyone ruled out flips down. Guess their person to win, but a wrong guess loses.</p>
+  <ul><li>Questions: gender, hair color, hair length, glasses, hat, facial hair, earrings and shirt color</li><li>Play Easy, Normal or Hard bots, or friends online. No chat, just the question buttons.</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/facefinder/">Play Face Finder</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -560,6 +582,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Chess</b><span>Tap a piece to see its moves, then tap a dot. Rings mark captures.</span></div>
     <div><b>Pool</b><span>Drag on the table to aim; the ball you'll hit gets a white ring. Pull the cue on the left down and let go to shoot. Pot your group, then the 8.</span></div>
     <div><b>Mini Golf</b><span>Drag your ball anywhere in the starting box, then touch anywhere and pull back to putt. Sand slows you down; water costs a stroke.</span></div>
+    <div><b>Face Finder</b><span>Tap a category, then a choice, to ask a question. Everyone it rules out flips down. When you know, tap Make a guess, pick a face and confirm. A wrong guess loses.</span></div>
     <div><b>Connect Four</b><span>Tap a column to drop a checker. Four in a row in any direction wins.</span></div>
     <div><b>Sudoku</b><span>Tap a square, then a number. Use Notes to pencil in candidates, and hold the hide button to see the board without them. Check marks mistakes but adds 30 seconds.</span></div>
     <div><b>Minesweeper</b><span>Tap to dig. Long-press, right-click or use Flag mode to flag a mine. Tap a number whose mines are all flagged to clear around it.</span></div>
@@ -774,6 +797,7 @@ const STATS=[
   ['chess','Chess',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['pool','Pool',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['golf','Mini Golf',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']],[['h9','Best 9 holes','strokes'],['h18','Best 18 holes','strokes']],'score'],
+  ['ff','Face Finder',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
@@ -820,7 +844,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
