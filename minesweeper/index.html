@@ -106,6 +106,7 @@ main.wide .bar{max-width:none}
 </style>
 <script src="/firebase-config.js"></script>
 <script src="/account.js"></script>
+<script src="/times-lb.js"></script>
 </head>
 <body>
 <header class="top">
@@ -134,6 +135,7 @@ main.wide .bar{max-width:none}
     <div class="panel">
       <h2>Best times</h2>
       <div class="bests" id="bests"></div>
+      <button class="btn ghost" id="lbbtn" type="button">Leaderboard</button>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
@@ -166,6 +168,7 @@ main.wide .bar{max-width:none}
   <div class="big" id="donetime">0:00</div>
   <p id="doneline"></p>
   <p class="streakline" id="donestreak"></p>
+  <p id="donerank"></p>
   <div class="row"><button class="btn" id="donenew" type="button">Play again</button><button class="btn ghost" id="donemenu" type="button">Menu</button></div>
 </div></dialog>
 
@@ -174,6 +177,8 @@ main.wide .bar{max-width:none}
 const $=id=>document.getElementById(id);
 const DIFFS={easy:{name:'Easy',w:9,h:9,m:10},normal:{name:'Normal',w:16,h:16,m:40},hard:{name:'Hard',w:30,h:16,m:99}};
 const fmt=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
+// finished times keep tenths of a second, so close races are told apart
+const fmtT=s=>{s=+s;const m=Math.floor(s/60),x=s-m*60;return m+':'+(x<10?'0':'')+x.toFixed(1)};
 const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 let ac=null;const soundOn=()=>{try{return localStorage.getItem('games-sound')==='on'}catch(e){return false}};
 addEventListener('pointerdown',()=>{if(soundOn()&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{passive:true});
@@ -186,7 +191,7 @@ let diff=store.get('mines-diff')||'easy';if(!DIFFS[diff])diff='easy';
 function paintMenu(){
   for(const k in DIFFS)$('d'+k).setAttribute('aria-checked',diff===k?'true':'false');
   const d=DIFFS[diff];$('newgame').textContent='Play '+d.name;$('dinfo').textContent=`${d.w} × ${d.h} board · ${d.m} mines`;
-  $('bests').innerHTML=Object.entries(DIFFS).map(([k,d])=>{const b=store.get('mines-best-'+k);return `<div><small>${d.name}</small><b>${b?fmt(b):'—'}</b></div>`}).join('')}
+  $('bests').innerHTML=Object.entries(DIFFS).map(([k,d])=>{const b=store.get('mines-best-'+k);return `<div><small>${d.name}</small><b>${b?fmtT(b):'—'}</b></div>`}).join('')}
 for(const k in DIFFS)$('d'+k).onclick=()=>{diff=k;store.set('mines-diff',k);paintMenu()};
 paintMenu();
 
@@ -203,6 +208,7 @@ function paintStreak(){const st=streak(),done=st.last===dayKey();
   $('streaknote').textContent=done?"Today's board is cleared. See you tomorrow!":st.cur?'Clear a board today to keep it going.':'Clear a board today to start a streak.';
   document.querySelector('.streak').classList.toggle('on',st.cur>0)}
 paintStreak();
+$('lbbtn').onclick=()=>TimesLB.open('ms',diff);
 
 let W,H,M,mine,adj,open,flag,started,over,t0,elapsed,timer,flagMode=false,tiles=[];
 const nb=i=>{const x=i%W,y=i/W|0,o=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)o.push(Y*W+X)}return o};
@@ -249,8 +255,10 @@ function win(){over=true;clearInterval(timer);elapsed=(performance.now()-t0)/100
   for(let j=0;j<W*H;j++)if(mine[j]&&!flag[j]){flag[j]=1;tiles[j].innerHTML=FLAG}$('left').textContent=0;
   const total=Math.round(elapsed*10)/10,key='mines-best-'+diff,best=store.get(key),isBest=!best||total<best;if(isBest)store.set(key,total);
   if(window.Acct){Acct.record('ms',diff,'w');Acct.best('ms',diff,total,true)}
+  $('donerank').textContent=window.Acct&&Acct.profile?'Saving to the leaderboard…':'Sign in on the home screen to get on the leaderboard.';
+  TimesLB.submit('ms',diff,total).then(r=>{if(r&&r.rank)$('donerank').textContent=r.best<total?`Your best stays #${r.rank} on the ${DIFFS[diff].name} leaderboard.`:`#${r.rank} on the ${DIFFS[diff].name} leaderboard!`;else if(window.Acct&&Acct.profile)$('donerank').textContent=''});
   const sk=bumpStreak();$('donestreak').textContent=sk.grew?(sk.st.cur>1?`🔥 ${sk.st.cur}-day streak!`:'🔥 Your daily streak has started!'):`🔥 ${sk.st.cur}-day streak`;
-  $('donetime').textContent=fmt(total);$('doneline').textContent=isBest?`New best time for ${DIFFS[diff].name}!`:`Your best for ${DIFFS[diff].name}: ${fmt(best)}`;
+  $('donetime').textContent=fmtT(total);$('doneline').textContent=isBest?`New best time for ${DIFFS[diff].name}!`:`Your best for ${DIFFS[diff].name}: ${fmtT(best)}`;
   blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),140);setTimeout(()=>$('done').showModal(),500)}
 function paintFlags(){const n=flagsLeft(),fb=$('flagbtn');$('left').textContent=n;fb.classList.toggle('empty',n<=0);
   fb.setAttribute('aria-label',`${flagMode?'Flag mode on':'Flag mode off'}, ${n} flag${n===1?'':'s'} left`)}

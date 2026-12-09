@@ -120,6 +120,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .lb li::before{content:counter(r);color:var(--faint);font-variant-numeric:tabular-nums}
 .lb li:nth-child(-n+3)::before{color:var(--accent);font-weight:700}
 .lb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.lbgame{appearance:none;background:var(--bg) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%23a6a39c' stroke-width='2.4'%3E%3Cpath d='M6 9l6 6 6-6'/%3E%3C/svg%3E") no-repeat right 12px center/18px;border:1px solid var(--line2);border-radius:12px;padding:11px 40px 11px 12px;font:inherit;font-weight:600;color:var(--ink)}
+.lb li.av{grid-template-columns:2em auto 1fr auto;align-items:center}
 .lb .s{font-variant-numeric:tabular-nums;font-weight:600}
 .lb .n.dev{justify-self:start;max-width:100%;font-weight:700;background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
 @keyframes rainbow{to{background-position:200% center}}
@@ -415,9 +417,9 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <dialog id="dlg-lb" aria-labelledby="t-lb"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-lb">Leaderboards</h3>
-  <p style="font-weight:600;color:var(--ink)">Gloop Gloop</p>
+  <select class="lbgame" id="lbgame" aria-label="Game"><option value="gloop">Gloop Gloop</option><option value="sudoku">Sudoku</option><option value="ms">Minesweeper</option></select>
   <div class="tabs" role="tablist" aria-label="Difficulty">
-    <button type="button" role="tab" data-mode="easy" aria-selected="false">Casual</button>
+    <button type="button" role="tab" data-mode="easy" aria-selected="false" id="lbeasy">Casual</button>
     <button type="button" role="tab" data-mode="normal" aria-selected="true">Normal</button>
     <button type="button" role="tab" data-mode="hard" aria-selected="false">Hard</button>
   </div>
@@ -590,7 +592,7 @@ function paintStats(){const S=Acct.stats||{},out=[];
   for(const [g,label,rows,bests,kind,solved] of STATS){
     const n=(k,r)=>+S[g+':'+k+':'+r]||0;let W=0,L=0,D=0,lines=[];
     for(const [k,l] of rows){const w=n(k,'w'),lo=n(k,'l'),d=n(k,'d');W+=w;L+=lo;D+=d;if(w+lo+d)lines.push(`<div>${l}<b>${solved?w:`${w} W · ${lo} L${d?` · ${d} D`:''}`}</b></div>`)}
-    for(const [k,l,unit] of bests||[]){const v=S[g+':best_'+k];if(v!=null)lines.push(`<div>${l}<b>${unit?v+' '+(+v===1?unit.slice(0,-1):unit):kind==='time'?fmtT(+v):Number(v).toLocaleString()}</b></div>`)}
+    for(const [k,l,unit] of bests||[]){const v=S[g+':best_'+k];if(v!=null)lines.push(`<div>${l}<b>${unit?v+' '+(+v===1?unit.slice(0,-1):unit):kind==='time'?(g==='ms'?fmtTime('ms',v):fmtT(+v)):Number(v).toLocaleString()}</b></div>`)}
     const head=solved?`${W} solved`:(W+L+D?`${W} W · ${L} L${D?` · ${D} D`:''}`:'');
     out.push(`<div class="sg"><h4>${label}<span>${head}</span></h4>${lines.join('')||'<p>No games yet</p>'}</div>`)}
   $('acctstats').innerHTML=out.join('')}
@@ -634,16 +636,27 @@ async function refreshOnline(){
 refreshOnline();setInterval(refreshOnline,15000);document.addEventListener('visibilitychange',refreshOnline);
 
 // ---------- leaderboards ----------
-let lbMode='normal';
+// Gloop: high scores by name. Sudoku and Minesweeper: fastest times by account.
+let lbMode='normal',lbGame='gloop';
 for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.onclick=()=>{lbMode=t.dataset.mode;loadBoard()};
+$('lbgame').onchange=()=>{lbGame=$('lbgame').value;loadBoard()};
+const fmtTime=(g,t)=>{t=+t;const m=Math.floor(t/60),x=t-m*60;return g==='ms'?m+':'+(x<10?'0':'')+x.toFixed(1):m+':'+String(Math.round(x)).padStart(2,'0')};
 async function loadBoard(){
   for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
-  const list=$('lblist'),note=$('lbnote');list.textContent='';note.textContent='Loading…';
-  try{const r=await fetch('/api/leaderboard?mode='+lbMode,{cache:'no-store'}),j=await r.json().catch(()=>({}));
+  $('lbeasy').textContent=lbGame==='gloop'?'Casual':'Easy';
+  const list=$('lblist'),note=$('lbnote');list.textContent='';note.textContent='Loading…';const g=lbGame;
+  try{const url=g==='gloop'?'/api/leaderboard?mode='+lbMode:`/api/times?game=${g}&mode=${lbMode}`;
+    const r=await fetch(url,{cache:'no-store'}),j=await r.json().catch(()=>({}));
+    if(g!==lbGame)return;
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached.');
+    const me=Acct.profile&&Acct.profile.name;
     for(const en of j.entries||[]){const li=document.createElement('li'),n=document.createElement('span'),s=document.createElement('span');
-      n.className=en.dev?'n dev':'n';n.textContent=en.name;s.className='s';s.textContent=Number(en.score).toLocaleString();li.append(n,s);list.appendChild(li)}
-    note.textContent=(j.entries||[]).length?'':'No scores yet. Be the first!'}
+      n.className=en.dev?'n dev':'n';n.textContent=en.name;s.className='s';
+      if(g==='gloop'){s.textContent=Number(en.score).toLocaleString();li.append(n,s)}
+      else{s.textContent=fmtTime(g,en.time);li.className='av';const a=document.createElement('span');a.innerHTML=Acct.avatar(en.av,22);li.append(a.firstChild,n,s)}
+      if(me&&en.name===me)li.style.background='rgba(255,209,102,.12)';
+      list.appendChild(li)}
+    note.textContent=(j.entries||[]).length?(g!=='gloop'&&!me?'Sign in to get your times on this board.':''):(g==='gloop'?'No scores yet. Be the first!':'No times yet. Be the first!')}
   catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
 
 // ---------- install ----------

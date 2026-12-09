@@ -1,0 +1,49 @@
+// Best-time leaderboard for Sudoku and Minesweeper: a popup with Easy / Normal / Hard tabs.
+// TimesLB.open(game, mode)                 show the board
+// TimesLB.submit(game, mode, seconds)      post a finished time (signed-in players only) -> {best, rank} or null
+// TimesLB.fmt(game, seconds)               how times are written for that game
+(function(){
+const MODES=[['easy','Easy'],['normal','Normal'],['hard','Hard']];
+const fmt=(game,t)=>{t=+t;const m=Math.floor(t/60),s=t-m*60;
+  return game==='ms'?m+':'+(s<10?'0':'')+s.toFixed(1):m+':'+String(Math.round(s)).padStart(2,'0')};
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const css=document.createElement('style');css.textContent=`
+.tlb .tabs{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.tlb .tabs button{flex:1;border:0;background:none;padding:8px 10px;border-radius:999px;font-weight:600;color:var(--muted)}
+.tlb .tabs button[aria-selected="true"]{background:var(--accent);color:var(--accent-ink)}
+.tlb ol{list-style:none;margin:0;padding:0;max-height:min(50vh,420px);overflow-y:auto;counter-reset:r}
+.tlb li{display:grid;grid-template-columns:2em auto 1fr auto;align-items:center;gap:8px;padding:7px 10px;border-radius:10px;counter-increment:r}
+.tlb li:nth-child(odd){background:rgba(255,255,255,.025)}
+.tlb li.me{background:rgba(255,209,102,.12);outline:1px solid rgba(255,209,102,.35)}
+.tlb li::before{content:counter(r);color:var(--faint);font-variant-numeric:tabular-nums}
+.tlb li:nth-child(-n+3)::before{color:var(--accent);font-weight:700}
+.tlb .n{overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.tlb .n.dev{justify-self:start;max-width:100%;font-weight:700;background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:tlbrain 3s linear infinite}
+@keyframes tlbrain{to{background-position:200% center}}
+.tlb .s{font-variant-numeric:tabular-nums;font-weight:600}
+.tlb .note{color:var(--muted);font-size:.9rem;margin:0;min-height:1.2em}`;
+document.head.appendChild(css);
+const d=document.createElement('dialog');d.className='tlb';d.setAttribute('aria-labelledby','tlbt');
+d.innerHTML=`<div class="dlg"><button class="x" type="button" aria-label="Close">×</button><h3 id="tlbt">Leaderboard</h3>
+<div class="tabs" role="tablist" aria-label="Difficulty">${MODES.map(([k,l])=>`<button type="button" role="tab" data-m="${k}">${l}</button>`).join('')}</div>
+<ol></ol><p class="note" aria-live="polite"></p></div>`;
+const add=()=>document.body.appendChild(d);if(document.body)add();else document.addEventListener('DOMContentLoaded',add);
+d.querySelector('.x').onclick=()=>d.close();d.addEventListener('click',e=>{if(e.target===d)d.close()});
+let cur={game:'sudoku',mode:'easy'};
+for(const b of d.querySelectorAll('[data-m]'))b.onclick=()=>{cur.mode=b.dataset.m;load()};
+async function load(){
+  for(const b of d.querySelectorAll('[data-m]'))b.setAttribute('aria-selected',b.dataset.m===cur.mode?'true':'false');
+  const list=d.querySelector('ol'),note=d.querySelector('.note');list.textContent='';note.textContent='Loading…';
+  try{const r=await fetch(`/api/times?game=${cur.game}&mode=${cur.mode}`,{cache:'no-store'}),j=await r.json().catch(()=>({}));
+    if(!r.ok)throw new Error(j.error);
+    const me=window.Acct&&Acct.profile&&Acct.profile.name;
+    list.innerHTML=(j.entries||[]).map(e=>`<li class="${e.name===me?'me':''}">${window.Acct?Acct.avatar(e.av,22):''}<span class="n${e.dev?' dev':''}">${esc(e.name)}</span><span class="s">${fmt(cur.game,e.time)}</span></li>`).join('');
+    note.textContent=(j.entries||[]).length?(me?'':'Sign in on the home screen to get on the leaderboard.'):'No times yet. Be the first!'}
+  catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
+async function submit(game,mode,time){
+  if(!window.Acct||!Acct.profile)return null;
+  try{const token=await Acct.token();if(!token)return null;
+    const r=await fetch('/api/times',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,game,mode,time})});
+    const j=await r.json().catch(()=>({}));return r.ok?j:null}catch(e){return null}}
+window.TimesLB={open(game,mode){cur={game,mode:mode||'easy'};d.querySelector('#tlbt').textContent=(game==='ms'?'Minesweeper':'Sudoku')+' leaderboard';d.showModal();load()},submit,fmt};
+})();

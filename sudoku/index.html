@@ -110,6 +110,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </style>
 <script src="/firebase-config.js"></script>
 <script src="/account.js"></script>
+<script src="/times-lb.js"></script>
 </head>
 <body>
 <header class="top">
@@ -138,6 +139,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="panel">
       <h2>Best times</h2>
       <div class="bests" id="bests"></div>
+      <button class="btn ghost" id="lbbtn" type="button">Leaderboard</button>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
@@ -175,6 +177,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <div class="big" id="donetime">0:00</div>
   <p id="doneline"></p>
   <p class="streakline" id="donestreak"></p>
+  <p id="donerank"></p>
   <div class="row"><button class="btn" id="donenew" type="button" autofocus>New puzzle</button><button class="btn ghost" id="donemenu" type="button">Menu</button></div>
 </div></dialog>
 
@@ -240,6 +243,7 @@ function paintStreak(){const st=streak(),done=st.last===dayKey();
   $('streaknote').textContent=done?"Today's puzzle is done. See you tomorrow!":st.cur?'Solve a puzzle today to keep it going.':'Solve a puzzle today to start a streak.';
   document.querySelector('.streak').classList.toggle('on',st.cur>0)}
 paintStreak();
+$('lbbtn').onclick=()=>TimesLB.open('sudoku',diff);
 
 // ---------- board ----------
 const gridEl=$('grid'),cells=[];
@@ -300,6 +304,8 @@ function finish(){
   const isBest=!best||total<best;if(isBest)store.set(key,total);save();
   if(window.Acct){Acct.record('sudoku',s.diff,'w');Acct.best('sudoku',s.diff,total,true)}
   $('donetime').textContent=fmt(total);$('time').textContent=fmt(total);sel=-1;paint();$('time').textContent=fmt(total);
+  $('donerank').textContent=window.Acct&&Acct.profile?'Saving to the leaderboard…':'Sign in on the home screen to get on the leaderboard.';
+  TimesLB.submit('sudoku',s.diff,total).then(r=>{if(r&&r.rank)$('donerank').textContent=r.best<total?`Your best stays #${r.rank} on the ${DIFFS[s.diff].name} leaderboard.`:`#${r.rank} on the ${DIFFS[s.diff].name} leaderboard!`;else if(window.Acct&&Acct.profile)$('donerank').textContent=''});
   const sk=bumpStreak();$('donestreak').textContent=sk.grew?(sk.st.cur>1?`🔥 ${sk.st.cur}-day streak!`:'🔥 Your daily streak has started!'):`🔥 ${sk.st.cur}-day streak`;
   $('doneline').textContent=(isBest?'New best time for ':'Your best for ')+DIFFS[s.diff].name+(isBest?'!':': '+fmt(best))+(s.penalty?` Includes ${s.penalty} seconds of check penalties.`:'');
   blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),140);$('done').showModal()}
