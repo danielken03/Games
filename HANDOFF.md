@@ -40,6 +40,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
   - `tools/board_common.py` holds the shared game shell.
   - `tools/<game>_parts.py` holds each game's CSS, markup, how-to and code.
   - `python3 tools/build_<game>.py` builds the game. It writes `<slug>/index.html` and `icon.svg`, and registers the API route.
+  - **Battleship has no builder.** Edit `battleship/index.html` directly, then copy its parts back into `tools/bs_parts.py` so the two stay in step.
 - **Test server:** `ACCOUNT_FAKE=1 node tools/server.js . 8800` serves the repo, runs the API, and fakes Redis and sign-in. Add `?fakeauth=1` to the hub URL to test accounts. Playwright tests drive it.
 
 ### Adding a two-player game to the hub
@@ -61,7 +62,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Yahtzee:** port from the owner's Android project once it's uploaded. The dice animation comes from that project.
 - **Boggle and Scrabble:** build together, since they share a word list. They need original names.
 - **Color Clash:** custom cards mode, once the owner shares card ideas.
-- **Battleship:** improvements, plus ship art from the owner.
+- **Battleship:** ship art from the owner. (Dec 2026: classes reworked to Bomber, Scout and Gunner, with drag-aimed Bomb, Airstrike and Torpedo.)
 - **Art:** avatar art from the owner (16 placeholder avatars for now). Face Finder faces could also be replaced with custom art.
 - **Custom golf holes:** Mini Golf holes 10 to 18 are mirrors of 1 to 9 for now.
 - **Privacy policy page:** needed for Google sign-in branding.
