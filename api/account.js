@@ -55,11 +55,11 @@ module.exports = async (req, res) => {
   const U = 'acct:u:' + who.uid, S = 'acct:s:' + who.uid;
   try {
     if (b.op === 'me') {
-      const [p, s, dev] = await redis(c, [['HGETALL', U], ['HGETALL', S], ['SISMEMBER', 'acct:dev', who.uid]]);
+      const [p, s, dev, el, en] = await redis(c, [['HGETALL', U], ['HGETALL', S], ['SISMEMBER', 'acct:dev', who.uid], ['HGETALL', 'acct:elo:' + who.uid], ['HGETALL', 'acct:elon:' + who.uid]]);
       const prof = toObj(p);
       // a guest who linked Google keeps the same account; note that it's no longer a guest
       if (prof.name && prof.anon === '1' && !who.anon) { prof.anon = '0'; await redis(c, [['HSET', U, 'anon', '0']]); }
-      res.status(200).json({ profile: profileOut(prof, dev === 1), stats: toObj(s) }); return;
+      res.status(200).json({ profile: profileOut(prof, dev === 1), stats: toObj(s), elo: toObj(el), elon: toObj(en) }); return;
     }
     if (b.op === 'setup') {
       const name = cleanName(b.name), low = name.toLowerCase();
@@ -107,7 +107,7 @@ module.exports = async (req, res) => {
     }
     if (b.op === 'delete') {
       const [name] = await redis(c, [['HGET', U, 'name']]);
-      const cmds = [['DEL', U], ['DEL', S], ['SREM', 'acct:dev', who.uid]];
+      const cmds = [['DEL', U], ['DEL', S], ['DEL', 'acct:elo:' + who.uid], ['DEL', 'acct:elon:' + who.uid], ['SREM', 'acct:dev', who.uid]];
       if (name) {
         const low = name.toLowerCase();
         const [o] = await redis(c, [['GET', 'acct:n:' + low]]);

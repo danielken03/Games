@@ -17,6 +17,7 @@
 //   leave {tid}
 const { creds, redis, readBody } = require('../lib/store.js');
 const { verify } = require('../lib/auth.js');
+const elo = require('../lib/elo.js');
 
 const P = 'cards:';
 const ONLINE_MS = 15000, QUICK_MAX = 4, QUICK_WAIT = 30000, TTL = 3 * 3600;
@@ -50,15 +51,15 @@ function view(t, tid, pid, now) {
 }
 // who is playing: signed-in players use their username, and nobody else can borrow one
 async function identify(c, body) {
-  let name = cleanName(body.name), av;
+  let name = cleanName(body.name), av, uid;
   try {
     const who = body.token ? await verify(body.token) : null;
     const [p, owner] = await redis(c, [who ? ['HGETALL', 'acct:u:' + who.uid] : ['GET', 'acct:none'], ['GET', 'acct:n:' + name.toLowerCase()]]);
     const prof = {}; if (Array.isArray(p)) for (let i = 0; i < p.length; i += 2) prof[p[i]] = p[i + 1];
-    if (who && prof.name) { name = prof.name; av = +prof.av || 0; }
+    if (who && prof.name) { name = prof.name; av = +prof.av || 0; uid = who.uid; }
     else if (owner && (!who || owner !== who.uid)) name = 'Guest';
   } catch {}
-  return { name, av };
+  return uid ? { name, av, uid } : { name, av };
 }
 
 module.exports = async (req, res) => {
@@ -171,6 +172,23 @@ module.exports = async (req, res) => {
         }
         res.status(200).json(view(t, tid, pid, now)); return;
       } finally { await unlock(c, tid); }
+    }
+    if (op === 'result') {
+      // online ratings: players report who won a round; once two of them agree (one not the winner), the winner
+      // gains against every other signed-in player at the table. Rounds won by a bot don't count.
+      const round = Math.floor(+body.round), win = Math.floor(+body.winner);
+      const who = body.token ? await verify(body.token) : null;
+      const t = await getTable(c, tid);
+      if (!who || !t || t.status !== 'started' || !(round >= 1 && round < 1000)) { res.status(200).json({ rated: false }); return; }
+      const me = t.players.findIndex(p => p.pid === pid);
+      if (me < 0 || t.players[me].uid !== who.uid || !t.players[win] || !t.players[win].uid) { res.status(200).json({ rated: false }); return; }
+      const key = P + 'res:' + tid + ':' + round;
+      const [, , got] = await redis(c, [['HSET', key, String(me), String(win)], ['EXPIRE', key, '3600'], ['HGETALL', key]]);
+      const agree = []; for (let i = 0; got && i < got.length; i += 2) if (+got[i + 1] === win) agree.push(+got[i]);
+      if (agree.length < 2 || !agree.some(s => s !== win)) { res.status(200).json({ rated: false, waiting: true }); return; }
+      const [first] = await redis(c, [['SET', P + 'resdone:' + tid + ':' + round, '1', 'NX', 'EX', '3600']]);
+      if (first === 'OK') await elo.rateMany(redis, c, 'cards', t.players[win].uid, t.players.filter((p, i) => i !== win && p.uid).map(p => p.uid));
+      res.status(200).json({ rated: true }); return;
     }
     if (op === 'sync') {
       const t = await getTable(c, tid);

@@ -404,7 +404,7 @@ for(const el of [mineEl,theirsEl])for(let i=0;i<NC;i++){const c=document.createE
   c.setAttribute('aria-label',`${'ABCDEFGHIJ'[i%W]}${(i/W|0)+1}`);el.appendChild(c)}
 const cellEl=(el,i)=>el.children[i];
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,game:mode,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};g.link=botLink(g);showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;const gm=j.opp&&FLEETS[j.opp.meta]&&j.seat==='a'?j.opp.meta:mode;
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);const gm=j.opp&&FLEETS[j.opp.meta]&&j.seat==='a'?j.opp.meta:mode;
   g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',game:gm,oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
@@ -639,7 +639,7 @@ function onMessage(m){
   else if(m.t==='atk')onAttack(m);
   else if(m.t==='res')onResult(m);
   else if(m.t==='rematch'){g.oppRe=true;if(g.phase==='over'){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(g.phase!=='over'){g.wins.me++;g.phase='over';const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';
+  else if(m.t==='leave'){g.oppLeft=true;if(g.phase!=='over'){if(window.Acct)Acct.oppLeft();g.wins.me++;g.phase='over';const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';
       $('placing').hidden=true;$('actions').hidden=false;$('playactions').hidden=true;$('powers').hidden=true}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);

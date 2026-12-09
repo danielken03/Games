@@ -1168,7 +1168,7 @@ function botBoot(){
   window.addEventListener('message',e=>{if(e.source!==up||!e.data||!e.data.gloop||!e.data.m)return;const m=e.data.m;
     if(m.t==='start')startVs(link,'You',{bot:BOT});else vsMessage(m)});
   up.postMessage({gloop:1,ready:1},location.origin)}
-function startNet(mid,oppName){startVs(netLink(mid),oppName||'Opponent',{})}
+function startNet(mid,oppName){if(window.Acct)Acct.match(MP_URL,mid);startVs(netLink(mid),oppName||'Opponent',{})}
 window.addEventListener('pagehide',()=>{if(vs&&vs.link.kind==='net'&&!vs.link.closed){
   try{navigator.sendBeacon(MP_URL,new Blob([JSON.stringify({op:'sync',pid:PID,mid:vs.link.mid,msgs:[{t:'leave'}]})],{type:'application/json'}))}catch(e){}}});
 
@@ -1225,7 +1225,7 @@ function vsMessage(m){
     for(const c of m.s.slice(0,30)){const k=Math.max(1,Math.min(5,c|0));vs.incoming.push({c:k,at:vs.t+WARN})}
     blip(190,.16,'sawtooth',.05)}
   else if(m.t==='lose'){if(!vs.ended)vsWin('')}
-  else if(m.t==='leave'){vs.oppLeft=true;if(!vs.ended)vsWin(vs.oppName+' left the match.');else if(!BOT){$('vsnote').textContent=vs.oppName+' left.';$('rematch').disabled=true}}
+  else if(m.t==='leave'){vs.oppLeft=true;if(!vs.ended&&window.Acct&&!BOT)Acct.oppLeft();if(!vs.ended)vsWin(vs.oppName+' left the match.');else if(!BOT){$('vsnote').textContent=vs.oppName+' left.';$('rematch').disabled=true}}
   else if(m.t==='rematch'){vs.oppRe=true;if(vs.ended&&!BOT){if(vs.myRe)restartVs();else $('vsnote').textContent=vs.oppName+' wants a rematch!'}}}
 function vsLose(){if(vs.ended)return;vs.ended=true;over=true;grab=null;vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);vsCard(false,'')}
 function vsWin(note){if(vs.ended)return;vs.ended=true;over=true;grab=null;blip(660,.3,'triangle',.1);setTimeout(()=>blip(990,.35,'triangle',.1),160);vsCard(true,note)}

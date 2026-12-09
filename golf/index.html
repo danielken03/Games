@@ -396,7 +396,7 @@ paintSolo();
 $('sololb').onclick=()=>TimesLB.open('golf',soloLen===18?'h18':'h9');
 function startSolo(){stopWaiting(true);saveName();g={mode:'solo',oppName:'',round:1,wins:{me:0,opp:0}};showGame();newRound()}
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
 $('playsolo').onclick=startSolo;$('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   $('players').hidden=g.mode==='solo';
@@ -484,7 +484,7 @@ function onMessage(m){
     if(v.h===g.hole&&g.opp&&Number.isFinite(v.a)&&v.p>0&&v.p<=1){const h=HOLES[g.order[g.hole]];g.opp.x=+v.fx;g.opp.y=+v.fy;const r=putt(h,g.opp.x,g.opp.y,v.a,v.p,true);
       animate(r.frames,([x,y])=>{if(g.opp){g.opp.x=x;g.opp.y=y}},()=>{})}}
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';$('actions').hidden=false;$('playactions').hidden=true}
+  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';$('actions').hidden=false;$('playactions').hidden=true}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>25000))onMessage({t:'leave'})}},1000);
 // the bot plays the same hole alongside you, a putt every couple of seconds

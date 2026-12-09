@@ -159,6 +159,8 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .sg h4 span{color:var(--muted);font-weight:600;font-size:.85rem}
 .sg div{display:flex;justify-content:space-between;color:var(--muted);font-size:.88rem;padding:2px 0}
 .sg div b{color:var(--ink);font-weight:600}
+.sg div b.elo{color:var(--accent);font-weight:800}
+.sg div b small{color:var(--faint);font-weight:600}
 .sg p{font-size:.88rem}
 .col{display:flex;flex-direction:column;gap:10px}
 .col .btn{width:100%}
@@ -738,6 +740,8 @@ function paintStats(){const S=Acct.stats||{},out=[];
     for(const [k,l] of rows){const w=n(k,'w'),lo=n(k,'l'),d=n(k,'d');W+=w;L+=lo;D+=d;if(w+lo+d)lines.push(`<div>${l}<b>${solved?w:`${w} W · ${lo} L${d?` · ${d} D`:''}`}</b></div>`)}
     for(const [k,l,unit] of bests||[]){const v=S[g+':best_'+k];if(v!=null)lines.push(`<div>${l}<b>${unit?v+' '+(+v===1?unit.slice(0,-1):unit):kind==='time'?(g==='ms'?fmtTime('ms',v):fmtT(+v)):Number(v).toLocaleString()}</b></div>`)}
     const head=solved?`${W} solved`:(W+L+D?`${W} W · ${L} L${D?` · ${D} D`:''}`:'');
+    // online rating: everyone starts at 1200; only games against real people count
+    if(rows.some(r=>r[0]==='online')||g==='cards'){const E=Acct.elo||{},N=Acct.elon||{},n=+N[g]||0;lines.unshift(`<div>Online rating<b class="elo">${E[g]!=null?E[g]:1200}${n?'':' <small>(unrated)</small>'}</b></div>`)}
     out.push(`<div class="sg"><h4>${label}<span>${head}</span></h4>${lines.join('')||'<p>No games yet</p>'}</div>`)}
   $('acctstats').innerHTML=out.join('')}
 const _open=openDialog;
@@ -802,7 +806,7 @@ async function loadBoard(){
       else{s.textContent=fmtTime(g,en.time);li.className='av';const a=document.createElement('span');a.innerHTML=Acct.avatar(en.av,22);li.append(a.firstChild,n,s)}
       if(me&&en.name===me)li.style.background='rgba(255,209,102,.12)';
       list.appendChild(li)}
-    note.textContent=(j.entries||[]).length?(g!=='gloop'&&!me?'Sign in to get your times on this board.':''):(g==='gloop'?'No scores yet. Be the first!':'No times yet. Be the first!')}
+    note.textContent=(j.entries||[]).length?(g!=='gloop'&&!me?'Sign in to get your times on this board.':''):(g==='gloop'||g==='golf'?'No scores yet. Be the first!':'No times yet. Be the first!')}
   catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
 
 // ---------- install ----------

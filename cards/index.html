@@ -480,7 +480,7 @@ function render(){
   if(V.over){const w=V.winner;st.textContent=w===me?'You win the round!':who(w)+' wins the round';st.className='status '+(w===me?'win':'lose');
     $('substatus').textContent='';$('actions').hidden=false;$('playactions').hidden=true;
     $('again').hidden=!(G.mode!=='guest');$('sub').textContent=G.mode==='guest'?'Waiting for the host to start the next round…':'';
-    if(G.lastRecorded!==V.round){G.lastRecorded=V.round;if(window.Acct)Acct.record('cards',G.mode==='bots'?'bots':'online',w===me?'w':'l');if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}}
+    if(G.lastRecorded!==V.round){G.lastRecorded=V.round;if(window.Acct)Acct.record('cards',G.mode==='bots'?'bots':'online',w===me?'w':'l');if(G.mode!=='bots'&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:w,token:t})}).catch(()=>{})});if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}}
   else{st.className='status';$('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';
     st.textContent=myTurn?(H.pend!=null?'Play the card you drew?':'Your turn'):V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
     $('substatus').textContent=describe(V.last,me)}

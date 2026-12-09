@@ -284,7 +284,7 @@ let g=null;   // {mode,level,link,seat,oppName,round,board,turn,me,over,score:{m
 const cells=[];
 for(let i=0;i<9;i++){const b=document.createElement('button');b.className='cell';b.type='button';b.setAttribute('role','gridcell');b.onclick=()=>tap(i);$('board').appendChild(b);cells.push(b)}
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:(botLevel==='hard'?'Hard':'Easy')+' bot',round:1,score:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,score:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,score:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
@@ -337,7 +337,7 @@ function onMessage(m){
   if(!g||!m)return;
   if(m.t==='move'&&m.r===g.round&&Number.isInteger(m.i)&&m.i>=0&&m.i<9){const opp=g.me==='X'?'O':'X';place(m.i,opp)}
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){cells.forEach(c=>c.classList.remove('dim'));g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){g.over=true;g.score.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;$('playactions').hidden=true}
+  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.score.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;$('playactions').hidden=true}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 // opponent vanished (closed the tab, lost signal)
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;

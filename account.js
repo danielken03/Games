@@ -9,6 +9,7 @@
 //   Acct.badge(el,av,show)  puts a small avatar in front of a name
 (function(){
 const CFG=window.FIREBASE_CONFIG||{};
+const ofetch=window.fetch.bind(window);
 const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return null}},set(k,v){try{v==null?localStorage.removeItem(k):localStorage.setItem(k,JSON.stringify(v))}catch(e){}}};
 // local testing only: a pretend sign-in on localhost, so the site can be tried without Firebase
 const FAKE=location.hostname==='localhost'&&(/[?&]fakeauth/.test(location.search)||LS.get('games-fakeauth'));
@@ -65,9 +66,9 @@ async function api(op,body){const t=await token();if(!t)throw new Error('Please 
 A.api=api;
 
 async function refresh(){
-  const j=await api('me');A.stats=j.stats||{};setProfile(j.profile);
+  const j=await api('me');A.stats=j.stats||{};A.elo=j.elo||{};A.elon=j.elon||{};setProfile(j.profile);
   // the developer link (?dev=...) from Gloop also turns on the rainbow name for this account
-  const key=devKey();if(key&&j.profile&&!j.profile.dev){try{await api('dev',{key});const k=await api('me');A.stats=k.stats||{};setProfile(k.profile)}catch(e){}}
+  const key=devKey();if(key&&j.profile&&!j.profile.dev){try{await api('dev',{key});const k=await api('me');A.stats=k.stats||{};A.elo=k.elo||{};A.elon=k.elon||{};setProfile(k.profile)}catch(e){}}
   return j}
 A.refresh=refresh;
 function devKey(){try{const u=new URL(location.href),k=u.searchParams.get('dev');if(k)localStorage.setItem('gloop-dev',k);return localStorage.getItem('gloop-dev')||''}catch(e){return ''}}
@@ -113,8 +114,19 @@ A.deleteAccount=async()=>{
   catch(e){if(e&&e.code==='auth/requires-recent-login'&&!u.isAnonymous){await fb.reauthenticateWithPopup(u,new fb.GoogleAuthProvider());await fb.deleteUser(u)}else{await A.signOut()}}
   await onUser(null)};
 
+// ---------- online ratings ----------
+// a game tells us which online match it's in; each finished game is reported to that game's server,
+// which moves both players' ratings once their reports agree (bot games are never rated)
+let cur=null;
+const tabPid=()=>{try{return sessionStorage.getItem('games-pid')||''}catch(e){return ''}};
+A.match=(api,mid)=>{cur={api,mid,n:0}};
+async function report(body){if(!cur||!A.signedIn)return;const c=cur,t=await token();if(!t)return;
+  try{await ofetch(c.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op:'result',pid:tabPid(),mid:c.mid,token:t},body))})}catch(e){}}
+// the other player walked out: you win, once the server sees they're really gone (checked again a little later)
+A.oppLeft=()=>{if(!cur)return;const n=cur.n;report({n,r:'w',left:1});setTimeout(()=>report({n,r:'w',left:1}),25000);setTimeout(()=>report({n,r:'w',left:1}),50000)};
+
 // ---------- stats ----------
-A.record=(game,key,r)=>{if(!A.signedIn)return;api('record',{game,key,r}).then(()=>{const f=game+':'+key+':'+r;if(A.stats)A.stats[f]=(+A.stats[f]||0)+1}).catch(()=>{})};
+A.record=(game,key,r)=>{if(key==='online'&&cur){report({n:cur.n,r});cur.n++}if(!A.signedIn)return;api('record',{game,key,r}).then(()=>{const f=game+':'+key+':'+r;if(A.stats)A.stats[f]=(+A.stats[f]||0)+1}).catch(()=>{})};
 A.best=async(game,key,v,low)=>{if(!A.signedIn)return null;try{const j=await api('best',{game,key,v,low:!!low});if(A.stats)A.stats[game+':best_'+key]=j.best;return j}catch(e){return null}};
 
 // ---------- the games' name boxes ----------
@@ -128,7 +140,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 // ---------- your username goes along when you look for a match or post a score ----------
 // (the server checks the sign-in token and uses your username and avatar)
 const MP=/\/api\/(mp|ttt|dab|bs|man|c4|bg|cards|ck|chess|pool|golf|leaderboard)$/,OPS=new Set(['queue','qpoll','room','join','quick']);
-const ofetch=window.fetch.bind(window);
+
 window.fetch=async(input,init)=>{
   try{const url=typeof input==='string'?input:input.url,path=new URL(url,location.href).pathname;
     if(A.signedIn&&init&&init.method==='POST'&&typeof init.body==='string'&&MP.test(path)){
