@@ -66,7 +66,9 @@ main{max-width:480px;margin:0 auto;padding:0 16px 40px}
 .bar{display:flex;align-items:center;justify-content:space-between;margin:0 2px 12px;gap:10px}
 .stat{display:flex;align-items:center;gap:6px;font-family:var(--display);font-weight:800;font-size:1.4rem;font-variant-numeric:tabular-nums}
 .stat svg{width:22px;height:22px}
-.face{width:48px;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);font-size:1.5rem;padding:0;display:grid;place-items:center}
+.face{width:48px;height:48px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);padding:0;display:grid;place-items:center}
+.face svg{width:22px;height:22px}
+.face:hover{background:var(--surface2)}
 .wrap{overflow:auto;border-radius:14px;max-height:calc(100dvh - 250px);-webkit-overflow-scrolling:touch}
 .board{display:grid;gap:2px;padding:6px;background:#b9ae97;border-radius:14px;width:max-content;margin:0 auto;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none;touch-action:manipulation}
 .t{width:var(--sz);height:var(--sz);border:0;padding:0;border-radius:calc(var(--sz)*.18);background:#f4efe4;box-shadow:inset 0 -3px 0 #cfc4ac,inset 0 2px 0 #fffdf7;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:calc(var(--sz)*.58);line-height:1;color:#333}
@@ -139,7 +141,7 @@ main.wide .bar{max-width:none}
   <section id="game" hidden>
     <div class="bar">
       <button type="button" class="stat flagbtn" id="flagbtn" aria-pressed="false" aria-label="Flag mode, 10 flags left"><svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"/><path d="M6 3l12 5-12 5z" fill="#e5484d"/></svg><span id="left">10</span></button>
-      <button class="face" id="face" type="button" aria-label="New game">🙂</button>
+      <button class="face" id="face" type="button" aria-label="New game"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg></button>
       <span class="stat"><span id="time">0</span><svg viewBox="0 0 24 24" fill="none" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span>
     </div>
     <div class="wrap"><div class="board" id="board" role="grid" aria-label="Minefield"></div></div>
@@ -214,7 +216,7 @@ function newGame(){
   const avail=Math.min(innerWidth-32-12,W>16?1100:448);const sz=Math.max(diff==='easy'?30:20,Math.min(44,Math.floor((avail-(W-1)*2)/W)));
   const b=$('board');b.style.setProperty('--sz',sz+'px');b.style.gridTemplateColumns=`repeat(${W},var(--sz))`;b.innerHTML='';tiles=[];
   for(let i=0;i<W*H;i++){const t=document.createElement('button');t.type='button';t.className='t';t.dataset.i=i;t.setAttribute('aria-label',`Row ${(i/W|0)+1}, column ${i%W+1}, hidden`);b.appendChild(t);tiles.push(t)}
-  $('face').textContent='🙂';$('toast').textContent='';$('time').textContent='0';$('left').textContent=M;setMode(false)}
+  $('toast').textContent='';$('time').textContent='0';$('left').textContent=M;setMode(false)}
 function plant(safe){const keep=new Set([safe,...nb(safe)]);const spots=[];for(let i=0;i<W*H;i++)if(!keep.has(i))spots.push(i);
   for(let k=0;k<M;k++){const j=k+Math.floor(Math.random()*(spots.length-k));[spots[k],spots[j]]=[spots[j],spots[k]];mine[spots[k]]=1}
   for(let i=0;i<W*H;i++)adj[i]=nb(i).reduce((a,j)=>a+mine[j],0)}
@@ -241,10 +243,10 @@ function toggleFlag(i){if(over||open[i])return;
   flag[i]^=1;tiles[i].innerHTML=flag[i]?FLAG:'';tiles[i].setAttribute('aria-label',`Row ${(i/W|0)+1}, column ${i%W+1}, ${flag[i]?'flagged':'hidden'}`);
   paintFlags();if(!flagsLeft()||flag[i]===0)$('toast').textContent='';blip(flag[i]?820:600,.04);if(navigator.vibrate)navigator.vibrate(15)}
 function check(){let c=0;for(let i=0;i<W*H;i++)if(open[i])c++;if(c===W*H-M)win()}
-function lose(i){over=true;clearInterval(timer);if(window.Acct)Acct.record('ms',diff,'l');$('face').textContent='😵';blip(120,.5,'sawtooth',.08);
+function lose(i){over=true;clearInterval(timer);if(window.Acct)Acct.record('ms',diff,'l');blip(120,.5,'sawtooth',.08);
   for(let j=0;j<W*H;j++){if(mine[j]&&!flag[j]){tiles[j].className='t o'+(j===i?' boom':'');tiles[j].innerHTML=MINE}else if(flag[j]&&!mine[j]){tiles[j].classList.add('wrongflag')}}
-  $('toast').textContent='Boom! Tap the face to try again.';$('toast').style.color='var(--danger)'}
-function win(){over=true;clearInterval(timer);elapsed=(performance.now()-t0)/1000;$('face').textContent='😎';
+  $('toast').textContent='Boom! Tap the restart button to try again.';$('toast').style.color='var(--danger)'}
+function win(){over=true;clearInterval(timer);elapsed=(performance.now()-t0)/1000;
   for(let j=0;j<W*H;j++)if(mine[j]&&!flag[j]){flag[j]=1;tiles[j].innerHTML=FLAG}$('left').textContent=0;
   const total=Math.round(elapsed*10)/10,key='mines-best-'+diff,best=store.get(key),isBest=!best||total<best;if(isBest)store.set(key,total);
   if(window.Acct){Acct.record('ms',diff,'w');Acct.best('ms',diff,total,true)}
@@ -258,10 +260,10 @@ $('flagbtn').onclick=()=>{if(over)return;setMode(!flagMode);blip(flagMode?760:52
 
 // taps, long-presses and right-clicks
 const board=$('board');let press=null;
-board.addEventListener('pointerdown',e=>{const t=e.target.closest('.t');if(!t||e.button===2)return;const i=+t.dataset.i;if(!over&&!open[i])$('face').textContent='😮';
+board.addEventListener('pointerdown',e=>{const t=e.target.closest('.t');if(!t||e.button===2)return;const i=+t.dataset.i;
   press={i,x:e.clientX,y:e.clientY,long:false,tm:setTimeout(()=>{if(press&&press.i===i){press.long=true;open[i]?chord(i):toggleFlag(i)}},380)}});
-board.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){clearTimeout(press.tm);press=null;if(!over)$('face').textContent='🙂'}});
-addEventListener('pointerup',e=>{if(!over)$('face').textContent='🙂';if(!press)return;clearTimeout(press.tm);const p=press;press=null;if(p.long)return;
+board.addEventListener('pointermove',e=>{if(press&&Math.hypot(e.clientX-press.x,e.clientY-press.y)>10){clearTimeout(press.tm);press=null}});
+addEventListener('pointerup',e=>{if(!press)return;clearTimeout(press.tm);const p=press;press=null;if(p.long)return;
   const t=e.target.closest&&e.target.closest('.t');if(!t||+t.dataset.i!==p.i)return;const i=p.i;
   if(open[i])chord(i);else if(flagMode)toggleFlag(i);else dig(i)});
 board.addEventListener('pointercancel',()=>{if(press)clearTimeout(press.tm);press=null});
