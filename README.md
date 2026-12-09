@@ -4,7 +4,7 @@ The games hub at games.kenndoesdev.com: one site, one install, every game in its
 
 - `/` is the hub page (side menu, account button, game cards with live player counts)
 - `/gloop/` is Gloop Gloop (single player and multiplayer)
-- `/api/` holds the server functions shared by every game:
+- `/api/[name].js` is the one server function for every route (handlers live in `lib/fn/`). See HANDOFF.md.
   - `leaderboard.js` for Gloop's leaderboards
   - `mp.js` for multiplayer matchmaking and matches (also gives the hub its online counts)
   - `feedback.js` for feedback and bug reports
