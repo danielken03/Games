@@ -582,7 +582,7 @@ const STATS=[
   ['man','Mancala',[['bot_easy','vs Easy bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['c4','Connect Four',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
-  ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time']],'time'],
+  ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function paintMe(el){const p=Acct.profile;el.innerHTML=p?Acct.avatar(p.av,64)+`<div><b class="${p.dev?'dev':''}">${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`:''}
