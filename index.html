@@ -267,6 +267,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-bg" aria-label="About Backgammon">?</button>
+      <a href="/backgammon/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="7" y="10" width="50" height="44" rx="5" fill="#6b4426"/><rect x="10" y="13" width="44" height="38" fill="#e2c79c"/><path d="M11 13h7l-3.5 15zM25 13h7l-3.5 15zM39 13h7l-3.5 15z" fill="#a96f3f"/><path d="M18 13h7l-3.5 15zM32 13h7l-3.5 15zM46 13h7l-3.5 15z" fill="#5c3a1f"/><path d="M11 51h7l-3.5-15zM25 51h7l-3.5-15zM39 51h7l-3.5-15z" fill="#5c3a1f"/><path d="M18 51h7l-3.5-15zM32 51h7l-3.5-15zM46 51h7l-3.5-15z" fill="#a96f3f"/><circle cx="21.5" cy="45" r="4.5" fill="#f4efe4" stroke="#cfc4ae" stroke-width="1.2"/><circle cx="21.5" cy="37" r="4.5" fill="#f4efe4" stroke="#cfc4ae" stroke-width="1.2"/><circle cx="42.5" cy="19" r="4.5" fill="#2b2b2b" stroke="#4a4a4a" stroke-width="1.2"/></svg></div>
+        <div>
+          <h2>Backgammon</h2>
+          <p class="desc">Race your checkers home and bear them off first.</p>
+          <span class="online off" id="online-bg"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
   </ul>
   <h2 class="section">Single player</h2>
   <ul class="games">
@@ -312,6 +324,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/battleship/"><span class="dot" style="background:#1f4166;box-shadow:inset 0 0 0 2px #93a7bc"></span>Battleship</a>
     <a class="item" href="/mancala/"><span class="dot" style="background:#9a6235"></span>Mancala</a>
     <a class="item" href="/connect4/"><span class="dot" style="background:#e5484d;box-shadow:inset 0 0 0 2px #f5c542"></span>Connect Four</a>
+    <a class="item" href="/backgammon/"><span class="dot" style="background:#a96f3f;box-shadow:inset 0 0 0 2px #e2c79c"></span>Backgammon</a>
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
     <div class="sec">More</div>
@@ -399,6 +412,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/minesweeper/">Play Minesweeper</a></div>
 </div></dialog>
 
+<dialog id="dlg-bg" aria-labelledby="t-bg"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-bg">Backgammon</h3>
+  <p>Roll the dice and race all 15 of your checkers around the board and into your home, hitting your opponent's lone checkers along the way. First to bear them all off wins.</p>
+  <ul><li>Easy, Normal and Hard bots</li><li>Wood and Midnight boards</li><li>Play random players or a friend with a room code</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/backgammon/">Play Backgammon</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -408,6 +430,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Dots and Boxes</b><span>Draw one line per turn. Close the fourth side of a box to claim it and go again. Try not to draw a box's third side, or your opponent gets it.</span></div>
     <div><b>Battleship</b><span>Drag your ships onto your board, then take turns firing. Hit a ship and you fire again. In Advanced, pick a class: Bombardier (Bomb, Airstrike), Scout (Sonar, Spotter) or Raider (Double shot, Torpedo).</span></div>
     <div><b>Mancala</b><span>Tap one of your pits to sow its stones counterclockwise. End in your store to go again. End in an empty pit on your side to capture the stones across from it.</span></div>
+    <div><b>Backgammon</b><span>Tap the dice to roll, tap a checker, then tap a glowing spot to move it. Bring everything home, then bear off. Single checkers can be hit back to the bar.</span></div>
     <div><b>Connect Four</b><span>Tap a column to drop a checker. Four in a row in any direction wins.</span></div>
     <div><b>Sudoku</b><span>Tap a square, then a number. Use Notes to pencil in candidates, and hold the hide button to see the board without them. Check marks mistakes but adds 30 seconds.</span></div>
     <div><b>Minesweeper</b><span>Tap to dig. Long-press, right-click or use Flag mode to flag a mine. Tap a number whose mines are all flagged to clear around it.</span></div>
@@ -583,6 +606,7 @@ const STATS=[
   ['bs','Battleship',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']]],
   ['man','Mancala',[['bot_easy','vs Easy bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['c4','Connect Four',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['bg','Backgammon',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
@@ -626,7 +650,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
