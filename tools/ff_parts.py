@@ -1,7 +1,7 @@
 import board_common as C
 CSS = C.CSS + r'''
 .ffboard{display:grid;grid-template-columns:repeat(6,1fr);gap:6px;width:min(100%,600px);margin:0 auto;user-select:none;-webkit-user-select:none}
-.card{position:relative;aspect-ratio:5/6.4;perspective:600px;border:0;padding:0;background:none;cursor:default;font:inherit;color:inherit}
+.card{position:relative;aspect-ratio:5/6.4;perspective:600px;border:0;padding:0;background:none;cursor:pointer;font:inherit;color:inherit}
 .card .in{position:absolute;inset:0;transition:transform .45s cubic-bezier(.3,.7,.3,1);transform-style:preserve-3d}
 .card .fr,.card .bk{position:absolute;inset:0;border-radius:9px;backface-visibility:hidden;-webkit-backface-visibility:hidden;overflow:hidden}
 .card .fr{background:#ece6da;display:flex;flex-direction:column;box-shadow:inset 0 0 0 2px #d8d0bf}
@@ -52,7 +52,8 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <h3 id="howtitle">How to play</h3>
   <ul>
     <li>You and your opponent each get a secret person from the same 24 faces. Find theirs before they find yours.</li>
-    <li>On your turn, tap a category, then a choice, to ask a yes-or-no question. The game answers for them, and everyone it rules out flips down.</li>
+    <li>On your turn, tap a category, then a choice, to ask a yes-or-no question. The game answers for them.</li>
+    <li>Then tap the faces the answer rules out to flip them down. Tap again to flip one back up. It's up to you, just like the real board.</li>
     <li>Think you know? Tap <b>Make a guess</b>, pick a face, and confirm. Guess right and you win, guess wrong and you lose.</li>
     <li>There's no chat. Every question comes from the buttons.</li>
   </ul>
@@ -132,7 +133,7 @@ const opp=()=>g.mode==='bot'?'Bot':g.oppName;
 function newRound(){
   const aFirst=g.round%2===1;g.me='me';
   Object.assign(g,{myTurn:g.mode==='bot'?aFirst:(g.seat==='a')===aFirst,secret:Math.random()*24|0,up:Array(24).fill(true),oppCand:Array(24).fill(true),
-    over:false,busy:false,waiting:false,myRe:false,oppRe:false,cat:null,picking:false,pick:null,pendQ:null,pendG:null,log:[],oppSecret:null});
+    over:false,busy:false,waiting:false,myRe:false,oppRe:false,cat:null,picking:false,pick:null,pendQ:null,pendG:null,log:[],oppSecret:null,oppUp:24});
   if(g.mode==='bot')g.oppSecret=Math.random()*24|0;
   $('myface').innerHTML=face(P[g.secret]);$('myname').textContent=P[g.secret].n;
   $('mkme').innerHTML='';$('mkopp').innerHTML='';
@@ -142,7 +143,7 @@ function newRound(){
   render();if(g.mode==='bot'&&!g.myTurn)botTurn()}
 function render(){
   if(!g)return;$('scme').textContent=g.wins.me;$('scopp').textContent=g.wins.opp;
-  const mine=g.up.filter(Boolean).length,theirs=g.oppCand.filter(Boolean).length;
+  const mine=g.up.filter(Boolean).length,theirs=g.mode==='bot'?g.oppCand.filter(Boolean).length:g.oppUp;
   $('smme').textContent=mine+' left';$('smopp').textContent=theirs+' left';
   $('plme').classList.toggle('turn',!g.over&&g.myTurn);$('plopp').classList.toggle('turn',!g.over&&!g.myTurn);
   const st=$('status');
@@ -151,10 +152,9 @@ function render(){
   cards.forEach((c,i)=>{c.classList.toggle('down',!g.up[i]);c.classList.toggle('pick',g.picking&&g.pick===i)});
   $('ffboard').classList.toggle('picking',can&&g.picking);
   $('qpanel').classList.toggle('off',!can||g.picking);
-  const cand=upList(g.up);
-  for(const b of $('cats').children){const c=b.dataset.c;b.setAttribute('aria-pressed',g.cat===c?'true':'false');b.disabled=!CAT[c][2].some(o=>useful(cand,c,o[0]))}
+  for(const b of $('cats').children){const c=b.dataset.c;b.setAttribute('aria-pressed',g.cat===c?'true':'false')}
   const o=$('opts');
-  if(g.cat&&can&&!g.picking){o.hidden=false;o.innerHTML=CAT[g.cat][2].map((x,k)=>`<button class="chip" type="button" data-k="${k}"${useful(cand,g.cat,x[0])?'':' disabled'}>${x[1]}</button>`).join('')}else o.hidden=true;
+  if(g.cat&&can&&!g.picking){o.hidden=false;o.innerHTML=CAT[g.cat][2].map((x,k)=>`<button class="chip" type="button" data-k="${k}">${x[1]}</button>`).join('')}else o.hidden=true;
   const gb=$('guessbtn');gb.disabled=!can;
   gb.textContent=g.picking?(g.pick!=null?'Guess '+P[g.pick].n:'Cancel'):'Make a guess';gb.classList.toggle('ghost',!(g.picking&&g.pick!=null));
   $('log').innerHTML=g.log.slice().reverse().map(e=>`<li><span>${e.who}: ${e.q}</span><b class="${e.a?'y':'n'}">${e.a?'Yes':'No'}</b></li>`).join('')}
@@ -165,8 +165,11 @@ $('guessbtn').onclick=()=>{if(!g||g.over||!g.myTurn||g.waiting)return;
   else if(g.pick==null){g.picking=false;$('substatus').textContent=''}
   else{makeGuess(g.pick);return}
   render()};
-$('ffboard').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c||!g||!g.picking||g.over||!g.myTurn||g.waiting)return;const i=+c.dataset.i;if(!g.up[i])return;
-  g.pick=g.pick===i?null:i;blip(600,.03,'triangle',.03);render()});
+// tap a face to flip it down (or back up) whenever you like; while guessing, tapping picks a face instead
+$('ffboard').addEventListener('click',e=>{const c=e.target.closest('.card');if(!c||!g||g.over)return;const i=+c.dataset.i;
+  if(g.picking){if(!g.myTurn||g.waiting||!g.up[i])return;g.pick=g.pick===i?null:i;blip(600,.03,'triangle',.03);render();return}
+  g.up[i]=!g.up[i];blip(g.up[i]?560:380,.04,'triangle',.04);render();
+  if(g.mode==='net'){clearTimeout(g.nTimer);const gg=g;g.nTimer=setTimeout(()=>{if(g===gg&&!g.over)g.link.send({t:'move',r:g.round,m:{k:'n',n:g.up.filter(Boolean).length}})},400)}});
 // flip down everyone ruled out, a few at a time
 function flipOut(arr,c,v,ans){const gone=[];for(let i=0;i<24;i++)if(arr[i]&&has(P[i],c,v)!==ans){arr[i]=false;gone.push(i)}return gone}
 function showAnswer(who,c,v,ans){
@@ -177,10 +180,9 @@ function showAnswer(who,c,v,ans){
 function ask(c,v){g.cat=null;
   if(g.mode==='net'){g.waiting=true;g.pendQ={c,v};g.link.send({t:'move',r:g.round,m:{k:'q',c,v}});render();return}
   g.waiting=true;render();const gg=g;setTimeout(()=>{if(g===gg&&!g.over)gotAnswer(c,v,has(P[g.oppSecret],c,v))},450)}
-function gotAnswer(c,v,ans){g.waiting=false;g.pendQ=null;showAnswer('You',c,v,ans);
-  const gone=flipOut(g.up,c,v,ans);g.busy=true;g.myTurn=false;
-  gone.forEach((i,k)=>{cards[i].firstChild.style.transitionDelay=(60+k*45)+'ms'});render();
-  const gg=g;setTimeout(()=>{for(const i of gone)cards[i].firstChild.style.transitionDelay='';if(g!==gg)return;g.busy=false;render();if(g.mode==='bot'&&!g.over)botTurn()},500+gone.length*45)}
+function gotAnswer(c,v,ans){g.waiting=false;g.pendQ=null;showAnswer('You',c,v,ans);g.myTurn=false;
+  $('substatus').innerHTML+=' <span style="color:var(--faint)">· tap faces to flip them</span>';render();
+  if(g.mode==='bot'&&!g.over)botTurn()}
 function makeGuess(i){g.picking=false;
   if(g.mode==='net'){g.waiting=true;g.pendG=i;g.link.send({t:'move',r:g.round,m:{k:'g',id:i,sec:g.secret}});render();return}
   myGuessResult(i,i===g.oppSecret,g.oppSecret)}
@@ -201,7 +203,8 @@ function theirMove(m){if(!g||g.over||!m)return;
   if(m.k==='q'&&!g.myTurn)theirQuestion(m.c,m.v);
   else if(m.k==='a'&&g.waiting&&g.pendQ)gotAnswer(g.pendQ.c,g.pendQ.v,!!m.ans);
   else if(m.k==='g'&&!g.myTurn)theirGuess(+m.id,+m.sec);
-  else if(m.k==='gr'&&g.waiting&&g.pendG!=null)myGuessResult(g.pendG,!!m.ok,+m.sec)}
+  else if(m.k==='gr'&&g.waiting&&g.pendG!=null)myGuessResult(g.pendG,!!m.ok,+m.sec);
+  else if(m.k==='n'&&m.n>=0&&m.n<=24){g.oppUp=m.n|0;render()}}
 // ---------- bots ----------
 // Easy asks anything that helps and sometimes guesses early. Normal picks a good question.
 // Hard always asks the question that splits the remaining people closest to half.
