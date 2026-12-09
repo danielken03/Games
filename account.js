@@ -149,5 +149,69 @@ window.fetch=async(input,init)=>{
   catch(e){}
   return ofetch(input,init)};
 
+// ---------- friends: who's online, game invites, joining from an invite ----------
+const GAMES={gloop:['Gloop Gloop','/gloop/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Battleship','/battleship/'],man:['Mancala','/mancala/'],
+  c4:['Connect Four','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Color Clash','/cards/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],pool:['Pool','/pool/'],
+  golf:['Mini Golf','/golf/'],sudoku:['Sudoku','/sudoku/'],ms:['Minesweeper','/minesweeper/']};
+A.GAMES=GAMES;
+const here=(()=>{const seg=location.pathname.split('/')[1]||'';for(const k in GAMES)if(GAMES[k][1]==='/'+seg+'/')return k;return ''})();
+A.invites=[];A.requests=0;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const fst=document.createElement('style');fst.textContent=`
+.acct-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;width:min(420px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:#2a2a2a;border:1px solid #3d3d3d;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#f3f1ec;font:600 .9rem Inter,system-ui,sans-serif}
+.acct-toast .acct-av{width:34px;height:34px}.acct-toast span{flex:1;min-width:0}.acct-toast small{display:block;color:#a6a39c;font-weight:500}
+.acct-toast button{border:0;border-radius:999px;padding:9px 14px;font:700 .85rem Inter,system-ui,sans-serif;cursor:pointer}
+.acct-toast .go{background:#ffd166;color:#2a2003}.acct-toast .no{background:none;color:#a6a39c;padding:9px}
+.acct-pick{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.6)}
+.acct-pick>div{width:min(380px,calc(100vw - 32px));max-height:70vh;overflow:auto;background:#222;border:1px solid #333;border-radius:20px;padding:18px;color:#f3f1ec;font-family:Inter,system-ui,sans-serif}
+.acct-pick h3{margin:0 0 10px;font-size:1.2rem}.acct-pick p{color:#a6a39c;margin:6px 0}
+.acct-pick .f{display:flex;align-items:center;gap:10px;padding:8px 0;border-bottom:1px solid #333}.acct-pick .f span{flex:1}.acct-pick .f small{display:block;color:#77746e}
+.acct-pick button{border:0;border-radius:999px;padding:8px 14px;font:700 .85rem Inter,system-ui,sans-serif;background:#ffd166;color:#2a2003;cursor:pointer}
+.acct-pick button:disabled{background:#3d3d3d;color:#a6a39c}.acct-pick .close{display:block;width:100%;margin-top:12px;background:#2a2a2a;color:#f3f1ec;border:1px solid #3d3d3d}
+.acct-invbtn{margin-top:10px;border:1px solid #3d3d3d;background:#2a2a2a;color:#f3f1ec;border-radius:999px;padding:10px 16px;font:700 .9rem Inter,system-ui,sans-serif;cursor:pointer}
+.acct-on{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc6a;margin-right:5px}`;
+document.head.appendChild(fst);
+const dismissed=new Set(LS.get('games-inv-seen')||[]);
+async function ping(){if(!A.signedIn||!A.profile||document.hidden)return;
+  try{const j=await api('ping',{game:here});A.requests=j.requests||0;A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite()}catch(e){}}
+setInterval(ping,30000);A.on(()=>{if(A.profile&&!A._pinged){A._pinged=1;ping()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
+A.ping=ping;
+let toastEl=null;
+function showInvite(){const v=A.invites[0];if(!v){if(toastEl){toastEl.remove();toastEl=null}return}
+  // don't interrupt a game that's already going
+  if(document.body.classList.contains('playing')&&here)return;
+  if(toastEl&&toastEl.dataset.id===v.id)return;if(toastEl)toastEl.remove();
+  const gm=GAMES[v.game]||['a game','/'];toastEl=document.createElement('div');toastEl.className='acct-toast';toastEl.dataset.id=v.id;toastEl.setAttribute('role','alert');
+  toastEl.innerHTML=`${avatar(v.av,34)}<span>${esc(v.from)} invited you<small>${esc(gm[0])}</small></span><button class="go" type="button">Join</button><button class="no" type="button" aria-label="Dismiss">✕</button>`;
+  const seen=()=>{dismissed.add(v.id);LS.set('games-inv-seen',[...dismissed].slice(-50));A.invites=A.invites.filter(x=>x.id!==v.id);emit()};
+  toastEl.querySelector('.go').onclick=()=>{seen();location.href=gm[1]+'?join='+encodeURIComponent(v.code)};
+  toastEl.querySelector('.no').onclick=()=>{seen();toastEl.remove();toastEl=null;showInvite()};
+  document.body.appendChild(toastEl)}
+// arriving from an invite: fill in the room code and join
+function autoJoin(){const code=new URLSearchParams(location.search).get('join');if(!code||!/^[A-Za-z0-9]{4}$/.test(code))return;
+  const go=()=>{const inp=document.getElementById('joincode'),btn=document.getElementById('joinroom');if(!inp||!btn)return;
+    const multi=document.getElementById('tomulti');if(multi&&btn.offsetParent===null)multi.click();
+    inp.value=code.toUpperCase();inp.dispatchEvent(new Event('input'));setTimeout(()=>btn.click(),150);
+    history.replaceState(null,'',location.pathname)};
+  setTimeout(go,900)}
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoJoin);else autoJoin();
+// on a private room screen: an "Invite a friend" button under the code
+A.friendsList=async()=>api('friends');
+async function invitePicker(code){
+  const wrap=document.createElement('div');wrap.className='acct-pick';wrap.innerHTML='<div><h3>Invite a friend</h3><p>Loading…</p></div>';document.body.appendChild(wrap);
+  wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove()});
+  const box=wrap.firstChild;
+  try{const j=await api('friends');const fs=j.friends||[];
+    box.innerHTML='<h3>Invite a friend</h3>'+(fs.length?fs.map((f,i)=>`<div class="f">${avatar(f.av,30)}<span>${esc(f.name)}<small>${f.online?'<i class="acct-on"></i>Online':'Offline'}</small></span><button type="button" data-i="${i}">Invite</button></div>`).join(''):'<p>No friends yet. Add friends from your account on the home screen.</p>')+'<button class="close" type="button">Done</button>';
+    box.querySelector('.close').onclick=()=>wrap.remove();
+    for(const b of box.querySelectorAll('[data-i]'))b.onclick=async()=>{b.disabled=true;b.textContent='Sending…';
+      try{await api('invite',{name:fs[+b.dataset.i].name,game:here,code});b.textContent='Invited'}catch(e){b.textContent='Failed';b.disabled=false}}}
+  catch(e){box.innerHTML='<h3>Invite a friend</h3><p>Sign in on the home screen to invite friends.</p><button class="close" type="button">Done</button>';box.querySelector('.close').onclick=()=>wrap.remove()}}
+setInterval(()=>{if(!here||!A.profile)return;
+  for(const id of ['roomcode','lobbycode']){const el=document.getElementById(id);if(!el)continue;const code=(el.textContent||'').trim();
+    const show=el.offsetParent!==null&&!el.hidden&&/^[A-Z0-9]{4}$/.test(code);let b=el.nextElementSibling&&el.nextElementSibling.classList.contains('acct-invbtn')?el.nextElementSibling:null;
+    if(show&&!b){b=document.createElement('button');b.type='button';b.className='acct-invbtn';b.textContent='Invite a friend';el.after(b)}
+    if(b){b.hidden=!show;b.onclick=()=>invitePicker(code)}}},800);
+
 window.Acct=A;
 })();

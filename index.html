@@ -165,6 +165,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .col{display:flex;flex-direction:column;gap:10px}
 .col .btn{width:100%}
 .btn.danger{background:none;border:1px solid #5a2a2a;color:var(--danger)}
+
+.addf{display:flex;gap:8px}.addf input{flex:1;min-width:0;background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:11px 12px;font:inherit;color:var(--ink)}
+.addf .btn{width:auto;flex:none}
+.frlist{display:flex;flex-direction:column;gap:12px;max-height:46vh;overflow:auto}
+.frlist h4{margin:0 0 4px;font-size:.75rem;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)}
+.fr{display:flex;align-items:center;gap:10px;padding:7px 0;border-bottom:1px solid var(--line)}
+.fr .acct-av{width:32px;height:32px}.fr span{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}.fr small{display:block;color:var(--faint);font-weight:500}
+.fr button{border:1px solid var(--line2);background:var(--surface2);border-radius:999px;padding:6px 12px;font:600 .8rem var(--body);color:var(--ink)}
+.fr button.yes{background:var(--accent);color:var(--accent-ink);border-color:transparent}
+.fr .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online);margin-right:5px}
+.avatar .badge,.menu .badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:.7rem;font-weight:800}
+.acctwrap{position:relative}.acctdot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--danger);border:2px solid var(--bg)}
 </style>
 <script src="/firebase-config.js"></script>
 <script src="/account.js"></script>
@@ -620,6 +632,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <button class="btn" id="susave" type="button">Save</button>
 </div></dialog>
 
+<dialog id="dlg-friends" aria-labelledby="t-friends"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-friends">Friends</h3>
+  <div class="addf"><input id="frname" maxlength="16" placeholder="Username" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button class="btn" id="fradd" type="button">Add</button></div>
+  <p class="err" id="frmsg" aria-live="polite"></p>
+  <div id="frlist" class="frlist"></div>
+  <p style="font-size:.85rem">To play together, make a private room in any game and tap <b>Invite a friend</b>. There's no chat, just invites.</p>
+</div></dialog>
+
 <dialog id="dlg-account" aria-labelledby="t-account"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-account">Your account</h3>
@@ -678,6 +699,7 @@ document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.co
 const ICON={view:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
   out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
+  friends:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.5c2.6 0 4.6 1.6 5.5 4.5"/></svg>',
   in:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 4H6a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h3M14 16l4-4-4-4M18 12H8"/></svg>'};
 const PERSON=acctbtn.innerHTML;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -686,7 +708,9 @@ function paintAcct(){
   const p=Acct.profile,items=$('acctitems');items.textContent='';
   if(p){acctbtn.innerHTML=Acct.avatar(p.av,40);acctbtn.setAttribute('aria-label','Account: '+p.name);
     $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b>${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
-    items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
+    const fi=menuItem('Friends',ICON.friends,()=>openDialog('dlg-friends'));if(Acct.requests){const bd=document.createElement('span');bd.className='badge';bd.textContent=Acct.requests;bd.style.marginLeft='auto';fi.appendChild(bd)}
+    items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),fi,menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
+  let dot=document.getElementById('acctdot');if(Acct.profile&&Acct.requests){if(!dot){dot=document.createElement('span');dot.id='acctdot';dot.className='acctdot';acctbtn.style.position='relative';acctbtn.appendChild(dot)}}else if(dot)dot.remove();
   else{acctbtn.innerHTML=PERSON;acctbtn.setAttribute('aria-label','Account');
     const half=Acct.signedIn;
     $('acctwho').innerHTML=`<div><b>${half?'Almost there':'Guest'}</b><small>${!Acct.enabled?'Accounts aren\'t available right now':half?'Pick a username to finish':'Not signed in'}</small></div>`;
@@ -715,6 +739,27 @@ $('susave').onclick=async()=>{$('susave').disabled=true;$('suerr').textContent='
   try{await Acct.setup($('suname').value,pickAv);$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
 $('suname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('susave').click()}});
 
+
+// ---------- friends ----------
+const GN=k=>(Acct.GAMES[k]||['a game'])[0];
+const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+async function loadFriends(){const L=$('frlist');if(!L.children.length)L.innerHTML='<p>Loading…</p>';
+  try{const j=await Acct.api('friends');Acct.requests=j.incoming.length;paintAcct();
+    const row=(f,sub,btns)=>`<div class="fr">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span>${btns}</div>`;
+    let h='';
+    if(j.incoming.length)h+='<div><h4>Requests</h4>'+j.incoming.map(f=>row(f,'wants to be friends',`<button class="yes" data-a="faccept" data-n="${esc(f.name)}">Accept</button><button data-a="fdecline" data-n="${esc(f.name)}">Decline</button>`)).join('')+'</div>';
+    h+='<div><h4>Friends</h4>'+(j.friends.length?j.friends.map(f=>row(f,f.online?`<i class="on"></i>Online${f.game?' · '+esc(GN(f.game)):''}`:'Offline',`<button data-a="fremove" data-n="${esc(f.name)}" aria-label="Remove ${esc(f.name)}">Remove</button>`)).join(''):'<p>No friends yet. Add someone by their username.</p>')+'</div>';
+    if(j.outgoing.length)h+='<div><h4>Sent</h4>'+j.outgoing.map(f=>row(f,'waiting for them',`<button data-a="fcancel" data-n="${esc(f.name)}">Cancel</button>`)).join('')+'</div>';
+    if(j.recent.length)h+='<div><h4>Recent players</h4>'+j.recent.map(f=>row(f,`${esc(GN(f.g))} · ${ago(f.t)}`,f.friend?'<button disabled>Friends</button>':f.pending?'<button disabled>Requested</button>':`<button class="yes" data-a="freq" data-n="${esc(f.name)}">Add</button>`)).join('')+'</div>';
+    L.innerHTML=h;
+    for(const b of L.querySelectorAll('[data-a]'))b.onclick=async()=>{
+      if(b.dataset.a==='fremove'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}
+      b.disabled=true;try{await Acct.api(b.dataset.a,{name:b.dataset.n})}catch(e){$('frmsg').textContent=e.message}loadFriends()}}
+  catch(e){L.innerHTML=`<p>${esc(e.message)}</p>`}}
+$('fradd').onclick=async()=>{const n=$('frname').value.trim();$('frmsg').textContent='';if(!n)return;
+  try{const j=await Acct.api('freq',{name:n});$('frmsg').style.color='var(--online)';$('frmsg').textContent=j.friends?`You and ${n} are friends!`:`Request sent to ${n}.`;$('frname').value='';loadFriends()}
+  catch(e){$('frmsg').style.color='';$('frmsg').textContent=e.message}};
+$('frname').addEventListener('keydown',e=>{if(e.key==='Enter')$('fradd').click()});
 // stats
 const STATS=[
   ['gloop','Gloop Gloop',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']],[['easy','Best Casual score'],['normal','Best Normal score'],['hard','Best Hard score']],'score'],
@@ -746,6 +791,7 @@ function paintStats(){const S=Acct.stats||{},out=[];
   $('acctstats').innerHTML=out.join('')}
 const _open=openDialog;
 openDialog=function(id){
+  if(id==='dlg-friends'){if(!Acct.profile){_open('dlg-signin');return}loadFriends()}
   if(id==='dlg-account'){if(!Acct.profile){_open('dlg-signin');return}paintMe($('acctme'));paintStats();Acct.refresh().then(paintStats).catch(()=>{})}
   if(id==='dlg-acctset'){if(!Acct.profile){_open('dlg-signin');return}paintSet()}
   _open(id)};

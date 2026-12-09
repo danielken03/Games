@@ -163,6 +163,12 @@ module.exports = async (req, res) => {
             if ((t.kind === 'quick' && (full || late)) || startNow) { t.status = 'started'; changed = true; }
           }
         }
+        if (changed && t.status === 'started') {
+          // signed-in players at the table remember each other as recent players
+          const us = t.players.filter(p => p.uid), cm = [], tm = Date.now();
+          for (const p of us) for (const q of us) if (p.uid !== q.uid) cm.push(['LPUSH', 'acct:recent:' + p.uid, JSON.stringify({ uid: q.uid, g: 'cards', t: tm })], ['LTRIM', 'acct:recent:' + p.uid, '0', '29']);
+          if (cm.length) await redis(c, cm);
+        }
         if (changed) {
           await saveTable(c, tid, t);
           if (t.kind === 'quick' && t.status !== 'forming') {

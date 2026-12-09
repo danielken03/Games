@@ -105,9 +105,78 @@ module.exports = async (req, res) => {
       await redis(c, cmds);
       res.status(200).json({ ok: true }); return;
     }
+    // ---------- friends (no chat: just requests, a friends list, who's online, and game invites) ----------
+    //   acct:fr:<uid>  set of friends     acct:fin:<uid> / acct:fout:<uid>  requests in / out
+    //   acct:recent:<uid>  list of recent online opponents     acct:pres:<uid>  last seen and which game
+    //   acct:inv:<uid>  list of game invites from friends (short-lived)
+    const op = b.op;
+    if (op === 'ping') {
+      const game = typeof b.game === 'string' && /^[a-z0-9]{1,12}$/.test(b.game) ? b.game : '';
+      const [, , inv, nin] = await redis(c, [['HSET', 'acct:pres:' + who.uid, 't', String(Date.now()), 'g', game], ['EXPIRE', 'acct:pres:' + who.uid, '600'],
+        ['LRANGE', 'acct:inv:' + who.uid, '0', '9'], ['SCARD', 'acct:fin:' + who.uid]]);
+      const fresh = (inv || []).map(x => { try { return JSON.parse(x); } catch { return null; } }).filter(x => x && Date.now() - x.t < 10 * 60e3);
+      res.status(200).json({ invites: fresh, requests: nin || 0 }); return;
+    }
+    if (op === 'friends') {
+      const [fr, fin, fout, rec] = await redis(c, [['SMEMBERS', 'acct:fr:' + who.uid], ['SMEMBERS', 'acct:fin:' + who.uid], ['SMEMBERS', 'acct:fout:' + who.uid], ['LRANGE', 'acct:recent:' + who.uid, '0', '29']]);
+      const recent = []; const seenR = new Set();
+      for (const x of rec || []) { try { const o = JSON.parse(x); if (o.uid && !seenR.has(o.uid) && o.uid !== who.uid) { seenR.add(o.uid); recent.push(o); } } catch {} }
+      const uids = [...new Set([...(fr || []), ...(fin || []), ...(fout || []), ...recent.slice(0, 12).map(r => r.uid)])];
+      const info = uids.length ? await redis(c, uids.flatMap(u => [['HGET', 'acct:u:' + u, 'name'], ['HGET', 'acct:u:' + u, 'av'], ['HGETALL', 'acct:pres:' + u]])) : [];
+      const card = {};
+      uids.forEach((u, i) => { const pr = toObj(info[3 * i + 2]), t = +pr.t || 0, on = Date.now() - t < 90e3;
+        card[u] = { name: info[3 * i], av: +info[3 * i + 1] || 0, online: on, game: on ? (pr.g || '') : '' }; });
+      const list = a => (a || []).map(u => card[u]).filter(x => x && x.name);
+      const frs = new Set(fr || []), outs = new Set(fout || []), ins = new Set(fin || []);
+      res.status(200).json({ friends: list(fr).sort((x, y) => (y.online - x.online) || x.name.localeCompare(y.name)), incoming: list(fin), outgoing: list(fout),
+        recent: recent.slice(0, 12).filter(r => card[r.uid] && card[r.uid].name).map(r => ({ ...card[r.uid], g: r.g, t: r.t, friend: frs.has(r.uid), pending: outs.has(r.uid) || ins.has(r.uid) })) }); return;
+    }
+    if (['freq', 'faccept', 'fdecline', 'fremove', 'fcancel', 'invite'].includes(op)) {
+      const name = cleanName(b.name).toLowerCase();
+      const [them] = await redis(c, [['GET', 'acct:n:' + name]]);
+      if (!them) { res.status(404).json({ error: 'No player with that username.' }); return; }
+      if (them === who.uid) { res.status(400).json({ error: "That's you!" }); return; }
+      const me = who.uid;
+      if (op === 'freq') {
+        const [mine] = await redis(c, [['HGET', U, 'name']]);
+        if (!mine) { res.status(400).json({ error: 'Pick a username first.' }); return; }
+        const [already, theyAsked, nin] = await redis(c, [['SISMEMBER', 'acct:fr:' + me, them], ['SISMEMBER', 'acct:fin:' + me, them], ['SCARD', 'acct:fin:' + them]]);
+        if (already === 1) { res.status(200).json({ ok: true, friends: true }); return; }
+        if (theyAsked === 1) {   // they already asked you, so you're friends now
+          await redis(c, [['SADD', 'acct:fr:' + me, them], ['SADD', 'acct:fr:' + them, me], ['SREM', 'acct:fin:' + me, them], ['SREM', 'acct:fout:' + them, me]]);
+          res.status(200).json({ ok: true, friends: true }); return;
+        }
+        if (nin >= 50) { res.status(429).json({ error: 'That player has too many requests waiting.' }); return; }
+        await redis(c, [['SADD', 'acct:fin:' + them, me], ['SADD', 'acct:fout:' + me, them]]);
+        res.status(200).json({ ok: true, sent: true }); return;
+      }
+      if (op === 'faccept') {
+        const [asked] = await redis(c, [['SISMEMBER', 'acct:fin:' + me, them]]);
+        if (asked !== 1) { res.status(400).json({ error: 'That request is gone.' }); return; }
+        await redis(c, [['SADD', 'acct:fr:' + me, them], ['SADD', 'acct:fr:' + them, me], ['SREM', 'acct:fin:' + me, them], ['SREM', 'acct:fout:' + them, me]]);
+        res.status(200).json({ ok: true }); return;
+      }
+      if (op === 'fdecline') { await redis(c, [['SREM', 'acct:fin:' + me, them], ['SREM', 'acct:fout:' + them, me]]); res.status(200).json({ ok: true }); return; }
+      if (op === 'fcancel') { await redis(c, [['SREM', 'acct:fout:' + me, them], ['SREM', 'acct:fin:' + them, me]]); res.status(200).json({ ok: true }); return; }
+      if (op === 'fremove') { await redis(c, [['SREM', 'acct:fr:' + me, them], ['SREM', 'acct:fr:' + them, me]]); res.status(200).json({ ok: true }); return; }
+      if (op === 'invite') {
+        const game = typeof b.game === 'string' && /^[a-z0-9]{1,12}$/.test(b.game) ? b.game : '', code = String(b.code || '').toUpperCase();
+        if (!game || !/^[A-Z0-9]{4}$/.test(code)) { res.status(400).json({ error: 'bad invite' }); return; }
+        const [fr, mine] = await redis(c, [['SISMEMBER', 'acct:fr:' + me, them], ['HGETALL', U]]);
+        if (fr !== 1) { res.status(403).json({ error: 'You can only invite friends.' }); return; }
+        const p = toObj(mine);
+        await redis(c, [['LPUSH', 'acct:inv:' + them, JSON.stringify({ id: Math.random().toString(36).slice(2, 10), from: p.name, av: +p.av || 0, game, code, t: Date.now() })], ['LTRIM', 'acct:inv:' + them, '0', '19'], ['EXPIRE', 'acct:inv:' + them, '900']]);
+        res.status(200).json({ ok: true }); return;
+      }
+    }
     if (b.op === 'delete') {
       const [name] = await redis(c, [['HGET', U, 'name']]);
-      const cmds = [['DEL', U], ['DEL', S], ['DEL', 'acct:elo:' + who.uid], ['DEL', 'acct:elon:' + who.uid], ['SREM', 'acct:dev', who.uid]];
+      const [frs, outs, ins] = await redis(c, [['SMEMBERS', 'acct:fr:' + who.uid], ['SMEMBERS', 'acct:fout:' + who.uid], ['SMEMBERS', 'acct:fin:' + who.uid]]);
+      const cmds = [['DEL', U], ['DEL', S], ['DEL', 'acct:elo:' + who.uid], ['DEL', 'acct:elon:' + who.uid], ['SREM', 'acct:dev', who.uid],
+        ['DEL', 'acct:fr:' + who.uid], ['DEL', 'acct:fout:' + who.uid], ['DEL', 'acct:fin:' + who.uid], ['DEL', 'acct:recent:' + who.uid], ['DEL', 'acct:pres:' + who.uid], ['DEL', 'acct:inv:' + who.uid]];
+      for (const u of frs || []) cmds.push(['SREM', 'acct:fr:' + u, who.uid]);
+      for (const u of outs || []) cmds.push(['SREM', 'acct:fin:' + u, who.uid]);
+      for (const u of ins || []) cmds.push(['SREM', 'acct:fout:' + u, who.uid]);
       if (name) {
         const low = name.toLowerCase();
         const [o] = await redis(c, [['GET', 'acct:n:' + low]]);
