@@ -2,7 +2,7 @@
 // they are not passwords). Used by the browser (/account.js) and by the server to check sign-in tokens.
 const FIREBASE_CONFIG = {
   apiKey: 'AIzaSyBf7tRAAnBNHxvhllXNlxdciNL9HgEGE6A',
-  authDomain: 'kenndoesdev-games.firebaseapp.com',
+  authDomain: 'games.kenndoesdev.com',
   projectId: 'kenndoesdev-games',
   storageBucket: 'kenndoesdev-games.firebasestorage.app',
   messagingSenderId: '798400771331',
