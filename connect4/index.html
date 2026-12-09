@@ -212,7 +212,8 @@ function blip(f,d=.1,type='sine',v=.08){if(!soundOn()||!ac)return;const t=ac.cur
 
 // ---------- who am I ----------
 let PID='';try{PID=sessionStorage.getItem('c4-pid')||''}catch(e){}
-if(!/^[a-z0-9]{12}$/.test(PID)){PID=Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{sessionStorage.setItem('c4-pid',PID)}catch(e){}}
+if(!/^[a-z0-9]{12}$/.test(PID)){PID=(()=>{const mk=()=>Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{let p=sessionStorage.getItem('games-pid');if(!p||!/^[a-z0-9]{12}$/.test(p)){p=mk();sessionStorage.setItem('games-pid',p)}return p}catch(e){return mk()}})();  // one id per browser tab, so going in and out of games doesn't count you twice
+addEventListener('pagehide',()=>{try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'bye',pid:PID})],{type:'application/json'}))}catch(e){}});try{sessionStorage.setItem('c4-pid',PID)}catch(e){}}
 let myName='';try{myName=localStorage.getItem('games-name')||localStorage.getItem('gloop-name')||''}catch(e){}
 if(!myName)myName='Guest '+(1000+Math.floor(Math.random()*9000));
 $('name').value=myName;

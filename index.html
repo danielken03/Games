@@ -628,7 +628,7 @@ const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/a
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
-    try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'count'})});
+    try{const r=await fetch(url,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'count',pid:(()=>{try{return sessionStorage.getItem('games-pid')||undefined}catch(e){}})()})});
       const j=await r.json();if(!r.ok)throw 0;el.classList.toggle('off',!j.online);tx.textContent=j.online+' online'+(j.queue?' · '+j.queue+' looking for a match':'')}
     catch(e){el.classList.add('off');tx.textContent='Online count unavailable'}}}
 refreshOnline();setInterval(refreshOnline,15000);document.addEventListener('visibilitychange',refreshOnline);
