@@ -7,7 +7,7 @@
 
 const crypto = require('crypto');
 const { verify } = require('../lib/auth.js');
-const KEY = 'gloop:leaderboard';            // Normal (kept as-is so existing scores stay)
+const KEY = 'hub:gloop:leaderboard';        // kept apart from the main Gloop site's boards (they can share one database)
 const keyFor = mode => (mode === 'easy' || mode === 'hard' ? KEY + ':' + mode : KEY);
 const KEEP = 500;      // how many scores to keep in total
 const SHOW = 50;       // how many to send back
