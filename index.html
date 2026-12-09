@@ -756,12 +756,15 @@ function paintAcct(){
     $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b>${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
     const fi=menuItem('Friends',ICON.friends,()=>openDialog('dlg-friends'));if(Acct.requests){const bd=document.createElement('span');bd.className='badge';bd.textContent=Acct.requests;bd.style.marginLeft='auto';fi.appendChild(bd)}
     items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),fi,menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
-  let dot=document.getElementById('acctdot');if(Acct.profile&&Acct.requests){if(!dot){dot=document.createElement('span');dot.id='acctdot';dot.className='acctdot';acctbtn.style.position='relative';acctbtn.appendChild(dot)}}else if(dot)dot.remove();
   else{acctbtn.innerHTML=PERSON;acctbtn.setAttribute('aria-label','Account');
     const half=Acct.signedIn;
     $('acctwho').innerHTML=`<div><b>${half?'Almost there':'Guest'}</b><small>${!Acct.enabled?'Accounts aren\'t available right now':half?'Pick a username to finish':'Not signed in'}</small></div>`;
     if(half)items.append(menuItem('Pick a username',ICON.view,()=>openSetup(true)),menuItem('Sign out',ICON.out,()=>Acct.signOut()));
     else if(Acct.enabled)items.append(menuItem('Sign in',ICON.in,()=>openDialog('dlg-signin')))}
+  // red dot on the account button when friend requests are waiting
+  let dot=document.getElementById('acctdot');
+  if(p&&Acct.requests){if(!dot){dot=document.createElement('span');dot.id='acctdot';dot.className='acctdot';acctbtn.style.position='relative';acctbtn.appendChild(dot)}}
+  else if(dot)dot.remove();
   // signed in but no username yet: ask for one
   if(Acct.signedIn&&!p&&!asked&&!document.querySelector('dialog[open]')){asked=true;openSetup(true)}}
 let asked=false;
