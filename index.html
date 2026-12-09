@@ -291,6 +291,30 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-ck" aria-label="About Checkers">?</button>
+      <a href="/checkers/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="8" y="8" width="48" height="48" rx="5" fill="#4a2e18"/><g fill="#ecd9b6"><rect x="11" y="11" width="10.5" height="10.5"/><rect x="32" y="11" width="10.5" height="10.5"/><rect x="21.5" y="21.5" width="10.5" height="10.5"/><rect x="42.5" y="21.5" width="10.5" height="10.5"/><rect x="11" y="32" width="10.5" height="10.5"/><rect x="32" y="32" width="10.5" height="10.5"/><rect x="21.5" y="42.5" width="10.5" height="10.5"/><rect x="42.5" y="42.5" width="10.5" height="10.5"/></g><g fill="#7b4b2a"><rect x="21.5" y="11" width="10.5" height="10.5"/><rect x="42.5" y="11" width="10.5" height="10.5"/><rect x="11" y="21.5" width="10.5" height="10.5"/><rect x="32" y="21.5" width="10.5" height="10.5"/><rect x="21.5" y="32" width="10.5" height="10.5"/><rect x="42.5" y="32" width="10.5" height="10.5"/><rect x="11" y="42.5" width="10.5" height="10.5"/><rect x="32" y="42.5" width="10.5" height="10.5"/></g><circle cx="26.75" cy="16.25" r="4.3" fill="#262626"/><circle cx="37.25" cy="26.75" r="4.3" fill="#e5484d"/><circle cx="16.25" cy="47.75" r="4.3" fill="#e5484d"/><circle cx="47.75" cy="16.25" r="4.3" fill="#262626"/></svg></div>
+        <div>
+          <h2>Checkers</h2>
+          <p class="desc">Jump, capture and crown your kings.</p>
+          <span class="online off" id="online-ck"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-chess" aria-label="About Chess">?</button>
+      <a href="/chess/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="8" y="8" width="48" height="48" rx="5" fill="#a8774e"/><g fill="#ecd9b6"><rect x="8" y="8" width="12" height="12"/><rect x="32" y="8" width="12" height="12"/><rect x="20" y="20" width="12" height="12"/><rect x="44" y="20" width="12" height="12"/><rect x="8" y="32" width="12" height="12"/><rect x="32" y="32" width="12" height="12"/><rect x="20" y="44" width="12" height="12"/><rect x="44" y="44" width="12" height="12"/></g><g transform="translate(32 33) scale(.42)" stroke="#2a2a2a" stroke-width="3" stroke-linejoin="round" fill="#f6f1e6"><path d="M-24 36H24V30Q24 25 18 25H-18Q-24 25-24 30Z"/><path d="M-16 25Q-15 6-20-10H20Q15 6 16 25Z"/><path d="M-20-10C-22-24-8-28 0-20C8-28 22-24 20-10Z"/><path d="M-3-42H3V-36H9V-30H3V-22H-3V-30H-9V-36H-3Z"/></g></svg></div>
+        <div>
+          <h2>Chess</h2>
+          <p class="desc">The classic, with every rule.</p>
+          <span class="online off" id="online-chess"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
   </ul>
   <h2 class="section">Single player</h2>
   <ul class="games">
@@ -338,6 +362,8 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/connect4/"><span class="dot" style="background:#e5484d;box-shadow:inset 0 0 0 2px #f5c542"></span>Connect Four</a>
     <a class="item" href="/backgammon/"><span class="dot" style="background:#a96f3f;box-shadow:inset 0 0 0 2px #e2c79c"></span>Backgammon</a>
     <a class="item" href="/cards/"><span class="dot" style="background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)"></span>Color Clash</a>
+    <a class="item" href="/checkers/"><span class="dot" style="background:#e5484d;box-shadow:inset 0 0 0 3px #262626"></span>Checkers</a>
+    <a class="item" href="/chess/"><span class="dot" style="background:#ecd9b6;box-shadow:inset 0 0 0 3px #a8774e"></span>Chess</a>
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
     <div class="sec">More</div>
@@ -443,6 +469,24 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/cards/">Play Color Clash</a></div>
 </div></dialog>
 
+<dialog id="dlg-ck" aria-labelledby="t-ck"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-ck">Checkers</h3>
+  <p>Move diagonally, jump to capture, and reach the far side to crown a king. Jumps are compulsory.</p>
+  <ul><li>Easy, Normal and Hard bots</li><li>Play random players or a friend with a room code</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/checkers/">Play Checkers</a></div>
+</div></dialog>
+
+<dialog id="dlg-chess" aria-labelledby="t-chess"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-chess">Chess</h3>
+  <p>Checkmate the other king. Castling, en passant and promotion are all included.</p>
+  <ul><li>Easy, Normal and Hard bots</li><li>Play random players or a friend with a room code</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/chess/">Play Chess</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -454,6 +498,8 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Mancala</b><span>Tap one of your pits to sow its stones counterclockwise. End in your store to go again. End in an empty pit on your side to capture the stones across from it.</span></div>
     <div><b>Backgammon</b><span>Tap the dice to roll, tap a checker, then tap a glowing spot to move it. Bring everything home, then bear off. Single checkers can be hit back to the bar.</span></div>
     <div><b>Color Clash</b><span>Play a card matching the top card's color, number or symbol, or a Wild. Can't play? Tap the deck. Down to one card? Tap Last card! before someone catches you.</span></div>
+    <div><b>Checkers</b><span>Tap a glowing piece, then a dot. If you can jump you must, and you keep jumping while you can.</span></div>
+    <div><b>Chess</b><span>Tap a piece to see its moves, then tap a dot. Rings mark captures.</span></div>
     <div><b>Connect Four</b><span>Tap a column to drop a checker. Four in a row in any direction wins.</span></div>
     <div><b>Sudoku</b><span>Tap a square, then a number. Use Notes to pencil in candidates, and hold the hide button to see the board without them. Check marks mistakes but adds 30 seconds.</span></div>
     <div><b>Minesweeper</b><span>Tap to dig. Long-press, right-click or use Flag mode to flag a mine. Tap a number whose mines are all flagged to clear around it.</span></div>
@@ -631,6 +677,8 @@ const STATS=[
   ['c4','Connect Four',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['bg','Backgammon',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['cards','Color Clash',[['bots','vs bots'],['online','Online']]],
+  ['ck','Checkers',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['chess','Chess',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
@@ -674,7 +722,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
