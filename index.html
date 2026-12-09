@@ -200,6 +200,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-bs" aria-label="About Battleship">?</button>
+      <a href="/battleship/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 72 72"><rect width="72" height="72" fill="#121212"/><rect x="10" y="10" width="52" height="52" rx="7" fill="#1f4166"/><path d="M10 27h52M10 45h52M27 10v52M45 10v52" stroke="#132a44" stroke-width="2.4"/><rect x="14" y="31" width="44" height="10" rx="5" fill="#93a7bc"/><circle cx="53" cy="20" r="5.5" fill="#ff6b4a"/><circle cx="53" cy="20" r="2.4" fill="#ffe08a"/><circle cx="20" cy="53" r="2.4" fill="#a9c1d9"/></svg></div>
+        <div>
+          <h2>Battleship</h2>
+          <p class="desc">Hunt down the hidden fleet. Classic rules, or classes with powers.</p>
+          <span class="online off" id="online-bs"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
     <li class="soon">More games coming soon</li>
   </ul>
   <p class="foot">Made by Daniel · kenndoesdev.com</p>
@@ -217,6 +229,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
     <a class="item" href="/tictactoe/"><span class="dot" style="background:#ff7a9a"></span>Tic Tac Toe</a>
     <a class="item" href="/dots/"><span class="dot" style="background:#5ac8ff"></span>Dots and Boxes</a>
+    <a class="item" href="/battleship/"><span class="dot" style="background:#1f4166;box-shadow:inset 0 0 0 2px #93a7bc"></span>Battleship</a>
     <div class="sec">More</div>
     <button class="item" type="button" data-dialog="dlg-lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Leaderboards</button>
     <button class="item" type="button" data-dialog="dlg-howto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" stroke-linecap="round"/></svg>How to play</button>
@@ -257,6 +270,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/dots/">Play Dots and Boxes</a></div>
 </div></dialog>
 
+<dialog id="dlg-bs" aria-labelledby="t-bs"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-bs">Battleship</h3>
+  <p>Hide your fleet, then take turns firing at your opponent's waters. Sink every ship to win.</p>
+  <ul><li>Classic: the original five ships</li><li>Advanced: odd-shaped ships, plus a class (Bombardier, Scout or Raider) with two powers</li><li>Bots from Easy to Extreme, random opponents, or a friend with a room code</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/battleship/">Play Battleship</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -264,6 +286,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Gloop Gloop</b><span>Drag a gloop from the top row and let go to shoot it. Matching numbers merge. In multiplayer, chains send stones to your opponent. Make an 8 or bigger next to a stone to break it, and merge in the top row to block incoming stones. Tap the ? in Gloop's menu for the full guide.</span></div>
     <div><b>Tic Tac Toe</b><span>Take turns placing X's and O's. Three in a row wins. X goes first, and you swap every round.</span></div>
     <div><b>Dots and Boxes</b><span>Draw one line per turn. Close the fourth side of a box to claim it and go again. Try not to draw a box's third side, or your opponent gets it.</span></div>
+    <div><b>Battleship</b><span>Place your ships, then take turns firing. The board you're aiming at grows big on your turn. In Advanced, pick a class: Bombardier (Bomb, Airstrike), Scout (Sonar, Spotter) or Raider (Double shot, Torpedo).</span></div>
   </div>
 </div></dialog>
 
@@ -363,7 +386,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
