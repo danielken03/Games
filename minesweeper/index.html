@@ -80,10 +80,8 @@ main{max-width:480px;margin:0 auto;padding:0 16px 40px}
 .n1{color:#2a6fd6}.n2{color:#2f9a4a}.n3{color:#d8392f}.n4{color:#3a2fa0}.n5{color:#8f2a17}.n6{color:#138a8a}.n7{color:#222}.n8{color:#777}
 .flagbtn{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surface);color:var(--ink);transition:background .15s,border-color .15s,transform .1s}
 .flagbtn svg{width:22px;height:22px;transition:transform .15s}
-.flagbtn small{font-family:var(--body);font-size:.68rem;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;display:none}
 .flagbtn[aria-pressed="true"]{border-color:var(--accent);background:#3a3218;box-shadow:0 0 0 3px rgba(255,209,102,.2)}
 .flagbtn[aria-pressed="true"] svg{transform:rotate(-12deg) scale(1.1)}
-.flagbtn[aria-pressed="true"] small{display:block;color:var(--accent)}
 .flagbtn.empty #left{color:var(--danger)}
 .flagbtn.shake{animation:shake .3s}
 @keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
@@ -140,7 +138,7 @@ main.wide .bar{max-width:none}
 
   <section id="game" hidden>
     <div class="bar">
-      <button type="button" class="stat flagbtn" id="flagbtn" aria-pressed="false" aria-label="Flag mode, 10 flags left"><svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"/><path d="M6 3l12 5-12 5z" fill="#e5484d"/></svg><span id="left">10</span><small>Flag</small></button>
+      <button type="button" class="stat flagbtn" id="flagbtn" aria-pressed="false" aria-label="Flag mode, 10 flags left"><svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"/><path d="M6 3l12 5-12 5z" fill="#e5484d"/></svg><span id="left">10</span></button>
       <button class="face" id="face" type="button" aria-label="New game">🙂</button>
       <span class="stat"><span id="time">0</span><svg viewBox="0 0 24 24" fill="none" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span>
     </div>
