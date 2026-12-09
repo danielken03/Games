@@ -78,10 +78,16 @@ main{max-width:480px;margin:0 auto;padding:0 16px 40px}
 .t.boom{background:#e5484d}
 .t.wrongflag{background:#f3c9c9}
 .n1{color:#2a6fd6}.n2{color:#2f9a4a}.n3{color:#d8392f}.n4{color:#3a2fa0}.n5{color:#8f2a17}.n6{color:#138a8a}.n7{color:#222}.n8{color:#777}
-.mode{display:flex;gap:8px;margin:14px 0 0}
-.mode button{flex:1;display:flex;align-items:center;justify-content:center;gap:8px;padding:12px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);font-weight:700;color:var(--muted)}
-.mode button svg{width:20px;height:20px}
-.mode button[aria-pressed="true"]{border-color:var(--accent);background:#3a3218;color:var(--ink)}
+.flagbtn{display:flex;align-items:center;gap:6px;padding:6px 12px 6px 8px;border-radius:14px;border:1.5px solid var(--line2);background:var(--surface);color:var(--ink);transition:background .15s,border-color .15s,transform .1s}
+.flagbtn svg{width:22px;height:22px;transition:transform .15s}
+.flagbtn small{font-family:var(--body);font-size:.68rem;font-weight:700;color:var(--faint);text-transform:uppercase;letter-spacing:.06em;display:none}
+.flagbtn[aria-pressed="true"]{border-color:var(--accent);background:#3a3218;box-shadow:0 0 0 3px rgba(255,209,102,.2)}
+.flagbtn[aria-pressed="true"] svg{transform:rotate(-12deg) scale(1.1)}
+.flagbtn[aria-pressed="true"] small{display:block;color:var(--accent)}
+.flagbtn.empty #left{color:var(--danger)}
+.flagbtn.shake{animation:shake .3s}
+@keyframes shake{25%{transform:translateX(-4px)}75%{transform:translateX(4px)}}
+.board.flagging .t:not(.o){cursor:crosshair}
 .hint{text-align:center;color:var(--faint);font-size:.8rem;margin:10px 0 0}
 .toast{text-align:center;min-height:1.4em;margin:12px 0 0;font-weight:700}
 dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);padding:0;width:min(380px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.6)}
@@ -95,7 +101,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
 .row{display:flex;gap:10px}.row .btn{flex:1}
 main.wide{max-width:1200px}
-main.wide .bar,main.wide .mode{max-width:560px;margin-left:auto;margin-right:auto}
+main.wide .bar{max-width:560px;margin-left:auto;margin-right:auto}
 main.wide .bar{max-width:none}
 </style>
 <script src="/firebase-config.js"></script>
@@ -134,16 +140,12 @@ main.wide .bar{max-width:none}
 
   <section id="game" hidden>
     <div class="bar">
-      <span class="stat" aria-label="Mines left"><svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"/><path d="M6 3l12 5-12 5z" fill="#e5484d"/></svg><span id="left">10</span></span>
+      <button type="button" class="stat flagbtn" id="flagbtn" aria-pressed="false" aria-label="Flag mode, 10 flags left"><svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"/><path d="M6 3l12 5-12 5z" fill="#e5484d"/></svg><span id="left">10</span><small>Flag</small></button>
       <button class="face" id="face" type="button" aria-label="New game">🙂</button>
       <span class="stat"><span id="time">0</span><svg viewBox="0 0 24 24" fill="none" stroke="#d6d2c8" stroke-width="2" stroke-linecap="round"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M10 2h4"/></svg></span>
     </div>
     <div class="wrap"><div class="board" id="board" role="grid" aria-label="Minefield"></div></div>
-    <div class="mode">
-      <button type="button" id="mdig" aria-pressed="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M14 4l6 6M17 7L6 18l-2 2M9 15l-3-3"/></svg>Dig</button>
-      <button type="button" id="mflag" aria-pressed="false"><svg viewBox="0 0 24 24"><path d="M6 3v18" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M6 3l12 5-12 5z" fill="#e5484d"/></svg>Flag</button>
-    </div>
-    <p class="hint" id="hint">Long-press or right-click a square to flag it.</p>
+    <p class="hint" id="hint">Tap the flag to switch between flagging and digging. You can also long-press or right-click a square.</p>
     <p class="toast" id="toast" aria-live="polite"></p>
   </section>
 </main>
@@ -234,8 +236,12 @@ function chord(i){
   if(!open[i]||!adj[i]||over)return;const n=nb(i),f=n.filter(j=>flag[j]).length;if(f!==adj[i])return;
   const hit=n.find(j=>!flag[j]&&!open[j]&&mine[j]);if(hit!==undefined){lose(hit);return}
   let any=0;for(const j of n)if(!open[j]&&!flag[j]){reveal(j);any=1}if(any){blip(560,.05,'triangle');check()}}
-function toggleFlag(i){if(over||open[i])return;flag[i]^=1;tiles[i].innerHTML=flag[i]?FLAG:'';tiles[i].setAttribute('aria-label',`Row ${(i/W|0)+1}, column ${i%W+1}, ${flag[i]?'flagged':'hidden'}`);
-  $('left').textContent=M-flag.reduce((a,b)=>a+b,0);blip(flag[i]?820:600,.04);if(navigator.vibrate)navigator.vibrate(15)}
+function flagsLeft(){return M-flag.reduce((a,b)=>a+b,0)}
+function toggleFlag(i){if(over||open[i])return;
+  // one flag per mine: when they run out you can only take flags back
+  if(!flag[i]&&flagsLeft()<=0){const fb=$('flagbtn');fb.classList.remove('shake');fb.offsetWidth;fb.classList.add('shake');$('toast').textContent='No flags left. Take one back to move it.';$('toast').style.color='var(--muted)';blip(180,.12,'square',.04);return}
+  flag[i]^=1;tiles[i].innerHTML=flag[i]?FLAG:'';tiles[i].setAttribute('aria-label',`Row ${(i/W|0)+1}, column ${i%W+1}, ${flag[i]?'flagged':'hidden'}`);
+  paintFlags();if(!flagsLeft()||flag[i]===0)$('toast').textContent='';blip(flag[i]?820:600,.04);if(navigator.vibrate)navigator.vibrate(15)}
 function check(){let c=0;for(let i=0;i<W*H;i++)if(open[i])c++;if(c===W*H-M)win()}
 function lose(i){over=true;clearInterval(timer);if(window.Acct)Acct.record('ms',diff,'l');$('face').textContent='😵';blip(120,.5,'sawtooth',.08);
   for(let j=0;j<W*H;j++){if(mine[j]&&!flag[j]){tiles[j].className='t o'+(j===i?' boom':'');tiles[j].innerHTML=MINE}else if(flag[j]&&!mine[j]){tiles[j].classList.add('wrongflag')}}
@@ -247,8 +253,10 @@ function win(){over=true;clearInterval(timer);elapsed=(performance.now()-t0)/100
   const sk=bumpStreak();$('donestreak').textContent=sk.grew?(sk.st.cur>1?`🔥 ${sk.st.cur}-day streak!`:'🔥 Your daily streak has started!'):`🔥 ${sk.st.cur}-day streak`;
   $('donetime').textContent=fmt(total);$('doneline').textContent=isBest?`New best time for ${DIFFS[diff].name}!`:`Your best for ${DIFFS[diff].name}: ${fmt(best)}`;
   blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),140);setTimeout(()=>$('done').showModal(),500)}
-function setMode(f){flagMode=f;$('mdig').setAttribute('aria-pressed',f?'false':'true');$('mflag').setAttribute('aria-pressed',f?'true':'false')}
-$('mdig').onclick=()=>setMode(false);$('mflag').onclick=()=>setMode(true);
+function paintFlags(){const n=flagsLeft(),fb=$('flagbtn');$('left').textContent=n;fb.classList.toggle('empty',n<=0);
+  fb.setAttribute('aria-label',`${flagMode?'Flag mode on':'Flag mode off'}, ${n} flag${n===1?'':'s'} left`)}
+function setMode(f){flagMode=f;$('flagbtn').setAttribute('aria-pressed',f?'true':'false');$('board').classList.toggle('flagging',f);paintFlags()}
+$('flagbtn').onclick=()=>{if(over)return;setMode(!flagMode);blip(flagMode?760:520,.05)};
 
 // taps, long-presses and right-clicks
 const board=$('board');let press=null;
