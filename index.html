@@ -777,8 +777,11 @@ $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
 
 // username + avatar
 let pickAv=0;
-function paintAvs(){$('avgrid').innerHTML=Array.from({length:Acct.AV_COUNT},(_,i)=>`<button type="button" role="radio" aria-label="Avatar ${i+1}" aria-checked="${i===pickAv}" data-av="${i}">${Acct.avatar(i,48)}</button>`).join('');
-  for(const b of $('avgrid').children)b.onclick=()=>{pickAv=+b.dataset.av;paintAvs();$('avgrid').children[pickAv].focus()}}
+function paintAvs(){
+  // the developer account also gets the kenndoesdev logo as a choice
+  const list=Array.from({length:Acct.AV_COUNT},(_,i)=>i);if(Acct.profile&&Acct.profile.dev)list.push(Acct.DEV_AV);
+  $('avgrid').innerHTML=list.map((v,i)=>`<button type="button" role="radio" aria-label="${v===Acct.DEV_AV?'kenndoesdev logo':'Avatar '+(i+1)}" aria-checked="${v===pickAv}" data-av="${v}">${Acct.avatar(v,48)}</button>`).join('');
+  for(const b of $('avgrid').children)b.onclick=()=>{pickAv=+b.dataset.av;paintAvs();$('avgrid').querySelector(`[data-av="${pickAv}"]`).focus()}}
 function openSetup(first){const p=Acct.profile;
   $('t-setup').textContent=first?'Pick a username':'Username and avatar';
   $('suname').value=p?p.name:(Acct.user&&Acct.user.isAnonymous?'Guest'+Math.floor(1000+Math.random()*9000):'');
