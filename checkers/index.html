@@ -321,7 +321,7 @@ function onMessage(m){
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 function drain(){if(!g||!queue.length)return;if(g.busy){setTimeout(drain,120);return}const m=queue.shift();theirMove(m);if(queue.length)setTimeout(drain,150)}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);
-let botTimer=null;window.__g=()=>g;
+let botTimer=null;
 // ---------- the game ----------
 // 8x8, played on the dark squares. b[r*8+c]: 'd'/'D' black man/king, 'r'/'R' red man/king.
 // Black starts on rows 0-2 and moves down the board; red starts on rows 5-7 and moves up. Black moves first.

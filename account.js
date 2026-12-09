@@ -127,7 +127,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 // ---------- your username goes along when you look for a match or post a score ----------
 // (the server checks the sign-in token and uses your username and avatar)
-const MP=/\/api\/(mp|ttt|dab|bs|man|c4|bg|cards|ck|chess|leaderboard)$/,OPS=new Set(['queue','qpoll','room','join','quick']);
+const MP=/\/api\/(mp|ttt|dab|bs|man|c4|bg|cards|ck|chess|pool|golf|leaderboard)$/,OPS=new Set(['queue','qpoll','room','join','quick']);
 const ofetch=window.fetch.bind(window);
 window.fetch=async(input,init)=>{
   try{const url=typeof input==='string'?input:input.url,path=new URL(url,location.href).pathname;

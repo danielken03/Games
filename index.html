@@ -315,6 +315,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-pool" aria-label="About Pool">?</button>
+      <a href="/pool/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="14" y="6" width="36" height="52" rx="6" fill="#5a3820"/><rect x="18" y="10" width="28" height="44" rx="2" fill="#238553"/><g fill="#0b0b0b"><circle cx="18" cy="10" r="3"/><circle cx="46" cy="10" r="3"/><circle cx="18" cy="54" r="3"/><circle cx="46" cy="54" r="3"/><circle cx="17" cy="32" r="2.6"/><circle cx="47" cy="32" r="2.6"/></g><circle cx="32" cy="22" r="5" fill="#1b1b1b"/><circle cx="32" cy="21" r="2" fill="#fff"/><circle cx="26" cy="27" r="4.6" fill="#f5c542"/><circle cx="38" cy="27" r="4.6" fill="#e5484d"/><circle cx="32" cy="44" r="4.6" fill="#f7f4ec"/></svg></div>
+        <div>
+          <h2>Pool</h2>
+          <p class="desc">8-ball with real rolling balls. Sink your group, then the 8.</p>
+          <span class="online off" id="online-pool"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
   </ul>
   <h2 class="section">Single player</h2>
   <ul class="games">
@@ -364,6 +376,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/cards/"><span class="dot" style="background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)"></span>Color Clash</a>
     <a class="item" href="/checkers/"><span class="dot" style="background:#e5484d;box-shadow:inset 0 0 0 3px #262626"></span>Checkers</a>
     <a class="item" href="/chess/"><span class="dot" style="background:#ecd9b6;box-shadow:inset 0 0 0 3px #a8774e"></span>Chess</a>
+    <a class="item" href="/pool/"><span class="dot" style="background:#238553;box-shadow:inset 0 0 0 3px #5a3820"></span>Pool</a>
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
     <div class="sec">More</div>
@@ -487,6 +500,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/chess/">Play Chess</a></div>
 </div></dialog>
 
+<dialog id="dlg-pool" aria-labelledby="t-pool"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-pool">Pool</h3>
+  <p>8-ball pool. Drag to aim, pull the cue on the left for power, and let go to shoot. Pot your group, solids or stripes, then the 8.</p>
+  <ul><li>Easy, Normal and Hard bots</li><li>Green or blue felt</li><li>Play random players or a friend with a room code</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/pool/">Play Pool</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -500,6 +522,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Color Clash</b><span>Play a card matching the top card's color, number or symbol, or a Wild. Can't play? Tap the deck. Down to one card? Tap Last card! before someone catches you.</span></div>
     <div><b>Checkers</b><span>Tap a glowing piece, then a dot. If you can jump you must, and you keep jumping while you can.</span></div>
     <div><b>Chess</b><span>Tap a piece to see its moves, then tap a dot. Rings mark captures.</span></div>
+    <div><b>Pool</b><span>Drag on the table to aim; the ball you'll hit gets a white ring. Pull the cue on the left down and let go to shoot. Pot your group, then the 8.</span></div>
     <div><b>Connect Four</b><span>Tap a column to drop a checker. Four in a row in any direction wins.</span></div>
     <div><b>Sudoku</b><span>Tap a square, then a number. Use Notes to pencil in candidates, and hold the hide button to see the board without them. Check marks mistakes but adds 30 seconds.</span></div>
     <div><b>Minesweeper</b><span>Tap to dig. Long-press, right-click or use Flag mode to flag a mine. Tap a number whose mines are all flagged to clear around it.</span></div>
@@ -679,6 +702,7 @@ const STATS=[
   ['cards','Color Clash',[['bots','vs bots'],['online','Online']]],
   ['ck','Checkers',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['chess','Chess',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['pool','Pool',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
@@ -722,7 +746,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');
