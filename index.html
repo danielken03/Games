@@ -377,6 +377,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-ws" aria-label="About Wordsea">?</button>
+      <a href="/wordsea/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="7" y="7" width="50" height="50" rx="6" fill="#6b4426"/><rect x="11" y="11" width="42" height="42" fill="#e2c79c"/><g stroke="#c9a978" stroke-width=".8"><path d="M11 21.5h42M11 32h42M11 42.5h42M21.5 11v42M32 11v42M42.5 11v42"/></g><rect x="32" y="11" width="10.5" height="10.5" fill="#b5443a"/><rect x="11" y="42.5" width="10.5" height="10.5" fill="#3f6fa8"/><g font-family="Arial,sans-serif" font-weight="900" font-size="8.5" text-anchor="middle" fill="#2b2b2b"><rect x="12" y="22.5" width="8.5" height="8.5" rx="1.6" fill="#f4efe4"/><text x="16.25" y="29.6">S</text><rect x="22.5" y="22.5" width="8.5" height="8.5" rx="1.6" fill="#f4efe4"/><text x="26.75" y="29.6">E</text><rect x="33" y="22.5" width="8.5" height="8.5" rx="1.6" fill="#f4efe4"/><text x="37.25" y="29.6">A</text><rect x="33" y="33" width="8.5" height="8.5" rx="1.6" fill="#f4efe4"/><text x="37.25" y="40.1">W</text></g></svg></div>
+        <div>
+          <h2>Wordsea</h2>
+          <p class="desc">Build words on the board for the highest score. 2 to 4 players.</p>
+          <span class="online off" id="online-ws"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
   </ul>
   <h2 class="section">Single player</h2>
   <ul class="games">
@@ -430,6 +442,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/golf/"><span class="dot" style="background:#2f9e55;box-shadow:inset 0 0 0 3px #f4f4f0"></span>Mini Golf</a>
     <a class="item" href="/facefinder/"><span class="dot" style="background:#ece6da;box-shadow:inset 0 0 0 3px #ffd166"></span>Face Finder</a>
     <a class="item" href="/carrom/"><span class="dot" style="background:#e6c88f;box-shadow:inset 0 0 0 3px #55331b"></span>Carrom</a>
+    <a class="item" href="/wordsea/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #6b4426"></span>Wordsea</a>
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
     <div class="sec">More</div>
@@ -589,6 +602,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/carrom/">Play Carrom</a></div>
 </div></dialog>
 
+<dialog id="dlg-ws" aria-labelledby="t-ws"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-ws">Wordsea</h3>
+  <p>Wordsea is a crossword tile game. Place letters from your rack to make words that connect to the board, land on bonus squares, and finish with the highest score.</p>
+  <ul><li>One-on-one against Easy, Normal or Hard bots</li><li>Find a match (2 to 4 players), or make a private room for 2 to 4 where empty seats stay empty</li><li>Wood or Midnight board</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/wordsea/">Play Wordsea</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -606,6 +628,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Mini Golf</b><span>Drag your ball anywhere in the starting box, then touch anywhere and pull back to putt. Sand slows you down; water costs a stroke.</span></div>
     <div><b>Face Finder</b><span>Tap a category, then a choice, to ask a question. Then tap the faces the answer rules out to flip them down. When you know, tap Make a guess, pick a face and confirm. A wrong guess loses.</span></div>
     <div><b>Carrom</b><span>Drag the striker along your baseline, then pull back anywhere and let go. Pocket one of yours to go again. Cover the queen by pocketing one of yours right after it.</span></div>
+    <div><b>Wordsea</b><span>Tap a tile in your rack, then a square (or drag it there). Your word must join the tiles already down. Tap Play to score it, or tap a placed tile to take it back. Use all 7 tiles in one turn for a 50-point bonus.</span></div>
     <div><b>Connect Four</b><span>Tap a column to drop a checker. Four in a row in any direction wins.</span></div>
     <div><b>Sudoku</b><span>Tap a square, then a number. Use Notes to pencil in candidates, and hold the hide button to see the board without them. Check marks mistakes but adds 30 seconds.</span></div>
     <div><b>Minesweeper</b><span>Tap to dig. Long-press, right-click or use Flag mode to flag a mine. Tap a number whose mines are all flagged to clear around it.</span></div>
@@ -828,6 +851,7 @@ const STATS=[
   ['golf','Mini Golf',[['online','Online']],[['h9v2','Best 9 holes','strokes'],['h18v2','Best 18 holes','strokes']],'score'],
   ['ff','Face Finder',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['carrom','Carrom',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['ws','Wordsea',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
@@ -874,7 +898,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');

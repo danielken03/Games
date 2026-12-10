@@ -19,6 +19,7 @@ const H = {
   'ttt': require('../lib/fn/ttt.js'),
   'ff': require('../lib/fn/ff.js'),
   'carrom': require('../lib/fn/carrom.js'),
+  'ws': require('../lib/fn/ws.js'),
 };
 module.exports = async (req, res) => {
   const m = /^\/api\/([a-z0-9]+)/.exec(req.url || '');
