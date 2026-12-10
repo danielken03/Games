@@ -62,7 +62,7 @@ const JAWS=[];for(const [x1,y1,x2,y2] of SEGS)JAWS.push([x1,y1],[x2,y2]);const J
 const COL={1:'#f5c542',2:'#3b6fe0',3:'#e5484d',4:'#7b4fd6',5:'#f08a3a',6:'#2fa866',7:'#8f2a2a',8:'#1b1b1b'};
 const colorOfBall=id=>id===0?'#f7f4ec':COL[id>8?id-8:id];
 const groupOf=id=>id>=1&&id<=7?'solid':id>=9?'stripe':id===8?'eight':'cue';
-const FRICTION=250,BALL_E=.95,RAIL_E=.78,MAXV=3000;
+const FRICTION=250,BALL_E=.8,RAIL_E=.78,MAXV=3000;
 // quaternion helpers for the rolling look
 const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
 const qnorm=q=>{const n=Math.hypot(...q);return q.map(v=>v/n)};
