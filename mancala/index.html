@@ -92,8 +92,7 @@ main{max-width:460px;margin:0 auto;padding:0 16px 40px}
 .pit.hl{box-shadow:inset 0 4px 8px rgba(0,0,0,.65),0 0 0 3px #fff}
 .pit.cap{box-shadow:inset 0 4px 8px rgba(0,0,0,.65),0 0 0 3px #ff6b6b}
 .stones{position:absolute;inset:0;pointer-events:none}
-.mb{position:absolute;width:30%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 1px 2px rgba(0,0,0,.6)}
-.store .mb{width:auto;height:30%}
+.mb{position:absolute;width:18%;aspect-ratio:1;border-radius:50%;transform:translate(-50%,-50%);box-shadow:0 1px 2px rgba(0,0,0,.6)}
 .n{position:absolute;left:50%;transform:translateX(-50%);font-weight:800;font-size:.72rem;color:#f6e3c7;text-shadow:0 1px 2px #000;pointer-events:none}
 .n{font-size:.78rem;top:50%}.top .n{left:-15px;transform:translate(-50%,-50%)}.bot .n{left:auto;right:-15px;transform:translate(50%,-50%)}.store .n{top:50%;left:10px;transform:translateY(-50%);font-size:1rem;font-family:var(--display);background:rgba(20,10,4,.7);border-radius:999px;padding:1px 8px;z-index:1}
 .wood .lab{position:absolute;font-size:.62rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:rgba(255,235,205,.55)}
@@ -117,7 +116,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 /* the handful of stones that travels around the board during a move */
 .hand{position:absolute;left:0;top:0;width:calc(var(--p)*.92);height:calc(var(--p)*.92);pointer-events:none;z-index:3;
   transition:transform .2s cubic-bezier(.4,.1,.3,1);filter:drop-shadow(0 8px 6px rgba(0,0,0,.5))}
-.hand .mb{width:30%}
 @media (prefers-reduced-motion:reduce){.hand{transition:none}.mb.drop{animation:none}}
 </style>
 <script src="/firebase-config.js"></script>
@@ -176,7 +174,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     </div>
     <p class="status" id="status" aria-live="polite">Your turn</p>
     <div class="wood" id="board" role="group" aria-label="Mancala board"></div>
-    <p class="hint">Your pits are on the right. Your store is at the top.</p>
     <div class="actions" id="actions" hidden>
       <button class="btn" id="again" type="button">Play again</button>
       <button class="btn ghost" id="leave2" type="button">Leave</button>
@@ -322,13 +319,37 @@ function buildBoard(){
   boardEl.innerHTML=h;
   for(const b of boardEl.querySelectorAll('.pit.bot'))b.onclick=()=>tap(+b.dataset.p)}
 // marbles sit in a loose spiral; each one keeps the same spot and colour so a pit doesn't jump around as it fills
-function marbles(n,store){let h='';const max=store?36:20;for(let k=0;k<Math.min(n,max);k++){const a=k*2.39996,r=Math.min(store?38:30,Math.sqrt(k)*(store?7:9.5)),
-  x=(store?60:50)+Math.cos(a)*r*(store?.85:1),y=50+Math.sin(a)*r*(store?.62:1);
-  const c=MARBLE[(k*5+3)%MARBLE.length];h+=`<i class="mb" style="left:${x}%;top:${y}%;background:radial-gradient(circle at 35% 30%,#fff9 0 14%,${c} 46%,#0005 100%)"></i>`}return h}
+// every stone gets its own spot: a honeycomb clipped to the hollow, filled from the middle out and centred.
+// Stones only shrink when a hollow gets too crowded to fit them at full size. Layouts are cached by count.
+const LAY={};
+function layout(n,ar,store){
+  const key=n+'|'+ar+'|'+(store?1:0);if(LAY[key])return LAY[key];
+  // units: the hollow is 1 tall and ar wide. A store leaves room on the left for its count.
+  const xmin=store?.74:0,xmax=store?ar-.05:1,cx=(xmin+xmax)/2,rho=store?.42:.43,a=store?.5:.5,bx=store?ar-.5:.5;
+  const room=(x,y,r)=>{const sx=Math.min(Math.max(x,a),bx);return Math.hypot(x-sx,y-.5)<=rho-r&&x-r>=xmin&&x+r<=xmax};
+  let out=[];
+  for(const s of [.19,.17,.15,.13,.115,.1,.09,.08,.07,.06]){
+    const d=s*1.12,r=s/2,pts=[];
+    for(let j=-12;j<=12;j++)for(let i=-30;i<=30;i++){const x=cx+(i+(j&1?.5:0))*d,y=.5+j*d*.866;if(room(x,y,r))pts.push([x,y])}
+    if(pts.length<n&&s>.06)continue;
+    // up to 6 stones sit in a small ring (a pair, a triangle, a diamond...) rather than a lopsided clump
+    if(n>=2&&n<=6){const R=d/(2*Math.sin(Math.PI/n)),t0=n===4?Math.PI/4:-Math.PI/2;
+      for(let k=0;k<n;k++)pts.unshift([cx+R*Math.cos(t0+k*2*Math.PI/n),.5+R*Math.sin(t0+k*2*Math.PI/n)]);out=pts.slice(0,n)}
+    else{pts.sort((p,q)=>Math.hypot(p[0]-cx,p[1]-.5)-Math.hypot(q[0]-cx,q[1]-.5)||Math.atan2(p[1]-.5,p[0]-cx)-Math.atan2(q[1]-.5,q[0]-cx));
+    out=pts.slice(0,n)}
+    // nudge the group so it sits in the middle of the hollow, if it still fits there
+    if(out.length){const mx=out.reduce((t,p)=>t+p[0],0)/out.length-cx,my=out.reduce((t,p)=>t+p[1],0)/out.length-.5;
+      if(out.every(p=>room(p[0]-mx,p[1]-my,r)))out=out.map(p=>[p[0]-mx,p[1]-my])}
+    // a little wobble so they look placed by hand, never enough to touch
+    const w=(d-s)*.45;out=out.map((p,k)=>[p[0]+Math.sin(k*12.9898)*w,p[1]+Math.cos(k*78.233)*w,s]);break}
+  return LAY[key]=out}
+function marbles(n,store,ar){ar=store?Math.round((ar||2.2)*10)/10:1;let h='';
+  layout(n,ar,store).forEach(([x,y,s],k)=>{const c=MARBLE[(k*5+3)%MARBLE.length];
+    h+=`<i class="mb" style="left:${x/ar*100}%;top:${y*100}%;width:${s/ar*100}%;background:radial-gradient(circle at 35% 30%,#fff9 0 14%,${c} 46%,#0005 100%)"></i>`});return h}
 function render(hl,cap,dropAt){
   const my=!g.over&&!g.busy&&g.turn===g.me;
   for(const el of boardEl.querySelectorAll('.pit')){const p=+el.dataset.p,n=g.b[p],st=el.classList.contains('store');
-    if(el.dataset.c!==String(n)){const was=+el.dataset.c;el.querySelector('.stones').innerHTML=marbles(n,st);el.dataset.c=n;
+    if(el.dataset.c!==String(n)){const was=+el.dataset.c;el.querySelector('.stones').innerHTML=marbles(n,st,st&&el.offsetWidth/el.offsetHeight);el.dataset.c=n;
       if(p===dropAt&&n===was+1){const m=el.querySelectorAll('.mb');if(m.length===n&&m[n-1])m[n-1].classList.add('drop')}}
     el.querySelector('.n').textContent=n;
     el.classList.toggle('hl',p===hl);el.classList.toggle('cap',!!cap&&(p===cap.at||p===cap.from));
@@ -349,7 +370,7 @@ function move(i,who){
   if(g.over||g.busy||g.turn!==who||!ownPit(who,i)||!g.b[i])return false;
   const r=play(g.b,i,who),gg=g;g.busy=true;const b=g.b.slice();let left=b[i];b[i]=0;let k=0;
   const hand=document.createElement('div');hand.className='hand';hand.innerHTML='<span class="stones"></span>';boardEl.appendChild(hand);
-  const fill=()=>{hand.firstChild.innerHTML=marbles(Math.min(left,12),false)};
+  const fill=()=>{hand.firstChild.innerHTML=marbles(left,false)};
   hand.style.transition='none';handAt(hand,i,false);fill();hand.offsetWidth;hand.style.transition='';
   g.b=b.slice();render(i);requestAnimationFrame(()=>handAt(hand,i,true));blip(300,.06,'sine',.04);
   const n=r.path.length,travel=REDUCED?0:(n>12?130:n>6?170:200),rest=REDUCED?110:(n>12?60:90);
