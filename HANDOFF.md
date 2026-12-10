@@ -20,9 +20,9 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 
 ## What's built
 
-- **Multiplayer cards, in this order:** Gloop Gloop, Tic Tac Toe, Dots and Boxes, Battleship, Mancala, Connect Four, Backgammon, Ena (an Uno-like card game for 2 to 8 seats; renamed from Color Clash in Dec 2026, still at `/cards/` with stats key `cards`), Checkers, Chess, Pool, Mini Golf, Face Finder (a Guess Who-style game), Carrom.
+- **Multiplayer cards, in this order:** Gloop Gloop, Tic Tac Toe, Dots and Boxes, Battleship, Mancala, Connect Four, Backgammon, Ena (an Uno-like card game for 2 to 8 seats; renamed from Color Clash in Dec 2026, still at `/cards/` with stats key `cards`), Checkers, Chess, Pool, Mini Golf, Face Finder (a Guess Who-style game), Carrom, Wordsea (a Scrabble-style crossword tile game, Dec 2026, at `/wordsea/` with stats key `ws`).
 - **Single player section:** Sudoku and Minesweeper. Both have daily streaks.
-- **Bots:** every two-player game has Easy, Normal and Hard bots, private rooms and quick match.
+- **Bots:** every two-player game has Easy, Normal and Hard bots, private rooms and quick match. **Exception: Mini Golf has no bots** (owner's choice, Dec 2026): only solo 9 or 18 holes, and online. **Wordsea:** bots are one-on-one only. Online is 2 to 4 real players: quick match fills up to 4 (30 seconds after the second player joins), and private rooms have 2 to 4 seats, need at least 2 players to start, and leave empty seats empty (never bots) (owner's choice).
 - **Accounts:** per-game stats in View account, and leaderboards (Gloop, Sudoku, Minesweeper, Mini Golf) via `/api/times` and `/api/leaderboard`.
 - **Elo ratings:** one rating per game, starting at 1200. It only changes in online games where both players are signed in. Bot games never count.
 - **Friends:** add by username, accept or decline, recent players, online status, and "Invite a friend" on private room screens. No chat.
@@ -34,14 +34,26 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Server code:**
   - `lib/mp-core.js` is the shared two-player relay (rooms, quick match, results, Elo).
   - `lib/fn/cards.js` is the Ena table lobby. Ena has no builder: edit `cards/index.html` directly (`tools/cards_body.html` is an old copy and is not used).
+  - `lib/tables.js` is a copy of the Ena table lobby turned into a reusable builder (options `prefix`, `game`, `quickMax`, `roomMax`, `minStart`). `lib/fn/ws.js` uses it for Wordsea (Redis keys start `ws:`). Ena still uses its own `cards.js`; it could move onto `tables.js` later.
   - `lib/fn/account.js` handles accounts, stats and friends.
   - `lib/fn/times.js` handles the leaderboards.
+- **Word list:** `words/enable.txt` is ENABLE (public domain, about 173,000 words, lowercase, one per line), served at `/words/enable.txt`. Wordsea uses it, and **Boggle should share the same file**.
+- **Wordsea** has no builder: edit `wordsea/index.html` directly.
+  - The host's browser runs the rules and checks every word, as in Ena. Guests get a score preview and word check before they play.
+  - Bots use a full move finder over a compact trie of the word list.
+  - The board layout, tile mix and letter values are Wordsea's own (`PREM`, `BAG` and `VAL` in the page).
+  - Board styles: **Wood** (maple field, brown frame, cream tiles) and **Midnight** (black board, white grid, each player's tiles in their own color). The choice is saved as `ws-theme`.
+  - Online turns last 2 minutes (running out = pass). A player who leaves has their tiles returned to the bag and play goes on; if only one player is left, they win.
+  - Add `?wstest=1` to the URL for a test hook (`window.__ws`).
 - **Builders, in `tools/`:** most two-player games are generated from the Connect Four page. Run them from the repo root:
   - `tools/board_common.py` holds the shared game shell.
   - `tools/<game>_parts.py` holds each game's CSS, markup, how-to and code.
   - `python3 tools/build_<game>.py` builds the game. It writes `<slug>/index.html` and `icon.svg`, and registers the API route.
   - **Battleship has no builder.** Edit `battleship/index.html` directly, then copy its parts back into `tools/bs_parts.py` so the two stay in step.
-- **Test server:** `ACCOUNT_FAKE=1 node tools/server.js . 8800` serves the repo, runs the API, and fakes Redis and sign-in. Add `?fakeauth=1` to the hub URL to test accounts. Playwright tests drive it.
+  - **Mini Golf:** `tools/build_golf.py` strips the shell's bot panel and bot-difficulty code. Physics constants are at the top of the physics section in `tools/golf_parts.py` (sand: `SAND`, `SAND_DRAG`; cup: `GRAV`, `DROP`, `CATCH`, `CATCH_V`, `RIM`, `RIM_PULL`, `IN_PULL`). The cup is a real hole: the ball only drops if it's slow enough, can lip out and curve, and skips over if hit too hard.
+    - **Holes:** the owner's 18 custom holes (Dec 2026) are the `HOLES` array in `tools/golf_parts.py`. Solo plays holes 1–9 or 1–18 in order. **Online games play 5 random holes**, picked by `pickHoles()` from a seed of the match id and round number so both players get the same holes in the same order (a rematch picks a new set). Holes are designed in the **Mini Golf hole editor** artifact (slug `0dcde1fe-5783-4359-9e7b-f80e7dffb1b1`, https://claude.ai/artifact/2hsHv6NHtrodrCJFvomNyn), which saves each hole to its database as `holes/h1` … `holes/h18` (a `json` field holding `{par,out,start,cup,walls,bump,sand,water}`, 300×520 course units). Holes 1, 3 and 4 have no doc there; they are the original placeholders, which the owner kept. To apply future edits: `db_list` collection `holes`, update `HOLES`, rebuild, test, push.
+    - **Leaderboards were reset** when the custom holes went in: Mini Golf Redis keys now end in `:v2` (`hub:times:golf:h9:v2`, `…:h18:v2`; see `key()` in `lib/fn/times.js`). Personal bests moved to account stat keys `best_h9v2` / `best_h18v2` and localStorage `golf-best2-9` / `golf-best2-18`. The old keys still hold the old scores (hidden) and can be deleted in the Upstash console. If the course changes again, bump the version the same way.
+- **Test server:** `ACCOUNT_FAKE=1 node tools/server.js "$PWD" 8800` from the repo root (an absolute path; `.` fails with "Cannot find module 'api/[name].js'") serves the repo, runs the API, and fakes Redis and sign-in. Add `?fakeauth=1` to the hub URL to test accounts. Playwright tests drive it.
 
 ### Adding a two-player game to the hub
 
@@ -58,12 +70,11 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 
 ## To-do list
 
+- **Boggle:** next, in a fresh chat. Reuse `words/enable.txt` (the trie code in `wordsea/index.html` can be copied). Needs an original name.
 - **Mahjong:** **Hong Kong style** (the owner learned it from friends in Malaysia, with no animal tiles). Keep scoring as its own module so other styles could be added later as modes.
 - **Yahtzee:** port from the owner's Android project once it's uploaded. The dice animation comes from that project.
-- **Boggle and Scrabble:** build together, since they share a word list. They need original names.
 - **Ena:** custom cards mode, once the owner shares card ideas. (Dec 2026: tap a card to pick it, tap it again or the pile to play; cards fly between hands, deck and pile; pile sits mid-screen.)
 - **Battleship:** ship art from the owner. (Dec 2026: classes reworked to Bomber, Scout and Gunner, with drag-aimed Bomb, Airstrike and Torpedo.)
 - **Art:** avatar art from the owner (16 placeholder avatars for now). Face Finder faces could also be replaced with custom art.
-- **Custom golf holes:** Mini Golf holes 10 to 18 are mirrors of 1 to 9 for now.
 - **Privacy policy page:** needed for Google sign-in branding.
 - **Hub settings:** text size and button color.
