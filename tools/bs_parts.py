@@ -39,6 +39,8 @@ CSS = r'''/* game */
 .c .cnt{position:absolute;top:1px;right:2px;font-size:.62rem;line-height:1;color:#ffd166;z-index:1;pointer-events:none}
 .slotS .c .cnt{display:none}
 .grid.dragaim{touch-action:none}
+.c.dim{opacity:.3;filter:grayscale(1)}
+.c.dim.prev,.c.dim.bad{opacity:1;filter:none}
 .pw[data-p="bomb"]{touch-action:none}
 .c.prev{background:#4a7fb5!important}
 .c.ghost .pc{opacity:.5}
@@ -138,7 +140,7 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>Sink every ship to win.</li>
     <li><b>Advanced</b> adds Zigzag and Hook ships, and a class with two powers:
       <br><b>Bomber</b>: Bomb (drag a 2×2 blast onto their board) and Airstrike (press a square and drag to hit 4 in a line).
-      <br><b>Scout</b>: Sonar (tells you how many ship squares are left in a 3×3; if there are none, all of it counts as misses) and Spotter (reveals one of their ship squares). Both end your turn.
+      <br><b>Scout</b>: Sonar (tells you how many ship squares are in a 3×3, hit or not; if there are none, all of it counts as misses) and Spotter (reveals one of their ship squares). Both end your turn.
       <br><b>Gunner</b>: Double shot and Torpedo (press an edge square and drag along the row or column; it hits the first ship in its path).
       <br>Each power needs a few turns to recharge. You can also tap instead of dragging: tap the start square, then tap the way it should go.</li>
   </ul>
@@ -158,10 +160,10 @@ const MODEDESC={classic:'Five ships, one shot a turn. The original.',advanced:'O
 const CLASSES={
   bomb:{name:'Bomber',tag:'Firepower',powers:[{id:'bomb',name:'Bomb',cd:3,drag:1,desc:'Hits a 2×2 area',how:'Drag the bomb onto their board and let go.'},
     {id:'air',name:'Airstrike',cd:5,drag:1,desc:'Hits 4 squares in a line',how:'Press a square, drag up, down, left or right, and let go.'}]},
-  scout:{name:'Scout',tag:'Intel',powers:[{id:'sonar',name:'Sonar',cd:9,ends:1,desc:'Counts ship squares in a 3×3. Ends your turn',how:'Tap a square. Sonar counts the ship squares in the 3×3 around it. If there are none, all 9 count as misses.'},
+  scout:{name:'Scout',tag:'Intel',powers:[{id:'sonar',name:'Sonar',cd:9,ends:1,desc:'Counts ship squares in a 3×3. Ends your turn',how:'Tap a square. Sonar counts the ship squares in the 3×3 around it. If there are no ships, all 9 count as misses.'},
     {id:'spot',name:'Spotter',cd:11,ends:1,desc:'Reveals one of their ship squares. Ends your turn'}]},
   raid:{name:'Gunner',tag:'Speed',powers:[{id:'double',name:'Double shot',cd:3,desc:'Fire twice this turn'},
-    {id:'torp',name:'Torpedo',cd:9,drag:1,desc:'Runs along a row or column, hits the first ship',how:'Press a square on the edge, drag along the row or column, and let go.'}]}};
+    {id:'torp',name:'Torpedo',cd:9,drag:1,desc:'Runs along a row or column, hits the first ship',how:'Press a square on the edge (the greyed-out squares can\'t start one), drag into the board and let go.'}]}};
 const START_CD=2;   // every power needs this many of your turns before its first use
 function rot(shape,k){let c=shape;for(let i=0;i<k;i++)c=c.map(([x,y])=>[-y,x]);const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-mx,y-my])}
 function cellsAt(shape,k,ax,ay){const out=[];for(const [x,y] of rot(shape,k)){const X=x+ax,Y=y+ay;if(X<0||Y<0||X>=W||Y>=W)return null;out.push(Y*W+X)}return out}
@@ -190,8 +192,8 @@ function resolve(def,a){
   const out={cells:[],sunk:[]},shipAt=i=>def.fleet.find(s=>s.cells.includes(i));
   const hit=i=>{if(def.shots[i]){out.cells.push({i,h:def.shots[i]==='h'?1:0});return}const s=shipAt(i);def.shots[i]=s?'h':'m';
     if(s){s.hit.add(i);if(s.hit.size===s.cells.length)out.sunk.push({id:s.id,name:s.name,cells:s.cells.slice()})}out.cells.push({i,h:s?1:0})};
-  // sonar counts the ship squares in the 3×3 not hit yet; if there are none, every square there is a miss
-  if(a.kind==='sonar'){const c=area('sonar',a.at);out.area=c;out.at=a.at;out.count=c.filter(i=>{const s=shipAt(i);return s&&!s.hit.has(i)}).length;
+  // sonar counts every ship square in the 3×3, hit or not; if there are none, every square there is a miss
+  if(a.kind==='sonar'){const c=area('sonar',a.at);out.area=c;out.at=a.at;out.count=c.filter(i=>shipAt(i)).length;
     if(!out.count)for(const i of c)if(!def.shots[i])hit(i)}
   else if(a.kind==='spot'){const c=[];for(const s of def.fleet)for(const i of s.cells)if(!s.hit.has(i))c.push(i);out.reveal=c.length?c[Math.random()*c.length|0]:-1}
   else if(a.kind==='torp'){for(const i of area('torp',a.at,a.dir)||[]){const s=shipAt(i);if(s&&!s.hit.has(i)){hit(i);break}if(!def.shots[i])hit(i)}}
@@ -359,6 +361,7 @@ function drawTheirs(prev){
     const mid=cellEl(theirsEl,s.at);if(!k.know[s.at]){mid.textContent=s.count;continue}
     const b=document.createElement('span');b.className='cnt';b.textContent=s.count;mid.appendChild(b)}
   if(g.lastTheirs>=0)cellEl(theirsEl,g.lastTheirs).classList.add('last');
+  if(g.armed==='torp'&&g.turn==='me')for(let i=0;i<NC;i++)if(!anyEdge(i))cellEl(theirsEl,i).classList.add('dim');
   if(prev)for(const i of prev.cells||prev)cellEl(theirsEl,i).classList.add(prev.bad?'bad':'prev');
   const sunkIds=new Set(k.sunk.map(s=>s.id));
   $('pipsTheirs').innerHTML=g.fleetDef.map(s=>`<i class="${sunkIds.has(s.id)?'dead':''}" style="width:${s.shape.length*6}px"></i>`).join('')}
