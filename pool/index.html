@@ -103,13 +103,12 @@ main{max-width:460px;margin:0 auto;padding:0 16px 40px}
 main{max-width:520px}
 .poolwrap{display:flex;gap:10px;justify-content:center;align-items:stretch;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
 .power{position:relative;width:46px;flex:none;border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden;touch-action:none}
-.power .track{position:absolute;left:50%;top:14px;bottom:14px;width:6px;margin-left:-3px;border-radius:3px;background:var(--line)}
-.power .fill{position:absolute;left:50%;top:14px;width:6px;margin-left:-3px;border-radius:3px;background:linear-gradient(#ffd166,#ff6b4a);height:0}
-.power .cue{position:absolute;left:50%;top:10px;width:12px;height:62%;margin-left:-6px;border-radius:6px;background:linear-gradient(90deg,#c99a63,#e7c592 45%,#a8784a);box-shadow:0 4px 10px rgba(0,0,0,.4)}
-.power .cue::before{content:"";position:absolute;left:0;right:0;top:0;height:10px;border-radius:6px 6px 2px 2px;background:#f3efe6}
-.power .cue::after{content:"";position:absolute;left:-1px;right:-1px;bottom:0;height:38%;border-radius:2px 2px 7px 7px;background:#3a2414}
+.power .track{position:absolute;left:50%;top:14px;bottom:30px;width:18px;margin-left:-9px;border-radius:9px;background:linear-gradient(#6fd08c,#ffd166 50%,#ff6b4a);overflow:hidden}
+.power .fill{position:absolute;left:0;right:0;top:0;bottom:0;background:var(--line)}
+.power .tick{position:absolute;left:0;right:0;height:1px;background:rgba(0,0,0,.35)}
 .power.off{opacity:.35}
-.power .lbl{position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:.62rem;font-weight:700;color:var(--faint)}
+.power .lbl{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.62rem;font-weight:700;color:var(--faint)}
+.power .lbl.on{color:var(--ink);font-size:.72rem}
 #table{display:block;touch-action:none;border-radius:18px}
 .grp{display:flex;gap:2px;flex-wrap:wrap;max-width:110px}
 .pl.r .grp{justify-content:flex-end}
@@ -195,7 +194,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <p class="status" id="status" aria-live="polite"></p>
     <p class="substatus" id="substatus"></p>
     <div class="poolwrap" id="poolwrap">
-      <div class="power off" id="power" aria-label="Power: drag down, then let go to shoot" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="track"></div><div class="fill" id="pfill"></div><div class="cue" id="pcue"></div><div class="lbl">PULL</div></div>
+      <div class="power off" id="power" aria-label="Power: drag down, then let go to shoot" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="track"><div class="fill" id="pfill"></div><i class="tick" style="top:25%"></i><i class="tick" style="top:50%"></i><i class="tick" style="top:75%"></i></div><div class="lbl" id="plbl">POWER</div></div>
       <canvas id="table" aria-label="Pool table"></canvas>
     </div>
     <div class="actions" id="actions" hidden>
@@ -211,8 +210,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play (8-ball)</h3>
   <ul>
-    <li><b>Aim:</b> drag anywhere on the table to turn the cue. The white line shows where the cue ball goes; the ball it will hit gets a white ring and a short line showing where it heads.</li>
-    <li><b>Shoot:</b> pull the cue on the left down for power, then let go. Let go near the top to cancel.</li>
+    <li><b>Aim:</b> drag on the table to swing the cue left or right around the cue ball. It moves with your finger and never jumps to where you touch. The white line shows where the cue ball goes; the ball it will hit gets a white ring and a short line showing where it heads.</li>
+    <li><b>Shoot:</b> drag down on the power meter on the left, then let go. Drag back to the top to cancel.</li>
     <li>The table is open after the break. The first ball you pot makes that your group: solids (1-7) or stripes (9-15).</li>
     <li>Pot one of yours and you shoot again. Clear your group, then pot the 8 to win.</li>
     <li><b>Fouls</b> (your opponent gets the cue ball anywhere): potting the cue ball, missing every ball, hitting the other group (or the 8) first, or no ball reaching a cushion after the hit.</li>
@@ -349,7 +348,7 @@ const JAWS=[];for(const [x1,y1,x2,y2] of SEGS)JAWS.push([x1,y1],[x2,y2]);const J
 const COL={1:'#f5c542',2:'#3b6fe0',3:'#e5484d',4:'#7b4fd6',5:'#f08a3a',6:'#2fa866',7:'#8f2a2a',8:'#1b1b1b'};
 const colorOfBall=id=>id===0?'#f7f4ec':COL[id>8?id-8:id];
 const groupOf=id=>id>=1&&id<=7?'solid':id>=9?'stripe':id===8?'eight':'cue';
-const FRICTION=520,BALL_E=.95,RAIL_E=.78,MAXV=3000;
+const FRICTION=250,BALL_E=.95,RAIL_E=.78,MAXV=3000;
 // quaternion helpers for the rolling look
 const qmul=(a,b)=>[a[0]*b[0]-a[1]*b[1]-a[2]*b[2]-a[3]*b[3],a[0]*b[1]+a[1]*b[0]+a[2]*b[3]-a[3]*b[2],a[0]*b[2]-a[1]*b[3]+a[2]*b[0]+a[3]*b[1],a[0]*b[3]+a[1]*b[2]-a[2]*b[1]+a[3]*b[0]];
 const qnorm=q=>{const n=Math.hypot(...q);return q.map(v=>v/n)};
@@ -544,16 +543,18 @@ function shoot(p,shot,final){
     g.turn=r.next;g.bih=r.bih;g.pull=0;startTurn()};
   requestAnimationFrame(tick);return res}
 
-// ---------- your controls: drag on the table to aim (or move the cue ball), pull the cue on the left to shoot ----------
+// ---------- your controls: drag on the table to swing the cue (or move the cue ball), drag the power meter on the left to shoot ----------
 let drag=null;
 function tablePt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/S-RAIL,(e.clientY-r.top)/S-RAIL]}
 cv.addEventListener('pointerdown',e=>{if(!canAim())return;const [x,y]=tablePt(e),cue=g.balls.find(b=>b.id===0);
-  drag={mode:g.bih&&Math.hypot(x-cue.x,y-cue.y)<R*3?'place':'aim'};cv.setPointerCapture(e.pointerId);move(e)});
+  drag={mode:g.bih&&Math.hypot(x-cue.x,y-cue.y)<R*3?'place':'aim',a0:null};cv.setPointerCapture(e.pointerId);move(e)});
 cv.addEventListener('pointermove',e=>{if(drag)move(e)});
 cv.addEventListener('pointerup',()=>{drag=null});cv.addEventListener('pointercancel',()=>{drag=null});
 function move(e){const [x,y]=tablePt(e),cue=g.balls.find(b=>b.id===0);
   if(drag.mode==='place'){const nx=Math.max(R,Math.min(TW-R,x)),ny=Math.max(g.kitchen?TH*.75:R,Math.min(TH-R,y));if(spotOK(nx,ny)){cue.x=nx;cue.y=ny}}
-  else if(Math.hypot(x-cue.x,y-cue.y)>R*1.5)g.angle=Math.atan2(y-cue.y,x-cue.x);
+  else if(Math.hypot(x-cue.x,y-cue.y)>R*3){const a=Math.atan2(y-cue.y,x-cue.x);
+    // relative: the stick swings by however far your finger moves around the cue ball, it never jumps to your finger
+    if(drag.a0!=null)g.angle+=(((a-drag.a0)+Math.PI*3)%(Math.PI*2))-Math.PI;drag.a0=a}
   render()}
 // power: drag the cue down, let go to shoot
 const pw=$('power');let pdrag=null;
@@ -563,7 +564,7 @@ pw.addEventListener('pointerup',()=>{if(!pdrag)return;pdrag=null;const p=g.pull;
 pw.addEventListener('pointercancel',()=>{pdrag=null;g.pull=0;paintPower();render()});
 pw.addEventListener('keydown',e=>{if(!canAim())return;if(e.key==='ArrowDown'){g.pull=Math.min(1,g.pull+.05);paintPower();render()}else if(e.key==='ArrowUp'){g.pull=Math.max(0,g.pull-.05);paintPower();render()}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();const p=g.pull;g.pull=0;paintPower();if(p>.03)myShot(p)}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){g.angle+=(e.key==='ArrowLeft'?-1:1)*.01;render()}});
-function paintPower(){const p=g?g.pull:0;$('pcue').style.transform=`translateY(${p*pw.clientHeight*.32}px)`;$('pfill').style.height=p*(pw.clientHeight-28)+'px';pw.setAttribute('aria-valuenow',Math.round(p*100))}
+function paintPower(){const p=g?g.pull:0,l=$('plbl');$('pfill').style.top=p*100+'%';l.textContent=p>0?Math.round(p*100)+'%':'POWER';l.classList.toggle('on',p>0);pw.setAttribute('aria-valuenow',Math.round(p*100))}
 function myShot(power){const cue=g.balls.find(b=>b.id===0),shot={a:g.angle,p:power};if(g.bih){shot.cx=cue.x;shot.cy=cue.y}
   const res=shoot(g.me,shot);
   // the result goes along, rounded to keep the message small
@@ -584,7 +585,9 @@ function candidates(p,cue,balls){const grp=g.groups[p],out=[];const done=grp&&!b
     const gx=t.x-ux*2*R,gy=t.y-uy*2*R;const cx=gx-cue.x,cy=gy-cue.y,cl=Math.hypot(cx,cy);if(cl<1)continue;
     const cut=Math.acos(Math.max(-1,Math.min(1,(cx*ux+cy*uy)/cl)));if(cut>1.32)continue;
     if(!clearLine(cue.x,cue.y,gx,gy,[0,t.id],balls)||!clearLine(t.x,t.y,px,py,[t.id],balls))continue;
-    const power=Math.min(1,.22+(cl+dl*1.6)/2400+cut*.12);
+    // speed the object ball needs to reach the pocket, what the cue ball needs to give it that, and what it needs at the start
+    const vo=Math.sqrt(2*FRICTION*(dl+60)),vc=vo/(Math.max(.25,Math.cos(cut))*(1+BALL_E)/2),v0=Math.sqrt(vc*vc+2*FRICTION*cl);
+    const power=Math.min(1,Math.max(.22,v0*1.4/MAXV));
     out.push({a:Math.atan2(cy,cx),p:power,score:cut*2+cl/600+dl/500,t:t.id})}
   return out.sort((a,b)=>a.score-b.score)}
 function botPlace(p){const cue=g.balls.find(b=>b.id===0);
