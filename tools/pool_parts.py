@@ -262,6 +262,8 @@ function shoot(p,shot,final){
 
 // ---------- your controls: drag on the table to swing the cue (or move the cue ball), drag the power meter on the left to shoot ----------
 let drag=null;
+// how far the cue turns for a finger move around the cue ball (1 = follows your finger exactly)
+const AIM_SENS=.7;
 function tablePt(e){const r=cv.getBoundingClientRect();return [(e.clientX-r.left)/S-RAIL,(e.clientY-r.top)/S-RAIL]}
 cv.addEventListener('pointerdown',e=>{if(!canAim())return;const [x,y]=tablePt(e),cue=g.balls.find(b=>b.id===0);
   drag={mode:g.bih&&Math.hypot(x-cue.x,y-cue.y)<R*3?'place':'aim',a0:null};cv.setPointerCapture(e.pointerId);move(e)});
@@ -271,7 +273,7 @@ function move(e){const [x,y]=tablePt(e),cue=g.balls.find(b=>b.id===0);
   if(drag.mode==='place'){const nx=Math.max(R,Math.min(TW-R,x)),ny=Math.max(g.kitchen?TH*.75:R,Math.min(TH-R,y));if(spotOK(nx,ny)){cue.x=nx;cue.y=ny}}
   else if(Math.hypot(x-cue.x,y-cue.y)>R*3){const a=Math.atan2(y-cue.y,x-cue.x);
     // relative: the stick swings by however far your finger moves around the cue ball, it never jumps to your finger
-    if(drag.a0!=null)g.angle+=(((a-drag.a0)+Math.PI*3)%(Math.PI*2))-Math.PI;drag.a0=a}
+    if(drag.a0!=null)g.angle+=AIM_SENS*((((a-drag.a0)+Math.PI*3)%(Math.PI*2))-Math.PI);drag.a0=a}
   render()}
 // power: drag the cue down, let go to shoot
 const pw=$('power');let pdrag=null;
