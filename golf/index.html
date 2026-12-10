@@ -201,7 +201,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <li>Sand slows the ball a lot. Water costs a stroke and puts you back where you were.</li>
     <li>The cup only catches a ball that is going slowly enough. Hit it too hard and it jumps the hole; clip the edge and it can lip out and curve away.</li>
     <li><b>Solo:</b> the same 9 or 18 holes every time. Fewest strokes goes on the leaderboard (a hole ends at 10 strokes).</li>
-    <li><b>Online:</b> you both play each hole at the same time; a hole ends at 3 over par. Fewest total strokes after 9 holes wins.</li>
+    <li><b>Online:</b> you both play each hole at the same time; a hole ends at 3 over par. 5 holes picked at random from the course. Fewest total strokes wins.</li>
   </ul>
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>
@@ -286,7 +286,7 @@ addEventListener('pagehide',()=>{if(g&&g.link&&!g.link.closed){try{navigator.sen
 // Holes are drawn in course units: 300 wide, 520 tall. The ball has radius 7, the cup radius 11.
 const CW=300,CH=520,BR=7,CUP=11;
 // the course: 18 holes designed by Daniel (Dec 2026). Each hole: par, an outline the ball stays inside, solid walls, round bumpers [x,y,r], sand, water,
-// the starting box [x1,y1,x2,y2] and the cup. Online games play holes 1 to 9.
+// the starting box [x1,y1,x2,y2] and the cup. Online games play 5 random holes (pickHoles).
 const HOLES=[
   {"par":2,"out":[[30,30],[270,30],[270,490],[30,490]],"start":[60,420,240,470],"cup":[150,95],"walls":[],"bump":[],"sand":[],"water":[]},
   {"par":3,"out":[[30,490],[30,265],[30,150],[30,95],[60,65],[90,40],[150,40],[270,40],[270,165],[210,165],[150,165],[150,490]],"start":[45,420,135,475],"cup":[215,105],"walls":[],"bump":[],"sand":[],"water":[]},
@@ -386,7 +386,7 @@ for(const n of [9,18])$('len'+n).onclick=()=>{soloLen=n;try{localStorage.setItem
 paintSolo();
 $('sololb').onclick=()=>TimesLB.open('golf',soloLen===18?'h18':'h9');
 function startSolo(){stopWaiting(true);saveName();g={mode:'solo',oppName:'',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',mid:String(j.mid||''),link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
 $('playsolo').onclick=startSolo;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   $('players').hidden=g.mode==='solo';
@@ -396,7 +396,8 @@ function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTi
 $('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
 const capOf=h=>g.mode==='solo'?10:h.par+3;
 function newRound(){
-  const n=g.mode==='solo'?soloLen:9;g.order=[...Array(n).keys()];
+  // solo plays the course in order; online plays 5 random holes, picked the same way on both sides from the match id and round
+  if(g.mode==='solo')g.order=[...Array(soloLen).keys()];else g.order=pickHoles(g.mid+':'+g.round,5);
   Object.assign(g,{hole:0,cards:{me:[],opp:[]},over:false,busy:false,myRe:false,oppRe:false});
   $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;$('cardwrap').innerHTML='';
   startHole()}
@@ -405,6 +406,10 @@ function startHole(){const h=HOLES[g.order[g.hole]],sx=(h.start[0]+h.start[2])/2
   g.opp=g.mode==='solo'?null:{hole:g.hole,x:sx-18,y:sy,strokes:0,sunk:false,done:false};
   if(g.opp&&g.mode==='net'&&g.pendingOpp&&g.pendingOpp.h===g.hole){Object.assign(g.opp,g.pendingOpp.s);g.pendingOpp=null}
   paint();draw()}
+// a tiny seeded shuffle, so both players get the same holes in the same order
+function pickHoles(seed,n){let h=2166136261;for(const c of seed){h^=c.charCodeAt(0);h=Math.imul(h,16777619)>>>0}
+  const rnd=()=>{h=(h+0x6D2B79F5)>>>0;let t=h;t=Math.imul(t^t>>>15,t|1);t^=t+Math.imul(t^t>>>7,t|61);return((t^t>>>14)>>>0)/4294967296};
+  const a=[...HOLES.keys()];for(let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]]}return a.slice(0,n)}
 function total(c){return c.reduce((a,b)=>a+b,0)}
 function paint(){const h=HOLES[g.order[g.hole]];
   $('holen').textContent=g.hole+1;$('holes').textContent=g.order.length;$('par').textContent=h.par;$('strokes').textContent=g.me.strokes;
