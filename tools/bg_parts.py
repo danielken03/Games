@@ -16,9 +16,9 @@ CSS = r'''/* game */
 .bg{position:relative;width:min(100%,620px);margin:0 auto;touch-action:manipulation;user-select:none;-webkit-user-select:none}
 .bg svg{display:block;width:100%;height:auto}
 /* board styles: Wood is light maple with brown points; Midnight is near-black with white and black points */
-.bg{--frame:#6b4426;--frame2:#53331b;--field:#e2c79c;--ptA:#a96f3f;--ptB:#5c3a1f;--ptline:none;--bar:#6b4426;--tray:#4f311a;--glow:#ffd166;
+.bg{--frame:#6b4426;--frame2:#53331b;--field:#e2c79c;--ptA:#a96f3f;--ptB:#5c3a1f;--ptline:none;--bar:#6b4426;--tray:#4f311a;--glow:#ffd166;--dest:#00e5ff;
   --c1a:#f4efe4;--c1b:#cfc4ae;--c1c:#fbf8f1;--c2a:#2b2b2b;--c2b:#4a4a4a;--c2c:#3a3a3a}
-.bg.midnight{--frame:#0b0b0b;--frame2:#2c2c2c;--field:#111111;--ptA:#e9e9e9;--ptB:#000000;--ptline:#5a5a5a;--bar:#161616;--tray:#0b0b0b;--glow:#ffd166;
+.bg.midnight{--frame:#0b0b0b;--frame2:#2c2c2c;--field:#111111;--ptA:#e9e9e9;--ptB:#000000;--ptline:#5a5a5a;--bar:#161616;--tray:#0b0b0b;--glow:#ffd166;--dest:#7dff4f;
   --c1a:#2bb7c9;--c1b:#17899a;--c1c:#5fd6e4;--c2a:#e5484d;--c2b:#a8262b;--c2c:#f07a7e}
 .players{--c1a:#f4efe4;--c1b:#cfc4ae;--c1c:#fbf8f1;--c2a:#2b2b2b;--c2b:#4a4a4a;--c2c:#3a3a3a}
 .bg-mid .players{--c1a:#2bb7c9;--c1b:#17899a;--c1c:#5fd6e4;--c2a:#e5484d;--c2b:#a8262b;--c2c:#f07a7e}
@@ -33,9 +33,11 @@ CSS = r'''/* game */
 .ck.noanim{transition:none}
 .ckmove{fill:none;stroke:var(--glow);stroke-width:2.5;opacity:.65}
 .ckpick{fill:none;stroke:var(--glow);stroke-width:4}
-.dest{fill:var(--glow);opacity:.45;animation:destp 1s ease-in-out infinite alternate}
-.desttray{fill:none;stroke:var(--glow);stroke-width:4;animation:destp 1s ease-in-out infinite alternate}
-@keyframes destp{from{opacity:.3}to{opacity:.7}}
+/* where a picked checker can go: a bright dotted ring over a dark backing so it reads on light and dark points */
+.destbk{fill:none;stroke:#000;stroke-width:6.5;opacity:.45}
+.dest{fill:var(--dest);fill-opacity:.22;stroke:var(--dest);stroke-width:3.5;stroke-dasharray:3 4.5;stroke-linecap:round;animation:destp .9s ease-in-out infinite alternate}
+.desttray{fill:var(--dest);fill-opacity:.15;stroke:var(--dest);stroke-width:4;stroke-dasharray:6 5;stroke-linecap:round;animation:destp .9s ease-in-out infinite alternate}
+@keyframes destp{from{opacity:.65}to{opacity:1}}
 .num{font:800 15px Inter,system-ui,sans-serif;text-anchor:middle;dominant-baseline:central;pointer-events:none}
 .bg.mine .hit{cursor:pointer}
 /* dice: two cubes that tumble in place when rolled */
@@ -44,12 +46,7 @@ CSS = r'''/* game */
 .die:disabled{cursor:default}
 .die .cube{pointer-events:none;position:relative;display:block;width:100%;height:100%;transform-style:preserve-3d;transition:transform .95s cubic-bezier(.2,.7,.25,1)}
 .die .f{position:absolute;inset:0;border-radius:11px;background:#f6f2e8;box-shadow:inset 0 0 0 2px #d9d0bd;display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:7px;backface-visibility:hidden}
-.die.dk .f{background:#2a2a2a;box-shadow:inset 0 0 0 2px #444}
-.bg-mid .die.lt .f{background:#2bb7c9;box-shadow:inset 0 0 0 2px #17899a}
-.bg-mid .die.dk .f{background:#e5484d;box-shadow:inset 0 0 0 2px #a8262b}
 .die .f i{width:9px;height:9px;border-radius:50%;background:#1d1d1d;place-self:center}
-.die.dk .f i{background:#f3f1ec}
-.bg-mid .die .f i{background:#fff}
 .die .f1{transform:translateZ(27px)}.die .f6{transform:rotateY(180deg) translateZ(27px)}
 .die .f2{transform:rotateY(90deg) translateZ(27px)}.die .f5{transform:rotateY(-90deg) translateZ(27px)}
 .die .f3{transform:rotateX(90deg) translateZ(27px)}.die .f4{transform:rotateX(-90deg) translateZ(27px)}
@@ -61,6 +58,7 @@ CSS = r'''/* game */
 .uses{display:flex;flex-direction:column;gap:5px}
 .uses i{width:9px;height:9px;border-radius:50%;background:var(--accent)}
 .uses i.u{background:var(--line2)}
+.rollbtn{width:auto;padding:12px 20px;border-radius:999px;font-weight:800}
 .undo{width:auto;padding:10px 16px;border-radius:999px;font-weight:700}
 .actions{display:flex;gap:10px;margin-top:16px}
 .actions .btn{flex:1}
@@ -116,6 +114,7 @@ GAME_HTML = r'''  <!-- game -->
     <div class="dicebar" id="dicebar">
       DICE0
       DICE1
+      <button class="btn rollbtn" id="roll" type="button" hidden>Roll dice</button>
       <span class="uses" id="uses" hidden></span>
       <button class="btn ghost undo" id="undo" type="button" hidden>Undo</button>
     </div>
@@ -133,7 +132,7 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <h3 id="howtitle">How to play</h3>
   <ul>
     <li>Move all 15 of your checkers around the board into your home (the bottom right), then bear them off. First to bear off all 15 wins.</li>
-    <li>Tap the dice to roll. Tap a checker, then one of the glowing spots to move it by one die. Doubles let you move four times. Tap a die first to choose which one to use.</li>
+    <li>Tap Roll dice. Tap a checker, then one of the glowing spots to move it by one die. Doubles let you move four times. Tap a die first to choose which one to use.</li>
     <li>You can't land on a point with two or more of your opponent's checkers. Landing on a single one hits it to the bar, and it has to come back in from the start.</li>
     <li>If you have a checker on the bar, you must bring it in before moving anything else.</li>
     <li>Once all your checkers are home, move them off the board with the dice.</li>
@@ -295,7 +294,7 @@ function onOpen(m){if(!g||g.phase!=='open')return;const [a,b]=m.d;  // a is Whit
 function startTurn(who,dice){
   g.turn=who;g.picked=null;g.dieSel=null;g.done=[];g.hist=[];
   if(dice){g.dice=dice;g.phase='move';setupMoves()}
-  else{g.phase='roll';g.dice=null;g.left=[];
+  else{g.phase='roll';g.dice=null;g.left=[];$('substatus').textContent='';
     if(who!==g.me&&g.mode==='bot')botRoll()}
   render()}
 function setupMoves(){
@@ -323,10 +322,10 @@ function render(){
   $('plme').classList.toggle('turn',!g.over&&g.turn===g.me);$('plopp').classList.toggle('turn',!g.over&&g.turn&&g.turn!==g.me);
   const st=$('status');if(g.over)return;st.className='status';const who=g.mode==='bot'?'The bot':g.oppName;
   if(g.phase==='open')return;
-  if(g.phase==='roll')st.textContent=my?'Tap the dice to roll':(who+' is rolling…');
+  if(g.phase==='roll')st.textContent=my?'Your roll':(who+' is rolling…');
   else if(g.phase==='none')st.textContent=my?'No moves this roll':(who+' can\'t move');
   else if(g.phase==='move'){st.textContent=my?'Your move':(who+' is moving…');
-    if(my)$('substatus').textContent=g.picked!=null?(g.picked===25?'Bring your checker in from the bar.':'Tap a glowing spot to move there.'):'Tap one of your glowing checkers.'}
+}
   $('undo').hidden=!(my&&g.phase==='move'&&g.done.length);
   paintDice()}
 function drawOverlay(){
@@ -335,7 +334,7 @@ function drawOverlay(){
     for(const p of movable()){const n=p===25?R.m[25]:R.m[p];const [x,y]=spot(true,p,n-1,n);h+=`<circle class="${p===g.picked?'ckpick':'ckmove'}" cx="${x}" cy="${y}" r="19"/>`}
     if(g.picked!=null)for(const [,q] of myOptions(g.picked)){
       if(q===0)h+=`<rect class="desttray" x="546" y="230" width="40" height="194" rx="8"/>`;
-      else{const cnt=R.o[q]===1?0:R.m[q];const [x,y]=spot(true,q,cnt,cnt+1);h+=`<circle class="dest" cx="${x}" cy="${y}" r="15"/>`}}}
+      else{const cnt=R.o[q]===1?0:R.m[q];const [x,y]=spot(true,q,cnt,cnt+1);h+=`<circle class="destbk" cx="${x}" cy="${y}" r="16"/><circle class="dest" cx="${x}" cy="${y}" r="16"/>`}}}
   $('overlay').innerHTML=h}
 
 // ---------- dice ----------
@@ -348,22 +347,23 @@ function rollDice(vals,owner){
 function showDice(vals){for(let k=0;k<2;k++){const el=$('d'+k).querySelector('.cube'),[x,y]=FACE[vals[k]],t=spin[k]*720;el.style.transform=`rotateX(${x+t+(k?360:0)}deg) rotateY(${y+t}deg)`}}
 function paintDice(){
   if(!g)return;const my=g.turn===g.me;
-  // dice take the colour of whoever rolled them (during the opening roll, one each)
-  const owners=g.diceOwners||[g.turn||g.me,g.turn||g.me];
-  for(let k=0;k<2;k++){const d=$('d'+k);d.classList.toggle('dk',owners[k]==='B');d.classList.toggle('lt',owners[k]==='W');
+  // dice are always white, whoever rolled them
+  for(let k=0;k<2;k++){const d=$('d'+k);
     d.disabled=!(my&&(g.phase==='roll'||g.phase==='move')&&!g.over);d.classList.toggle('ready',my&&g.phase==='roll'&&!g.over);
     let used=false;
     if(g.phase==='move'&&g.dice){if(g.dice[0]===g.dice[1])used=g.done.length>=(k+1)*2;else used=g.done.some(s=>s[2]===g.dice[k])}
     if(g.phase==='none')used=true;
     d.classList.toggle('used',used);d.classList.toggle('sel',g.phase==='move'&&my&&g.dieSel!=null&&g.dice&&g.dice[k]===g.dieSel&&!used);
     d.setAttribute('aria-label',g.dice?`Die showing ${g.dice[k]}${used?', used':''}`:'Roll the dice')}
+  $('roll').hidden=!(my&&g.phase==='roll'&&!g.over);
   const dbl=g.phase==='move'&&g.dice&&g.dice[0]===g.dice[1];$('uses').hidden=!dbl;
   if(dbl)$('uses').innerHTML=[0,1,2,3].map(i=>`<i class="${i<g.done.length?'u':''}"></i>`).join('')}
 for(let k=0;k<2;k++)$('d'+k).onclick=()=>{if(!g||g.turn!==g.me||g.over)return;
   if(g.phase==='roll'){myRoll();return}
   if(g.phase==='move'&&g.dice){const v=g.dice[k];if(!g.done.some(s=>s[2]===v)||g.dice[0]===g.dice[1]){g.dieSel=g.dieSel===v?null:v;blip(520,.04,'triangle',.03);render();drawOverlay()}}};
+$('roll').onclick=()=>{if(g&&g.turn===g.me&&g.phase==='roll'&&!g.over)myRoll()};
 function myRoll(){const d=[1+Math.random()*6|0,1+Math.random()*6|0];g.phase='rolling';if(g.mode==='net')g.link.send({t:'roll',r:g.round,d});
-  g.diceOwners=null;rollDice(d);render();const gg=g;setTimeout(()=>{if(g!==gg)return;$('substatus').textContent=d[0]===d[1]?`Doubles! Move ${d[0]} four times.`:'';g.dice=d;g.phase='move';setupMoves();render()},1000)}
+  g.diceOwners=null;rollDice(d);render();const gg=g;setTimeout(()=>{if(g!==gg)return;$('substatus').textContent=d[0]===d[1]?'Doubles!':'';g.dice=d;g.phase='move';setupMoves();render()},1000)}
 
 // ---------- moving ----------
 function doStep(who,p,q,d,record){
