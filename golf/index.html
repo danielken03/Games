@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Mini Golf · Games</title>
-<meta name="description" content="Mini golf: play the course solo for a best score, or race a bot or a friend.">
+<meta name="description" content="Mini golf: play the course solo for a best score, or race a friend online.">
 <meta name="theme-color" content="#191919">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -149,15 +149,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <p class="hint" id="solobest" style="margin:0;text-align:center;color:var(--faint);font-size:.85rem"></p>
     </div>
     <div class="panel">
-      <h2>Play a bot</h2>
-      <div class="seg" role="radiogroup" aria-label="Bot difficulty">
-        <button type="button" role="radio" id="boteasy" aria-checked="true">Easy</button>
-        <button type="button" role="radio" id="botnormal" aria-checked="false">Normal</button>
-        <button type="button" role="radio" id="bothard" aria-checked="false">Hard</button>
-      </div>
-      <button class="btn" id="playbot" type="button">Play Easy bot</button>
-    </div>
-    <div class="panel">
       <h2>Play online</h2>
       <label class="field">Your name<input id="name" maxlength="16" autocomplete="nickname" placeholder="Guest"></label>
       <div id="mpmain" style="display:flex;flex-direction:column;gap:10px">
@@ -184,7 +175,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="players" id="players">
       <div class="pl" id="plme"><svg class="mk" id="mkme" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="#fff"/></svg><div class="who"><div class="nm" id="nmme">You</div><small id="smme"></small></div><b class="sc" id="scme">0</b></div>
       <span class="vs">vs</span>
-      <div class="pl r" id="plopp"><svg class="mk" id="mkopp" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="#ffd166"/></svg><div class="who"><div class="nm" id="nmopp">Bot</div><small id="smopp"></small></div><b class="sc" id="scopp">0</b></div>
+      <div class="pl r" id="plopp"><svg class="mk" id="mkopp" viewBox="0 0 100 100" aria-hidden="true"><circle cx="50" cy="50" r="34" fill="#ffd166"/></svg><div class="who"><div class="nm" id="nmopp">Opponent</div><small id="smopp"></small></div><b class="sc" id="scopp">0</b></div>
     </div>
     <div class="holebar"><span>Hole <b id="holen">1</b> / <span id="holes">9</span></span><span>Par <b id="par">2</b></span><span>Strokes <b id="strokes">0</b></span></div>
     <p class="status" id="status" aria-live="polite"></p>
@@ -207,9 +198,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <li>Before your first shot on a hole, drag your ball anywhere inside the starting box.</li>
     <li>To putt, touch anywhere and pull back like a slingshot. The line shows the direction and how hard, but not the bounces: it goes straight through walls, so you have to read them yourself.</li>
     <li>Let go to putt. Let go with a tiny pull to cancel.</li>
-    <li>Sand slows the ball. Water costs a stroke and puts you back where you were.</li>
+    <li>Sand slows the ball a lot. Water costs a stroke and puts you back where you were.</li>
+    <li>The cup only catches a ball that is going slowly enough. Hit it too hard and it jumps the hole; clip the edge and it can lip out and curve away.</li>
     <li><b>Solo:</b> the same 9 or 18 holes every time. Fewest strokes goes on the leaderboard (a hole ends at 10 strokes).</li>
-    <li><b>Against a bot or online:</b> you both play each hole at the same time; a hole ends at 3 over par. Fewest total strokes after 9 holes wins.</li>
+    <li><b>Online:</b> you both play each hole at the same time; a hole ends at 3 over par. Fewest total strokes after 9 holes wins.</li>
   </ul>
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI. These holes are placeholders while the real course is designed.</p>
 </div></dialog>
@@ -240,19 +232,12 @@ async function api(op,body){
 // ---------- online count ----------
 let serverOK=null;
 function showOnline(n,q){const el=$('online'),tx=el.querySelector('span');
-  if(serverOK===false){el.classList.add('off');tx.textContent='Online play unavailable · bots only'}
+  if(serverOK===false){el.classList.add('off');tx.textContent='Online play unavailable · solo only'}
   else if(n==null){el.classList.add('off');tx.textContent='Connecting…'}
   else{el.classList.remove('off');tx.textContent=n+' online'+(q?' · '+q+' looking for a match':'')}}
 async function hello(){if(document.hidden||$('menu').hidden)return;
   try{const j=await api('hello');serverOK=true;showOnline(j.online,j.queue)}catch(e){if(e.status===503||e.status===404)serverOK=false;showOnline(null)}}
 hello();setInterval(hello,5000);
-
-// ---------- bot difficulty ----------
-let botLevel='easy';try{botLevel=localStorage.getItem('golf-bot')||'easy'}catch(e){}
-const BOTN={easy:'Easy',normal:'Normal',hard:'Hard'};if(!BOTN[botLevel])botLevel='easy';
-function paintBot(){for(const k in BOTN)$('bot'+k).setAttribute('aria-checked',botLevel===k?'true':'false');$('playbot').textContent='Play '+BOTN[botLevel]+' bot'}
-for(const k of Object.keys(BOTN))$('bot'+k).onclick=()=>{botLevel=k;try{localStorage.setItem('golf-bot',k)}catch(e){}paintBot()};
-paintBot();
 
 // ---------- finding a match ----------
 let waiting=null;
@@ -321,36 +306,38 @@ const HOLES=BASE.concat(BASE.map(h=>({par:h.par,out:h.out.map(flipX).reverse(),s
 function segsOf(h){const s=[];const add=poly=>{for(let i=0;i<poly.length;i++){const a=poly[i],b=poly[(i+1)%poly.length];s.push([a[0],a[1],b[0],b[1]])}};add(h.out);for(const w of h.walls||[])add(w);return s}
 function inPoly(x,y,poly){let c=false;for(let i=0,j=poly.length-1;i<poly.length;j=i++){const [xi,yi]=poly[i],[xj,yj]=poly[j];if((yi>y)!==(yj>y)&&x<(xj-xi)*(y-yi)/(yj-yi)+xi)c=!c}return c}
 // ---------- physics ----------
-const FRICTION=170,SAND=650,WALL_E=.72,MAXV=820;
+// Units are course units per second. Sand adds heavy rolling drag on top of the green's.
+const FRICTION=170,SAND=1500,SAND_DRAG=3.5,WALL_E=.72,MAXV=820;
+// The cup is a real hole: while the ball's centre is over it, the ball starts to fall (z grows).
+// If it reaches the far side still near the surface, the rim kicks it back out (a lip-out).
+// A rolling ball also feels the edge of the rim as it passes, so near misses curve. A ball at rest on the edge stays there.
+const GRAV=1960,DROP=6.5,CATCH=3.2,CATCH_V=430,RIM=3,RIM_PULL=1500,IN_PULL=250;
 function putt(h,x,y,ang,pw,rec){
-  const segs=h._segs||(h._segs=segsOf(h));let vx=Math.cos(ang)*pw*MAXV,vy=Math.sin(ang)*pw*MAXV;const dt=1/240,frames=[];let res='rest';
-  for(let st=0;st<240*20;st++){const v=Math.hypot(vx,vy);if(v<3){res='rest';break}
-    const sand=(h.sand||[]).some(p=>inPoly(x,y,p));const nv=Math.max(0,v-(sand?SAND:FRICTION)*dt);vx*=nv/v;vy*=nv/v;x+=vx*dt;y+=vy*dt;
+  const segs=h._segs||(h._segs=segsOf(h));let vx=Math.cos(ang)*pw*MAXV,vy=Math.sin(ang)*pw*MAXV;const dt=1/240,frames=[];let res='rest',z=0,vz=0;
+  const [cx,cy]=h.cup;
+  for(let st=0;st<240*20;st++){let v=Math.hypot(vx,vy);
+    const cd0=Math.hypot(x-cx,y-cy);
+    if(v<3){if(cd0<CUP){res='in';x=cx;y=cy}else res='rest';break}
+    const sand=(h.sand||[]).some(p=>inPoly(x,y,p));
+    let nv=Math.max(0,v-(sand?SAND:FRICTION)*dt);if(sand)nv*=Math.exp(-SAND_DRAG*dt);vx*=nv/v;vy*=nv/v;
+    // the slope into the cup: a gentle pull along the rim, a stronger one once the ball is dropping
+    if(cd0<CUP+RIM&&cd0>.01){const ux=(cx-x)/cd0,uy=(cy-y)/cd0,acc=cd0<CUP?IN_PULL*z:RIM_PULL*(1-(cd0-CUP)/RIM)*Math.min(1,v/200);vx+=ux*acc*dt;vy+=uy*acc*dt}
+    x+=vx*dt;y+=vy*dt;
     for(const [x1,y1,x2,y2] of segs){const ex=x2-x1,ey=y2-y1,L=ex*ex+ey*ey;let u=((x-x1)*ex+(y-y1)*ey)/L;u=Math.max(0,Math.min(1,u));
       const px=x1+u*ex,py=y1+u*ey,dx=x-px,dy=y-py,d=Math.hypot(dx,dy);if(d<BR&&d>0){const nx=dx/d,ny=dy/d;x=px+nx*BR;y=py+ny*BR;const vn=vx*nx+vy*ny;if(vn<0){vx-=(1+WALL_E)*vn*nx;vy-=(1+WALL_E)*vn*ny}}}
     for(const [bx,by,r] of h.bump||[]){const dx=x-bx,dy=y-by,d=Math.hypot(dx,dy);if(d<r+BR&&d>0){const nx=dx/d,ny=dy/d;x=bx+nx*(r+BR);y=by+ny*(r+BR);const vn=vx*nx+vy*ny;if(vn<0){vx-=1.85*vn*nx;vy-=1.85*vn*ny}}}
-    // the cup: slow enough and it drops; too fast and it rattles over
-    const cd=Math.hypot(x-h.cup[0],y-h.cup[1]);
-    if(cd<CUP){if(Math.hypot(vx,vy)<330){res='in';if(rec)frames.push([h.cup[0],h.cup[1]]);x=h.cup[0];y=h.cup[1];break}
-      const pull=.0;if(cd<CUP*.5){vx*=.9;vy*=.9}}
+    const cd=Math.hypot(x-cx,y-cy);
+    if(cd<CUP){vz+=GRAV*dt;z+=vz*dt;
+      if(z>=DROP){res='in';if(rec)frames.push([x,y]);x=cx;y=cy;break}}
+    else if(z>0){// it crossed the hole without dropping all the way: it meets the far rim
+      v=Math.hypot(vx,vy);
+      if(z>=CATCH&&v<CATCH_V){res='in';if(rec)frames.push([x,y]);x=cx;y=cy;break}
+      // lip-out: the rim pops it up and out, slower the deeper it had sunk, and knocked off line a little
+      const nx=(x-cx)/cd,ny=(y-cy)/cd,keep=Math.max(.25,1-z/DROP*.9),vn=vx*nx+vy*ny;
+      vx=(vx-vn*nx*.6)*keep;vy=(vy-vn*ny*.6)*keep;z=0;vz=0}
     if((h.water||[]).some(p=>inPoly(x,y,p))){res='water';if(rec)frames.push([x,y]);break}
     if(rec&&st%4===0)frames.push([x,y])}
   if(rec)frames.push([x,y]);return {x,y,res,frames}}
-// ---------- the bots: try many putts and keep the one that ends closest to the cup, counting the way around walls ----------
-function field(h){if(h._field)return h._field;const G=5,nx=CW/G|0,ny=CH/G|0,F=new Float32Array(nx*ny).fill(1e9);
-  const free=(x,y)=>inPoly(x,y,h.out)&&!(h.walls||[]).some(w=>inPoly(x,y,w))&&!(h.bump||[]).some(b=>Math.hypot(x-b[0],y-b[1])<b[2]+3)&&!(h.water||[]).some(w=>inPoly(x,y,w));
-  const ok=new Uint8Array(nx*ny);for(let j=0;j<ny;j++)for(let i=0;i<nx;i++)ok[j*nx+i]=free(i*G+G/2,j*G+G/2)?1:0;
-  const q=[];const ci=Math.min(nx-1,h.cup[0]/G|0),cj=Math.min(ny-1,h.cup[1]/G|0);F[cj*nx+ci]=0;q.push(cj*nx+ci);
-  for(let k=0;k<q.length;k++){const c=q[k],i=c%nx,j=c/nx|0;for(const [di,dj,w] of [[1,0,1],[-1,0,1],[0,1,1],[0,-1,1],[1,1,1.41],[1,-1,1.41],[-1,1,1.41],[-1,-1,1.41]]){const a=i+di,b=j+dj;if(a<0||b<0||a>=nx||b>=ny)continue;const n=b*nx+a;if(!ok[n])continue;const v=F[c]+w*G;if(v<F[n]){F[n]=v;q.push(n)}}}
-  h._field={F,nx,G};return h._field}
-const distTo=(h,x,y)=>{const f=field(h),i=Math.max(0,Math.min(f.nx-1,x/f.G|0)),j=Math.max(0,y/f.G|0),v=f.F[j*f.nx+i];return v>=1e9?2000:v};
-function botPutt(h,x,y,level){const tries={easy:30,normal:110,hard:320}[level];let best=null;
-  for(let k=0;k<tries;k++){const a=Math.random()*Math.PI*2,p=.15+Math.random()*.85,r=putt(h,x,y,a,p,false);
-    const sc=r.res==='in'?-1000:r.res==='water'?5000:distTo(h,r.x,r.y);if(!best||sc<best.sc)best={a,p,sc}}
-  // hard bots fine-tune the best one they found
-  if(level==='hard')for(let k=0;k<80;k++){const a=best.a+(Math.random()-.5)*.12,p=Math.max(.05,Math.min(1,best.p+(Math.random()-.5)*.1)),r=putt(h,x,y,a,p,false);
-    const sc=r.res==='in'?-1000:r.res==='water'?5000:distTo(h,r.x,r.y);if(sc<best.sc)best={a,p,sc}}
-  const n={easy:.12,normal:.09,hard:.045}[level];return {a:best.a+(Math.random()-.5)*2*n,p:Math.max(.05,Math.min(1,best.p*(1+(Math.random()-.5)*n*2)))}}
 
 // ---------- drawing ----------
 const cv=$('course'),ctx=cv.getContext('2d');let S=1,dpr=1;
@@ -376,7 +363,7 @@ function draw(){
   // the cup and its flag
   {const [a,b]=P(...h.cup);ctx.beginPath();ctx.arc(a,b,CUP*k,0,7);ctx.fillStyle='#101010';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5*dpr;ctx.stroke();
     if(!g.flagDown){ctx.strokeStyle='#ddd';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(a,b-44*k);ctx.stroke();ctx.fillStyle='#e5484d';ctx.beginPath();ctx.moveTo(a,b-44*k);ctx.lineTo(a+22*k,b-37*k);ctx.lineTo(a,b-30*k);ctx.fill()}}
-  // the other player's ball (a bot or online), then yours
+  // the other player's ball, then yours
   const ball=(x,y,col,alpha)=>{const [a,b]=P(x,y);ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(a+1.5*dpr,b+2*dpr,BR*k,0,7);ctx.fill();
     const gr=ctx.createRadialGradient(a-2*k,b-2.5*k,1,a,b,BR*k);gr.addColorStop(0,'#fff');gr.addColorStop(1,col);ctx.fillStyle=gr;ctx.beginPath();ctx.arc(a,b,BR*k,0,7);ctx.fill();ctx.globalAlpha=1};
   if(g.opp&&g.opp.hole===g.hole&&!g.opp.sunk)ball(g.opp.x,g.opp.y,'#ffd166',.8);
@@ -395,14 +382,12 @@ for(const n of [9,18])$('len'+n).onclick=()=>{soloLen=n;try{localStorage.setItem
 paintSolo();
 $('sololb').onclick=()=>TimesLB.open('golf',soloLen===18?'h18':'h9');
 function startSolo(){stopWaiting(true);saveName();g={mode:'solo',oppName:'',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
 function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
-$('playsolo').onclick=startSolo;$('playbot').onclick=startBot;
+$('playsolo').onclick=startSolo;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   $('players').hidden=g.mode==='solo';
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}size()}
-let botTimer=null;
-function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;aimNow=null;
+function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}g=null;aimNow=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');paintSolo();hello()}
 $('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
 const capOf=h=>g.mode==='solo'?10:h.par+3;
@@ -413,9 +398,9 @@ function newRound(){
   startHole()}
 function startHole(){const h=HOLES[g.order[g.hole]],sx=(h.start[0]+h.start[2])/2,sy=(h.start[1]+h.start[3])/2;
   g.me={x:sx,y:sy,strokes:0,sunk:false,done:false};g.flagDown=false;
-  g.opp=g.mode==='solo'?null:{hole:g.hole,x:sx+(g.mode==='bot'?18:-18),y:sy,strokes:0,sunk:false,done:false};
+  g.opp=g.mode==='solo'?null:{hole:g.hole,x:sx-18,y:sy,strokes:0,sunk:false,done:false};
   if(g.opp&&g.mode==='net'&&g.pendingOpp&&g.pendingOpp.h===g.hole){Object.assign(g.opp,g.pendingOpp.s);g.pendingOpp=null}
-  paint();draw();if(g.mode==='bot')botNext()}
+  paint();draw()}
 function total(c){return c.reduce((a,b)=>a+b,0)}
 function paint(){const h=HOLES[g.order[g.hole]];
   $('holen').textContent=g.hole+1;$('holes').textContent=g.order.length;$('par').textContent=h.par;$('strokes').textContent=g.me.strokes;
@@ -468,8 +453,8 @@ function finish(){g.over=true;const me=total(g.cards.me),par=g.order.reduce((a,i
     else $('sub').textContent='Sign in on the home screen to get on the leaderboard.';
     if(window.Acct)Acct.best('golf','h'+g.order.length,me,true);return}
   const op=total(g.cards.opp),w=me<op?'me':me>op?'opp':null;
-  if(window.Acct)Acct.record('golf',g.mode==='bot'?'bot_'+g.level:'online',!w?'d':w==='me'?'w':'l');
-  if(w==='me'){g.wins.me++;st.textContent='You win!';st.className='status win';blip(660,.15,'triangle',.08)}else if(w){g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot wins':g.oppName+' wins');st.className='status lose'}else st.textContent='Tie!';
+  if(window.Acct)Acct.record('golf','online',!w?'d':w==='me'?'w':'l');
+  if(w==='me'){g.wins.me++;st.textContent='You win!';st.className='status win';blip(660,.15,'triangle',.08)}else if(w){g.wins.opp++;st.textContent=g.oppName+' wins';st.className='status lose'}else st.textContent='Tie!';
   $('substatus').textContent=`${me} to ${op}`;$('scme').textContent=g.wins.me;$('scopp').textContent=g.wins.opp;
   if(g.mode==='net'&&g.oppLeft){$('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 $('again').onclick=()=>{if(!g)return;if(g.mode!=='net'){g.round++;newRound();return}
@@ -487,16 +472,6 @@ function onMessage(m){
   else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';$('actions').hidden=false;$('playactions').hidden=true}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>25000))onMessage({t:'leave'})}},1000);
-// the bot plays the same hole alongside you, a putt every couple of seconds
-function botNext(){clearTimeout(botTimer);const gg=g,hole=g.hole;botTimer=setTimeout(()=>{if(g!==gg||g.over||g.hole!==hole||!g.opp||g.opp.done)return;
-  const h=HOLES[g.order[g.hole]],o=g.opp;
-  if(!o.strokes&&g.level!=='easy'){// a decent bot picks a good spot in the box
-    let best=null;for(let k=0;k<12;k++){const x=h.start[0]+BR+Math.random()*(h.start[2]-h.start[0]-2*BR),y=h.start[1]+BR+Math.random()*(h.start[3]-h.start[1]-2*BR),d=distTo(h,x,y);if(!best||d<best.d)best={x,y,d}}o.x=best.x;o.y=best.y}
-  const s=botPutt(h,o.x,o.y,g.level),from={x:o.x,y:o.y},r=putt(h,o.x,o.y,s.a,s.p,true);o.strokes++;paint();
-  animate(r.frames,([x,y])=>{o.x=x;o.y=y},()=>{if(g!==gg)return;
-    if(r.res==='water'){o.strokes++;o.x=from.x;o.y=from.y}
-    if(r.res==='in'){o.sunk=true;o.done=true}else if(o.strokes>=capOf(h)){o.done=true;o.strokes=capOf(h)}
-    paint();draw();if(o.done)checkHole();else botNext()})},1600+Math.random()*900)}
 
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
