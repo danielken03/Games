@@ -48,9 +48,23 @@ CSS = r'''/* game */
 .c.last{box-shadow:inset 0 0 0 2px #fff}
 .slotS .c.last{box-shadow:inset 0 0 0 1px #fff}
 @keyframes pop{from{transform:scale(.2);opacity:0}}
-.pips{display:flex;gap:3px;flex-wrap:wrap}
-.pips i{height:6px;border-radius:3px;background:#93a7bc}
-.pips i.dead{background:#c2546a;opacity:.6}
+/* the little ships beside each board: what's still afloat */
+.pips{display:flex;gap:4px;flex-wrap:wrap;align-items:center;justify-content:flex-end}
+.pips svg{display:block;fill:#93a7bc;flex:none}
+.pips svg.dead{fill:#c2546a;opacity:.6}
+.slotS .pips{gap:3px}.slotS .pips svg{zoom:.72}
+/* how to play guide */
+.howstep{font-size:.7rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--faint)!important}
+.howart{width:100%;aspect-ratio:24/15;border-radius:14px;background:var(--bg);overflow:hidden;touch-action:pan-y}
+.howart svg{display:block;width:100%;height:100%}
+.dlg .howtext{color:var(--ink);font-size:.95rem;line-height:1.45;min-height:7.25em}
+.hownav{display:flex;align-items:center;justify-content:space-between;gap:10px}
+.navb{min-width:48px;height:44px;border-radius:14px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:800;font-size:1.35rem;padding:0 14px}
+.navb.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line2)}
+.navb.wide{font-size:1rem;padding:0 18px}
+.navb:disabled{opacity:.3}
+.howdots{display:flex;gap:7px}.howdots i{width:7px;height:7px;border-radius:50%;background:var(--line2)}.howdots i.on{background:var(--accent)}
+.guide .ai{font-size:.72rem;color:var(--faint)}
 .powers{display:flex;flex-direction:column;gap:6px}
 .pw{display:flex;flex-direction:column;align-items:flex-start;gap:1px;width:100%;padding:8px 10px;border-radius:12px;border:1px solid var(--line2);background:var(--surface);font-weight:700;font-size:.82rem;text-align:left}
 .pw small{font-weight:500;color:var(--muted);font-size:.72rem;line-height:1.25}
@@ -112,7 +126,7 @@ GAME_HTML = r'''  <!-- game -->
     <div class="bwrap" id="wrapTheirs" hidden><div class="lbl"><span id="theirlbl">Their waters</span><span class="pips" id="pipsTheirs"></span></div><div class="grid" id="theirs" role="grid" aria-label="Opponent's board"></div></div>
     <!-- placing ships -->
     <div id="placing">
-      <p class="placehint" id="placehint">Drag your ships onto the board. Tap a placed ship to select it, then rotate it.</p>
+      <p class="placehint" id="placehint">Drag your ships onto your board.</p>
       <div class="tray" id="tray"></div>
       <div class="prow"><button class="btn ghost" id="rotate" type="button">Rotate</button><button class="btn ghost" id="random" type="button">Random</button></div>
       <div id="classbox" hidden>
@@ -131,19 +145,13 @@ GAME_HTML = r'''  <!-- game -->
   </section>
 '''
 
-HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
+HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg guide">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
+  <p class="howstep" id="howstep"></p>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Place your ships: drag them onto your board. Tap a placed ship to select it, then tap Rotate (or tap it again) to turn it. Drag it off the board to put it back. Random places everything.</li>
-    <li>Take turns firing at your opponent's waters. Hit a ship and you fire again; miss and it's their turn. Your own fleet is in the top corner.</li>
-    <li>Sink every ship to win.</li>
-    <li><b>Advanced</b> adds Zigzag and Hook ships, and a class with two powers:
-      <br><b>Bomber</b>: Bomb (drag a 2×2 blast onto their board) and Airstrike (press a square and drag to hit 4 in a line).
-      <br><b>Scout</b>: Sonar (tells you how many ship squares are in a 3×3, hit or not; if there are none, all of it counts as misses) and Spotter (reveals one of their ship squares). Both end your turn.
-      <br><b>Gunner</b>: Double shot and Torpedo (press an edge square and drag along the row or column; it hits the first ship in its path).
-      <br>Each power needs a few turns to recharge. You can also tap instead of dragging: tap the start square, then tap the way it should go.</li>
-  </ul>
+  <div class="howart" id="howart" aria-hidden="true"></div>
+  <p class="howtext" id="howtext"></p>
+  <div class="hownav"><button class="navb ghost" id="howprev" type="button" aria-label="Previous">‹</button><div class="howdots" id="howdots"></div><button class="navb" id="hownext" type="button" aria-label="Next">›</button></div>
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 
@@ -158,12 +166,12 @@ const MODEDESC={classic:'Five ships, one shot a turn. The original.',advanced:'O
 // the keys (bomb, scout, raid) are what goes over the wire, so they stay the same when a class is renamed.
 // "ends" powers use up your turn whatever they find; "drag" powers are aimed by dragging on their board.
 const CLASSES={
-  bomb:{name:'Bomber',tag:'Firepower',powers:[{id:'bomb',name:'Bomb',cd:3,drag:1,desc:'Hits a 2×2 area',how:'Drag the bomb onto their board and let go.'},
-    {id:'air',name:'Airstrike',cd:5,drag:1,desc:'Hits 4 squares in a line',how:'Press a square, drag up, down, left or right, and let go.'}]},
-  scout:{name:'Scout',tag:'Intel',powers:[{id:'sonar',name:'Sonar',cd:9,ends:1,desc:'Counts ship squares in a 3×3. Ends your turn',how:'Tap a square. Sonar counts the ship squares in the 3×3 around it. If there are no ships, all 9 count as misses.'},
+  bomb:{name:'Bomber',tag:'Firepower',powers:[{id:'bomb',name:'Bomb',cd:3,drag:1,desc:'Hits a 2×2 area',how:'Drag the bomb onto their board.'},
+    {id:'air',name:'Airstrike',cd:5,drag:1,desc:'Hits 4 squares in a line',how:'Press a square and drag the way it should go.'}]},
+  scout:{name:'Scout',tag:'Intel',powers:[{id:'sonar',name:'Sonar',cd:9,ends:1,desc:'Counts ship squares in a 3×3. Ends your turn',how:'Tap the middle of the 3×3 to scan.'},
     {id:'spot',name:'Spotter',cd:11,ends:1,desc:'Reveals one of their ship squares. Ends your turn'}]},
   raid:{name:'Gunner',tag:'Speed',powers:[{id:'double',name:'Double shot',cd:3,desc:'Fire twice this turn'},
-    {id:'torp',name:'Torpedo',cd:9,drag:1,desc:'Runs along a row or column, hits the first ship',how:'Press a square on the edge (the greyed-out squares can\'t start one), drag into the board and let go.'}]}};
+    {id:'torp',name:'Torpedo',cd:9,drag:1,desc:'Runs along a row or column, hits the first ship',how:'Press an edge square and drag into the board.'}]}};
 const START_CD=2;   // every power needs this many of your turns before its first use
 function rot(shape,k){let c=shape;for(let i=0;i<k;i++)c=c.map(([x,y])=>[-y,x]);const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-mx,y-my])}
 function cellsAt(shape,k,ax,ay){const out=[];for(const [x,y] of rot(shape,k)){const X=x+ax,Y=y+ay;if(X<0||Y<0||X>=W||Y>=W)return null;out.push(Y*W+X)}return out}
@@ -239,13 +247,20 @@ function newRound(){
   $('tray').innerHTML=F.map((s,n)=>`<button class="chip" type="button" data-n="${n}" aria-pressed="false">${shapeSvg(s.shape)}${s.name}</button>`).join('');
   $('smme').textContent=g.wins.me?g.wins.me+(g.wins.me>1?' wins':' win'):'';$('smopp').textContent=g.wins.opp?g.wins.opp+(g.wins.opp>1?' wins':' win'):'';
   $('scme').textContent='';$('scopp').textContent='';
-  paintPlace();if(g.mode==='bot')g.link.newRound()}
+  paintPlace();if(g.mode==='bot')g.link.newRound();
+  guideFirstTime(g.game)}
+// a ship drawn small, lying flat, for the fleet beside each board (red with a line through it once sunk)
+function shipIcon(shape,dead,name){const size=c=>[Math.max(...c.map(p=>p[0]))+1,Math.max(...c.map(p=>p[1]))+1];
+  let c=shape,[w,h]=size(c);if(h>w){c=rot(shape,1);[w,h]=size(c)}const u=7,lab=name+(dead?', sunk':'');
+  return `<svg class="${dead?'dead':''}" viewBox="0 0 ${w*u} ${h*u}" width="${w*u}" height="${h*u}" role="img" aria-label="${lab}"><title>${lab}</title>`+
+    c.map(([x,y])=>`<rect x="${x*u+.5}" y="${y*u+.5}" width="${u-1.5}" height="${u-1.5}" rx="1.6"/>`).join('')+
+    (dead?`<line x1="0" y1="${h*u/2}" x2="${w*u}" y2="${h*u/2}" stroke="#f3f1ec" stroke-width="1.4" opacity=".85"/>`:'')+`</svg>`}
 function shapeSvg(shape){const w=Math.max(...shape.map(p=>p[0]))+1,h=Math.max(...shape.map(p=>p[1]))+1;
   return `<svg viewBox="0 0 ${w*10} ${h*10}" aria-hidden="true">${shape.map(([x,y])=>`<rect x="${x*10+1}" y="${y*10+1}" width="8" height="8" rx="2" fill="#93a7bc"/>`).join('')}</svg>`}
 function paintClasses(){
   $('classes').innerHTML=Object.entries(CLASSES).map(([k,c])=>`<button class="cls" type="button" role="radio" data-k="${k}" aria-checked="${g.cls===k}"><b>${c.name}</b><small>${c.tag}</small></button>`).join('');
   for(const b of $('classes').children)b.onclick=()=>{g.cls=b.dataset.k;paintClasses()};
-  const c=CLASSES[g.cls];$('classdesc').textContent=c.powers.map(p=>p.name+': '+p.desc[0].toLowerCase()+p.desc.slice(1)).join(' · ')}
+  const c=CLASSES[g.cls];$('classdesc').textContent=c.powers.map(p=>p.name).join(' + ')}
 function placedCells(except){const s=new Set();for(const f of g.fleet)if(f.id!==except)f.cells.forEach(i=>s.add(i));return s}
 function paintPlace(){
   const F=g.fleetDef,placed=id=>g.fleet.some(f=>f.id===id);
@@ -253,7 +268,7 @@ function paintPlace(){
   for(const b of $('tray').children){const n=+b.dataset.n,done=placed(F[n].id)||(drag&&drag.moved&&drag.id===F[n].id);b.classList.toggle('done',done);b.setAttribute('aria-pressed',(!done&&n===g.sel)?'true':'false')}
   const all=g.fleet.length===F.length;$('ready').disabled=!all||g.myReady;$('rotate').disabled=g.myReady||(!g.pick&&g.sel==null);$('random').disabled=g.myReady;
   $('ready').textContent=g.myReady?'Waiting for '+g.oppName+'…':'Ready';
-  $('placehint').textContent=g.myReady?'':all?(g.pick?'Drag it to move it, or tap Rotate.':'Tap a ship to select it. Drag to move it.'):'Drag your ships onto the board. Tap a placed ship to select it, then rotate it.';
+  $('placehint').textContent=g.myReady?'':all?(g.pick?'Drag it, or tap Rotate.':'Tap a ship to move or rotate it.'):'Drag your ships onto your board.';
   drawMine()}
 function drawShips(el,ships,cls){
   for(const s of ships){const set=new Set(s.cells);
@@ -268,7 +283,7 @@ function drawMine(preview){
   if(preview){for(const i of preview.cells)cellEl(mineEl,i).classList.add(preview.ok?'ghost':'bad');if(preview.ok)drawShips(mineEl,[{cells:preview.cells}]);}
   for(let i=0;i<NC;i++){const v=g.shots[i];if(v)cellEl(mineEl,i).classList.add(v==='h'?'h':'m')}
   if(g.lastMine>=0)cellEl(mineEl,g.lastMine).classList.add('last');
-  $('pipsMine').innerHTML=g.phase==='place'?'':g.fleet.map(f=>`<i class="${f.hit.size===f.cells.length?'dead':''}" style="width:${f.cells.length*6}px"></i>`).join('')}
+  $('pipsMine').innerHTML=g.phase==='place'?'':g.fleetDef.map(d=>{const f=g.fleet.find(x=>x.id===d.id);return shipIcon(d.shape,!!f&&f.hit.size===f.cells.length,d.name)}).join('')}
 // ---- placing: drag ships from the tray or around the board, tap a placed ship to select it, Rotate turns it
 const defOf=id=>g.fleetDef.find(s=>s.id===id);
 const anchorOf=cells=>[Math.min(...cells.map(i=>i%W)),Math.min(...cells.map(i=>i/W|0))];
@@ -364,7 +379,7 @@ function drawTheirs(prev){
   if(g.armed==='torp'&&g.turn==='me')for(let i=0;i<NC;i++)if(!anyEdge(i))cellEl(theirsEl,i).classList.add('dim');
   if(prev)for(const i of prev.cells||prev)cellEl(theirsEl,i).classList.add(prev.bad?'bad':'prev');
   const sunkIds=new Set(k.sunk.map(s=>s.id));
-  $('pipsTheirs').innerHTML=g.fleetDef.map(s=>`<i class="${sunkIds.has(s.id)?'dead':''}" style="width:${s.shape.length*6}px"></i>`).join('')}
+  $('pipsTheirs').innerHTML=g.fleetDef.map(s=>shipIcon(s.shape,sunkIds.has(s.id),s.name)).join('')}
 function paint(){
   const mine=g.turn==='me'&&g.phase==='battle'&&!g.pending;
   theirsEl.classList.toggle('aim',mine);
@@ -378,7 +393,7 @@ function paint(){
   const keep=performance.now()<toastUntil&&!g.armed;   // leave a fresh message (a hit, a sinking) up for a moment
   if(g.phase==='battle'){
     if(g.turn==='me'){st.textContent=g.pending?'Firing…':g.armed?'Pick a target':'Your turn';
-      if(!keep)$('substatus').textContent=g.armed?(g.aimStart>=0?'Now drag or tap toward where it should go.':powerOf(g.armed).how):g.shotsLeft>1?'Double shot: fire twice.':'Tap a square on their board to fire.'}
+      if(!keep)$('substatus').textContent=g.armed?(g.aimStart>=0?'Now tap the way it should go.':powerOf(g.armed).how):g.shotsLeft>1?'Double shot: fire twice.':'Tap a square on their board to fire.'}
     else{st.textContent=g.mode==='bot'?'Bot is aiming…':g.oppName+' is aiming…';if(!keep)$('substatus').textContent='Watch your fleet.'}}
   paintPowers();drawTheirs()}
 const powerOf=id=>CLASSES[g.cls].powers.find(p=>p.id===id);
@@ -386,7 +401,7 @@ function paintPowers(){
   if(g.game!=='advanced'){$('powers').innerHTML='';return}
   const my=g.turn==='me'&&!g.pending&&g.phase==='battle';
   $('powers').innerHTML=CLASSES[g.cls].powers.map(p=>{const cd=g.cds[p.id]||0;
-    return `<button class="pw" type="button" data-p="${p.id}" aria-pressed="${g.armed===p.id}" ${!my||cd>0||(p.id==='double'&&g.shotsLeft>1)?'disabled':''}>${p.name}<small>${cd>0?'Ready in '+cd+(cd>1?' turns':' turn'):p.desc}</small></button>`}).join('');
+    return `<button class="pw" type="button" data-p="${p.id}" aria-pressed="${g.armed===p.id}" ${!my||cd>0||(p.id==='double'&&g.shotsLeft>1)?'disabled':''}>${p.name}<small>${cd>0?'Ready in '+cd+(cd>1?' turns':' turn'):'Ready'}</small></button>`}).join('');
   for(const b of $('powers').children)b.onclick=()=>usePower(b.dataset.p)}
 function arm(id){g.armed=id;g.aimStart=-1;theirsEl.classList.toggle('dragaim',!!(id&&powerOf(id).drag));paint()}
 function usePower(id){
