@@ -544,8 +544,9 @@ function paintStatus(){
   if(g.note){$('substatus').textContent=g.note;g.note=''}
   $('power').classList.toggle('off',!canAim());$('spinbtn').classList.toggle('off',!canAim());if(!canAim())closeSpin(true)}
 // the rules, from what happened in the shot
-function judge(p,ev){
-  const wasCleared=cleared(p),grp=g.groups[p],pot=ev.potted,scratch=pot.includes(0),eight=pot.includes(8);
+// wasCleared: whether p was already on the 8 before this shot (worked out before the balls move)
+function judge(p,ev,wasCleared){
+  const grp=g.groups[p],pot=ev.potted,scratch=pot.includes(0),eight=pot.includes(8);
   let foul=false,why='';
   if(scratch){foul=true;why='Scratch!'}
   else if(ev.first==null){foul=true;why='No ball was hit.'}
@@ -563,13 +564,13 @@ function judge(p,ev){
   return {next:mineDown?p:otherP(p),bih:false}}
 // play a shot: run it, animate it, then apply the rules
 function shoot(p,shot,final){
-  if(g.busy)return;g.busy=true;const cue=g.balls.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}
+  if(g.busy)return;g.busy=true;const onEight=cleared(p),cue=g.balls.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}
   const res=simulate(g.balls,shot.a,shot.p*(g.isBreak?BREAK_BOOST:1),true,{x:shot.sx||0,y:shot.sy||0});const gg=g;let f=0;blip(180+shot.p*200,.08,'triangle',.08);
   const tick=()=>{if(g!==gg)return;if(f<res.frames.length){const fr=res.frames[f];g.balls.forEach((b,i)=>{b.x=fr[i][0];b.y=fr[i][1];b.in=!!fr[i][2];b.q=fr[i].slice(3)});f+=1;render();requestAnimationFrame(tick);return}
     // online, the shooter's result is the one that counts (the two screens can differ by a hair)
     const out=final||res;g.balls=cloneBalls(out.balls);const ev=out.ev;
     for(const id of ev.potted)if(id!==0)blip(300+id*30,.1,'sine',.06);
-    const r=judge(p,ev);g.isBreak=false;g.kitchen=false;g.busy=false;
+    const r=judge(p,ev,onEight);g.isBreak=false;g.kitchen=false;g.busy=false;
     if(r.end){render();endRound(r.end,r.why);paintStatus();return}
     g.turn=r.next;g.bih=r.bih;g.pull=0;startTurn()};
   requestAnimationFrame(tick);return res}
