@@ -1,6 +1,6 @@
 // local test server: serves the repo, runs api/*.js like Vercel, and fakes Upstash Redis
 const http=require('http'),fs=require('fs'),path=require('path');
-const ROOT=process.argv[2]||'/home/claude/gloop-gloop',PORT=+process.argv[3]||8765;
+const ROOT=require('path').resolve(process.argv[2]||'.'),PORT=+process.argv[3]||8765;
 // ---- fake redis ----
 const kv=new Map(),exp=new Map(),z=new Map(),lists=new Map();
 const alive=k=>{const e=exp.get(k);if(e&&e<Date.now()){kv.delete(k);lists.delete(k);z.delete(k);exp.delete(k);return false}return true};
