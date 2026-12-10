@@ -20,7 +20,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 
 ## What's built
 
-- **Multiplayer cards, in this order:** Gloop Gloop, Tic Tac Toe, Dots and Boxes, Battleship, Mancala, Connect Four, Backgammon, Color Clash (an Uno-like card game for 2 to 8 seats), Checkers, Chess, Pool, Mini Golf, Face Finder (a Guess Who-style game), Carrom.
+- **Multiplayer cards, in this order:** Gloop Gloop, Tic Tac Toe, Dots and Boxes, Battleship, Mancala, Connect Four, Backgammon, Ena (an Uno-like card game for 2 to 8 seats; renamed from Color Clash in Dec 2026, still at `/cards/` with stats key `cards`), Checkers, Chess, Pool, Mini Golf, Face Finder (a Guess Who-style game), Carrom.
 - **Single player section:** Sudoku and Minesweeper. Both have daily streaks.
 - **Bots:** every two-player game has Easy, Normal and Hard bots, private rooms and quick match.
 - **Accounts:** per-game stats in View account, and leaderboards (Gloop, Sudoku, Minesweeper, Mini Golf) via `/api/times` and `/api/leaderboard`.
@@ -33,7 +33,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Games:** one folder per game, each with its own `index.html` and `icon.svg`.
 - **Server code:**
   - `lib/mp-core.js` is the shared two-player relay (rooms, quick match, results, Elo).
-  - `lib/fn/cards.js` is the Color Clash table lobby.
+  - `lib/fn/cards.js` is the Ena table lobby. Ena has no builder: edit `cards/index.html` directly (`tools/cards_body.html` is an old copy and is not used).
   - `lib/fn/account.js` handles accounts, stats and friends.
   - `lib/fn/times.js` handles the leaderboards.
 - **Builders, in `tools/`:** most two-player games are generated from the Connect Four page. Run them from the repo root:
@@ -61,7 +61,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Mahjong:** **Hong Kong style** (the owner learned it from friends in Malaysia, with no animal tiles). Keep scoring as its own module so other styles could be added later as modes.
 - **Yahtzee:** port from the owner's Android project once it's uploaded. The dice animation comes from that project.
 - **Boggle and Scrabble:** build together, since they share a word list. They need original names.
-- **Color Clash:** custom cards mode, once the owner shares card ideas.
+- **Ena:** custom cards mode, once the owner shares card ideas. (Dec 2026: tap a card to pick it, tap it again or the pile to play; cards fly between hands, deck and pile; pile sits mid-screen.)
 - **Battleship:** ship art from the owner. (Dec 2026: classes reworked to Bomber, Scout and Gunner, with drag-aimed Bomb, Airstrike and Torpedo.)
 - **Art:** avatar art from the owner (16 placeholder avatars for now). Face Finder faces could also be replaced with custom art.
 - **Custom golf holes:** Mini Golf holes 10 to 18 are mirrors of 1 to 9 for now.

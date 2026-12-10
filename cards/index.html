@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
-<title>Color Clash · Games</title>
+<title>Ena · Games</title>
 <meta name="description" content="A fast color-matching card game for 2 to 8 players. Play bots or friends online.">
 <meta name="theme-color" content="#191919">
 <meta name="apple-mobile-web-app-capable" content="yes">
@@ -120,13 +120,22 @@ main.wide{max-width:560px}
 .substatus{text-align:center;color:var(--muted);font-size:.86rem;margin:0;min-height:1.25em}
 .timer{height:4px;border-radius:2px;background:var(--line);margin:8px auto 0;width:60%;overflow:hidden}
 .timer i{display:block;height:100%;background:var(--accent);transform-origin:left}
-.center{display:flex;align-items:center;justify-content:center;gap:22px;margin:14px 0 10px;position:relative}
+#game{display:flex;flex-direction:column;min-height:calc(100dvh - 68px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+main.wide{padding-bottom:10px}
+.mid{flex:1;display:flex;flex-direction:column;justify-content:center;min-height:260px;padding:8px 0}
+.center{display:flex;align-items:center;justify-content:center;gap:28px;margin:22px 0 26px;position:relative}
 .dir{position:absolute;inset:-14px 22% auto;height:40px;pointer-events:none;opacity:.25}
 .dir svg{width:100%;height:100%}
 .dir.ccw svg{transform:scaleX(-1)}
 .pile{position:relative;border:0;padding:0;background:none}
 .pile .cnt{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--faint);font-weight:700;white-space:nowrap}
 .pile.can .card{box-shadow:0 0 0 3px var(--accent),0 6px 16px rgba(0,0,0,.4)}
+#discard{width:84px;height:124px;border-radius:16px;transition:outline-color .15s}
+#discard .pc{position:absolute;inset:0;display:block}
+#discard .swatch{z-index:5}
+#discard.target{outline:3px dotted var(--accent);outline-offset:8px;cursor:pointer}
+.flyer{position:fixed;z-index:60;pointer-events:none;will-change:transform}
+.flyer .card{width:100%!important;height:100%!important}
 .swatch{width:20px;height:20px;border-radius:50%;border:3px solid #191919;box-shadow:0 0 0 2px var(--line2);position:absolute;right:-10px;top:-10px}
 /* cards: an original design, a colored card with a white window and a bold symbol */
 .card{--cc:#555;position:relative;width:62px;height:92px;border-radius:10px;background:var(--cc);box-shadow:0 4px 10px rgba(0,0,0,.35);flex:none;display:block;border:0;padding:0;color:#fff;user-select:none;-webkit-user-select:none}
@@ -146,16 +155,14 @@ main.wide{max-width:560px}
 .card.back{background:repeating-linear-gradient(45deg,#2a2a2a 0 6px,#232323 0 12px);box-shadow:inset 0 0 0 3px #3d3d3d,0 4px 10px rgba(0,0,0,.35)}
 .card.back .win{inset:30% 18%;background:none;border:2px solid #555;border-radius:999px}
 .card.back .win::after{content:"";width:14px;height:14px;border-radius:50%;background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)}
-.card.fly{animation:fly .32s cubic-bezier(.2,.8,.3,1)}
-@keyframes fly{from{transform:translateY(40px) scale(.8) rotate(-8deg);opacity:.3}}
-.hand{display:flex;justify-content:center;padding:18px 10px 6px;margin:0 -16px;overflow-x:auto;scrollbar-width:none;min-height:122px}
+.hand{display:flex;justify-content:center;padding:34px 10px 8px;margin:0 -16px;overflow-x:auto;scrollbar-width:none;min-height:122px}
 .hand::-webkit-scrollbar{display:none}
-.hand .card{margin-left:var(--ov,-18px);transition:transform .15s,filter .15s}
+.hand .card{margin-left:var(--ov,-18px);transition:translate .18s cubic-bezier(.2,.8,.3,1),filter .15s}
 .hand .card:first-child{margin-left:0}
-.hand.mine .card.ok{transform:translateY(-12px);cursor:pointer}
-.hand.mine .card.ok:hover{transform:translateY(-18px)}
+.hand.mine .card.ok{cursor:pointer}
+@media (hover:hover){.hand.mine .card.ok:hover{translate:0 -6px}}
+.hand.mine .card.sel,.hand.mine .card.sel:hover{translate:0 -28px;outline:3px dotted var(--accent);outline-offset:3px;z-index:2}
 .hand.mine .card.no{filter:brightness(.55) saturate(.6)}
-.hand .card.new{animation:fly .3s ease-out}
 .bar{display:flex;gap:10px;justify-content:center;margin-top:10px;flex-wrap:wrap}
 .bar .btn{width:auto;flex:1;max-width:200px}
 .lastbtn{background:var(--danger);color:#fff}
@@ -163,7 +170,7 @@ main.wide{max-width:560px}
 .colors button{height:70px;border-radius:14px;border:0;font-weight:800;color:#fff;font-size:1rem}
 .actions{display:flex;gap:10px;margin-top:16px}.actions .btn{flex:1}
 .sub{text-align:center;color:var(--muted);font-size:.85rem;margin:10px 0 0;min-height:1.2em}
-@media (prefers-reduced-motion:reduce){.card.fly,.hand .card.new,.catch{animation:none}}
+@media (prefers-reduced-motion:reduce){.catch{animation:none}.hand .card{transition:none}}
 </style>
 <script src="/firebase-config.js"></script>
 <script src="/account.js"></script>
@@ -171,7 +178,7 @@ main.wide{max-width:560px}
 <body>
 <header class="top">
   <a class="iconbtn" href="/" aria-label="All games" id="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
-  <span class="t">Color Clash</span>
+  <span class="t">Ena</span>
   <button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button>
 </header>
 
@@ -179,7 +186,8 @@ main.wide{max-width:560px}
   <!-- menu -->
   <section id="menu">
     <div class="hero">
-      <h1><span class="r">Co</span><span class="y">lor</span> <span class="g">Cla</span><span class="b">sh</span></h1>
+      <h1><span class="r">E</span><span class="y">n</span><span class="b">a</span></h1>
+      <p class="hint" style="margin-top:6px">Greek for “one”</p>
       <span class="online off" id="online"><i></i><span>Connecting…</span></span>
     </div>
     <div class="panel">
@@ -221,18 +229,19 @@ main.wide{max-width:560px}
   <!-- game -->
   <section id="game" hidden>
     <div class="opps" id="opps"></div>
+    <div class="mid">
     <p class="status" id="status" aria-live="polite"></p>
     <p class="substatus" id="substatus"></p>
     <div class="timer" id="timer" hidden><i id="timerbar"></i></div>
     <div class="center">
       <div class="dir" id="dir" aria-hidden="true"><svg viewBox="0 0 200 60" fill="none" stroke="#f3f1ec" stroke-width="3" stroke-linecap="round"><path d="M20 40 Q100 -10 180 40"/><path d="M168 28l12 12-16 4"/></svg></div>
       <button class="pile" id="drawpile" type="button" aria-label="Draw a card"><span class="card big back"><span class="win"></span></span><span class="cnt" id="deckcnt"></span></button>
-      <div class="pile" id="discard" aria-live="polite"></div>
+      <div class="pile" id="discard" role="button" aria-label="Play the picked card"><span class="swatch"></span></div>
+    </div>
     </div>
     <div class="hand" id="hand" aria-label="Your cards"></div>
     <div class="bar">
       <button class="btn lastbtn" id="lastcard" type="button" hidden>Last card!</button>
-      <button class="btn" id="playdrawn" type="button" hidden>Play it</button>
       <button class="btn ghost" id="keep" type="button" hidden>Keep it</button>
     </div>
     <div class="actions" id="actions" hidden>
@@ -259,7 +268,8 @@ main.wide{max-width:560px}
   <h3 id="howtitle">How to play</h3>
   <ul>
     <li>Everyone starts with 7 cards. On your turn, play a card that matches the top card's color, number or symbol. Wild cards go on anything.</li>
-    <li>Can't play? Tap the deck to draw one. If it fits you can play it right away, or keep it.</li>
+    <li>Tap a card to pick it up. Tap it again, or tap the pile in the middle, to play it.</li>
+    <li>Can't play? Tap the deck to draw one. If it fits it's picked up for you, so you can play it right away, or keep it.</li>
     <li><b>Skip</b> skips the next player. <b>Reverse</b> turns play around (with two players it works like Skip). <b>+2</b> makes the next player draw 2 and miss their turn.</li>
     <li><b>Wild</b> lets you pick the color. <b>Wild +4</b> also makes the next player draw 4 and miss their turn, but you can only play it when you have no card of the current color.</li>
     <li>When you're down to one card, tap <b>Last card!</b> If someone catches you before you do (and before the next player moves), you draw 2.</li>
@@ -447,7 +457,30 @@ setInterval(()=>{if(!G||!G.E||G.mode==='bots')return;const E=G.E;if(E.over)retur
 function act(a){if(!G)return;if(G.E)G.E.act(G.me,a);else G.link.send({to:0,m:{t:'act',a}})}
 
 // ---------- drawing the table ----------
-let V=null,H={cards:[],pend:null},prevHand=new Set(),prevTop=null;
+let V=null,H={cards:[],pend:null},prevTop=null,prevCounts=[],sel=null,sentId=null,myFly=null;
+const COLHEX={r:'#e5484d',y:'#e8b520',g:'#2fa866',b:'#3b7cf0'};
+const RM=matchMedia('(prefers-reduced-motion: reduce)');
+const EASE='cubic-bezier(.25,.8,.3,1)';
+const center=r=>[r.left+r.width/2,r.top+r.height/2];
+const cardBox=(r,w,h)=>{const [x,y]=center(r);return {left:x-w/2,top:y-h/2,width:w,height:h}};
+// a card flying across the screen: it sits where it lands and is animated in from where it started
+function flyCard(html,from,to,o={}){
+  const w=document.createElement('div');w.className='flyer';
+  w.style.cssText=`left:${to.left}px;top:${to.top}px;width:${to.width}px;height:${to.height}px`;w.innerHTML=html;document.body.appendChild(w);
+  const [fx,fy]=center(from),[tx,ty]=center(to),s=from.width/to.width;
+  const a=w.animate([{transform:`translate(${fx-tx}px,${fy-ty}px) scale(${s}) rotate(${o.r0||0}deg)`,opacity:o.o0??1},
+    {transform:`translate(${(fx-tx)*.45}px,${(fy-ty)*.45-24}px) scale(${(s+1)/2*1.08}) rotate(${((o.r0||0)+(o.rot||0))/2}deg)`,opacity:1,offset:.45},
+    {transform:`translate(0,0) scale(1) rotate(${o.rot||0}deg)`,opacity:o.o1??1}],
+    {duration:RM.matches?0:(o.dur||430),delay:o.delay||0,easing:EASE,fill:'both'});
+  return {w,a}}
+const randRot=()=>+(Math.random()*18-9).toFixed(1);
+// the discard pile keeps the last few cards, each at a slight angle
+function pushDiscard(id,color,rot,hidden){const d=$('discard');
+  for(const c of d.querySelectorAll('.pc .card'))c.style.boxShadow='';
+  const pc=document.createElement('span');pc.className='pc';pc.style.transform=`rotate(${rot}deg)`;pc.innerHTML=cardHTML(id,'big',color);
+  if(hidden)pc.style.visibility='hidden';d.insertBefore(pc,d.querySelector('.swatch'));
+  const all=d.querySelectorAll('.pc');for(let i=0;i<all.length-3;i++)all[i].remove();return pc}
+const oppTile=k=>$('opps').querySelector(`.opp[data-k="${k}"]`);
 function show(pub,hand){V=pub;H=hand||H;render()}
 function render(){
   if(!G||!V)return;const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over;
@@ -455,26 +488,59 @@ function render(){
   const order=[];for(let i=1;i<n;i++)order.push((me+i*1)%n);
   $('opps').innerHTML=order.map(k=>{const s=V.seats[k];const av=s.av!=null&&window.Acct?Acct.avatar(s.av,34):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
     const tag=s.count===1?(V.catchable===k&&k!==me?`<button class="catch" type="button" data-catch="${k}">Catch!</button>`:s.called?'<span class="uno">Last card</span>':''):'';
-    return `<div class="opp${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}"><span class="w">${s.wins||''}</span>${tag}<span class="av">${av}</span><span class="nm">${esc(s.name)}</span><span class="ct"><i></i>${s.count}</span></div>`}).join('');
+    return `<div class="opp${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}" data-k="${k}"><span class="w">${s.wins||''}</span>${tag}<span class="av">${av}</span><span class="nm">${esc(s.name)}</span><span class="ct"><i></i>${s.count}</span></div>`}).join('');
   for(const b of $('opps').querySelectorAll('[data-catch]'))b.onclick=()=>{act({a:'catch',target:+b.dataset.catch});blip(880,.1,'square',.05)};
   $('dir').classList.toggle('ccw',V.dir<0);
   // discard pile
-  if(V.top!==prevTop){$('discard').innerHTML=cardHTML(V.top,'big fly',V.color)+`<span class="swatch" style="background:${({r:'#e5484d',y:'#e8b520',g:'#2fa866',b:'#3b7cf0'})[V.color]}"></span>`;if(prevTop!=null)blip(520,.05,'triangle',.05);prevTop=V.top}
-  else{const sw=$('discard').querySelector('.swatch');if(sw)sw.style.background=({r:'#e5484d',y:'#e8b520',g:'#2fa866',b:'#3b7cf0'})[V.color]}
+  const newRound=G.pileRound!==V.round;
+  if(newRound){G.pileRound=V.round;for(const pc of $('discard').querySelectorAll('.pc'))pc.remove();pushDiscard(V.top,V.color,randRot(),false);prevTop=V.top;
+    if(myFly){clearTimeout(myFly.t);myFly.w.remove();myFly=null}sentId=null;sel=null}
+  else if(V.top!==prevTop){
+    let fl=null,rot;
+    if(myFly&&myFly.id===V.top){fl=myFly;rot=myFly.rot;clearTimeout(myFly.t);myFly=null}
+    else{rot=randRot();const l=V.last;
+      if(l&&l.a==='play'&&l.id===V.top){let from=null;
+        if(l.k===me){const el=$('hand').querySelector(`.card[data-id="${l.id}"]`);if(el)from=el.getBoundingClientRect()}
+        else{const t=oppTile(l.k);if(t)from=cardBox(t.getBoundingClientRect(),42,62)}
+        if(from)fl=flyCard(cardHTML(V.top,'big',V.color),from,$('discard').getBoundingClientRect(),{rot,r0:randRot()*2})}}
+    const pc=pushDiscard(V.top,V.color,rot,!!fl);
+    if(fl)fl.a.finished.then(()=>{pc.style.visibility='';fl.w.remove();blip(520,.05,'triangle',.05)}).catch(()=>{pc.style.visibility='';fl.w.remove()});
+    else blip(520,.05,'triangle',.05);
+    prevTop=V.top}
+  $('discard').querySelector('.swatch').style.background=COLHEX[V.color];
+  // other players drawing: card backs fly from the deck to their seat
+  const deckR=$('drawpile').querySelector('.card').getBoundingClientRect();
+  if(!newRound)V.seats.forEach((s,k)=>{if(k===me)return;const was=prevCounts[k];if(was==null||s.count<=was)return;const t=oppTile(k);if(!t)return;
+    const to=cardBox(t.getBoundingClientRect(),42,62);
+    for(let i=0;i<Math.min(4,s.count-was);i++){const f=flyCard('<span class="card back"><span class="win"></span></span>',deckR,to,{delay:i*110,dur:380,o1:.2});f.a.finished.then(()=>f.w.remove()).catch(()=>f.w.remove())}});
+  prevCounts=V.seats.map(s=>s.count);
   $('deckcnt').textContent=V.deck+' left';
   const canDraw=myTurn&&H.pend==null;$('drawpile').classList.toggle('can',canDraw);$('drawpile').disabled=!canDraw;
   // my hand
-  const cards=H.cards.slice().sort((a,b)=>{const A=card(a),B=card(b),o='rygbw';return o.indexOf(A.c)-o.indexOf(B.c)||String(A.v).localeCompare(String(B.v),undefined,{numeric:true})});
-  const okSet=new Set(myTurn?cards.filter(id=>(H.pend==null||id===H.pend)&&playableLocal(id)):[]);
+  if(sentId!=null&&!H.cards.includes(sentId))sentId=null;
+  const cards=H.cards.filter(id=>id!==sentId).sort((a,b)=>{const A=card(a),B=card(b),o='rygbw';return o.indexOf(A.c)-o.indexOf(B.c)||String(A.v).localeCompare(String(B.v),undefined,{numeric:true})});
+  const okSet=new Set(myTurn&&sentId==null?cards.filter(id=>(H.pend==null||id===H.pend)&&playableLocal(id)):[]);
+  G.okSet=okSet;
+  if(myTurn&&H.pend!=null&&okSet.has(H.pend))sel=H.pend;
+  if(sel!=null&&!okSet.has(sel))sel=null;
   const handEl=$('hand');handEl.classList.toggle('mine',myTurn);
+  // remember where each card was, so the hand can slide into its new shape
+  const was=new Map();for(const el of handEl.querySelectorAll('.card'))was.set(+el.dataset.id,[el.offsetLeft-handEl.scrollLeft,el.offsetTop]);
   handEl.style.setProperty('--ov',cards.length>12?'-38px':cards.length>8?'-30px':cards.length>5?'-20px':'-6px');
-  handEl.innerHTML=cards.map(id=>cardHTML(id,(myTurn?(okSet.has(id)?'ok':'no'):'')+(prevHand.size&&!prevHand.has(id)?' new':''))).join('');
-  prevHand=new Set(cards);
-  for(const el of handEl.querySelectorAll('.card'))el.onclick=()=>tapCard(+el.dataset.id,okSet);
+  handEl.innerHTML=cards.map(id=>cardHTML(id,(myTurn?(okSet.has(id)?'ok':'no'):'')+(id===sel?' sel':''))).join('');
+  let nNew=0;const dealing=cards.filter(id=>!was.has(id)).length>3;
+  for(const el of handEl.querySelectorAll('.card')){const id=+el.dataset.id,o=was.get(id);
+    el.onclick=()=>tapCard(id);
+    if(RM.matches)continue;
+    if(o){const dx=o[0]-(el.offsetLeft-handEl.scrollLeft),dy=o[1]-el.offsetTop;if(Math.abs(dx)+Math.abs(dy)>1)el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:280,easing:EASE})}
+    else{const r=el.getBoundingClientRect(),[dx0,dy0]=center(deckR),[x,y]=center(r);
+      el.animate([{transform:`translate(${dx0-x}px,${dy0-y}px) scale(1.3) rotate(-10deg)`,opacity:0},{opacity:1,offset:.15},{transform:'none',opacity:1}],
+        {duration:450,delay:nNew*(dealing?55:120),easing:EASE,fill:'backwards'});nNew++}}
+  $('discard').classList.toggle('target',sel!=null);
   // buttons
   const mine=V.seats[me];
   $('lastcard').hidden=!(!V.over&&!mine.called&&(H.cards.length===1&&V.catchable===me||H.cards.length===2&&myTurn&&okSet.size>0));
-  $('playdrawn').hidden=!(myTurn&&H.pend!=null);$('keep').hidden=!(myTurn&&H.pend!=null);
+  $('keep').hidden=!(myTurn&&H.pend!=null);
   // status
   const st=$('status'),who=k=>k===me?'You':V.seats[k].name;
   if(V.over){const w=V.winner;st.textContent=w===me?'You win the round!':who(w)+' wins the round';st.className='status '+(w===me?'win':'lose');
@@ -496,20 +562,35 @@ function describe(l,me){if(!l)return '';const who=k=>k===me?'You':V.seats[k].nam
   if(l.a==='start')return 'New round. Match the top card.';return ''}
 function playableLocal(id){const c=card(id),t=card(V.top);if(c.v==='w4')return !H.cards.some(x=>card(x).c===V.color);return c.c==='w'||c.c===V.color||c.v===t.v}
 let picking=null;
-function tapCard(id,okSet){if(!okSet.has(id))return;const c=card(id);
-  if(H.cards.length===2&&!V.seats[G.me].called){/* you can still call after playing, until someone catches you */}
+// tap a card to pick it up; tap it again (or the pile) to play it
+function tapCard(id){if(!G||!G.okSet||!G.okSet.has(id))return;
+  if(sel===id){playSel();return}
+  sel=id;paintSel();blip(440,.03,'triangle',.03)}
+function paintSel(){for(const el of $('hand').querySelectorAll('.card'))el.classList.toggle('sel',+el.dataset.id===sel);$('discard').classList.toggle('target',sel!=null)}
+function playSel(){if(sel==null)return;const id=sel,c=card(id);
   if(c.c==='w'){picking=id;$('colorpick').showModal();return}
-  act({a:'play',id})}
-for(const b of document.querySelectorAll('#colorpick [data-c]'))b.onclick=()=>{$('colorpick').close();if(picking!=null)act({a:'play',id:picking,color:b.dataset.c});picking=null};
+  launch(id)}
+// send the card flying to the pile straight away, then tell the game
+function launch(id,color){
+  const el=$('hand').querySelector(`.card[data-id="${id}"]`),to=$('discard').getBoundingClientRect();
+  const from=el?el.getBoundingClientRect():cardBox($('hand').getBoundingClientRect(),62,92);
+  const c=card(id),rot=randRot(),f=flyCard(cardHTML(id,'big',c.c==='w'?color:null),from,to,{rot});
+  if(myFly){clearTimeout(myFly.t);myFly.w.remove()}
+  // if the move never lands (it was refused, or the connection dropped), put the card back
+  myFly={id,rot,w:f.w,a:f.a,t:setTimeout(()=>{if(myFly&&myFly.id===id){myFly.w.remove();myFly=null;sentId=null;render()}},4000)};
+  sentId=id;sel=null;
+  act(color?{a:'play',id,color}:{a:'play',id});
+  if(G&&G.mode==='guest')render()}
+for(const b of document.querySelectorAll('#colorpick [data-c]'))b.onclick=()=>{$('colorpick').close();if(picking!=null)launch(picking,b.dataset.c);picking=null};
 $('colorpick').addEventListener('cancel',()=>{picking=null});
-$('drawpile').onclick=()=>{act({a:'draw'});blip(380,.05,'triangle',.04)};
-$('playdrawn').onclick=()=>{if(H.pend==null)return;const c=card(H.pend);if(c.c==='w'){picking=H.pend;$('colorpick').showModal()}else act({a:'play',id:H.pend})};
+$('drawpile').onclick=()=>{sel=null;act({a:'draw'});blip(380,.05,'triangle',.04)};
+$('discard').onclick=()=>{if(sel!=null)playSel()};
 $('keep').onclick=()=>act({a:'keep'});
 $('lastcard').onclick=()=>{act({a:'call'});blip(880,.12,'triangle',.07)};
 $('again').onclick=()=>{if(!G||!G.E)return;G.E.newRound()};
 
 // ---------- screens ----------
-function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');prevTop=null;prevHand=new Set()}
+function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');prevTop=null;prevCounts=[];sel=null;sentId=null;if(myFly){clearTimeout(myFly.t);myFly.w.remove();myFly=null}if(G)G.pileRound=null}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
 function leaveGame(){if(G){clearTimeout(G.botTurn);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
 $('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
