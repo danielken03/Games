@@ -102,13 +102,25 @@ main{max-width:460px;margin:0 auto;padding:0 16px 40px}
 
 main{max-width:520px}
 .poolwrap{display:flex;gap:10px;justify-content:center;align-items:stretch;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
-.power{position:relative;width:46px;flex:none;border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden;touch-action:none}
+.side{display:flex;flex-direction:column;gap:10px;width:46px;flex:none}
+.power{position:relative;width:46px;flex:1;border-radius:14px;background:var(--surface);border:1px solid var(--line);overflow:hidden;touch-action:none}
 .power .track{position:absolute;left:50%;top:14px;bottom:30px;width:18px;margin-left:-9px;border-radius:9px;background:linear-gradient(#6fd08c,#ffd166 50%,#ff6b4a);overflow:hidden}
 .power .fill{position:absolute;left:0;right:0;top:0;bottom:0;background:var(--line)}
 .power .tick{position:absolute;left:0;right:0;height:1px;background:rgba(0,0,0,.35)}
 .power.off{opacity:.35}
 .power .lbl{position:absolute;bottom:8px;left:0;right:0;text-align:center;font-size:.62rem;font-weight:700;color:var(--faint)}
 .power .lbl.on{color:var(--ink);font-size:.72rem}
+.cueball{position:relative;border-radius:50%;background:radial-gradient(circle at 36% 30%,#fff,#ece8de 55%,#b9b2a2);box-shadow:0 3px 8px rgba(0,0,0,.45)}
+.cueball .dot{position:absolute;width:22%;height:22%;margin:-11% 0 0 -11%;border-radius:50%;background:#e5484d;box-shadow:0 0 0 1px rgba(0,0,0,.25);left:50%;top:50%;pointer-events:none}
+.spinbtn{width:46px;height:46px;flex:none;padding:0;border:0;cursor:pointer;touch-action:none}
+.spinbtn.off{opacity:.35;pointer-events:none}
+.spinov{position:fixed;inset:0;z-index:50;display:flex;align-items:center;justify-content:center;background:rgba(0,0,0,0);transition:background .25s;touch-action:none}
+.spinov.show{background:rgba(0,0,0,.6)}
+.spinov[hidden]{display:none}
+.spinov .cueball{width:min(68vw,280px);height:min(68vw,280px);transform-origin:0 0;cursor:crosshair}
+.spinov .cueball .dot{width:16%;height:16%;margin:-8% 0 0 -8%}
+.spinov .ring{position:absolute;inset:15%;border-radius:50%;border:2px dashed rgba(0,0,0,.18);pointer-events:none}
+.spinov .hair{position:absolute;background:rgba(0,0,0,.12);pointer-events:none}
 #table{display:block;touch-action:none;border-radius:18px}
 .grp{display:flex;gap:2px;flex-wrap:wrap;max-width:110px}
 .pl.r .grp{justify-content:flex-end}
@@ -194,9 +206,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <p class="status" id="status" aria-live="polite"></p>
     <p class="substatus" id="substatus"></p>
     <div class="poolwrap" id="poolwrap">
+      <div class="side" id="side">
       <div class="power off" id="power" aria-label="Power: drag down, then let go to shoot" role="slider" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0" tabindex="0"><div class="track"><div class="fill" id="pfill"></div><i class="tick" style="top:25%"></i><i class="tick" style="top:50%"></i><i class="tick" style="top:75%"></i></div><div class="lbl" id="plbl">POWER</div></div>
+      <button type="button" class="cueball spinbtn off" id="spinbtn" aria-label="Spin: choose where the cue strikes the ball"><i class="dot" id="spindot"></i></button>
+      </div>
       <canvas id="table" aria-label="Pool table"></canvas>
     </div>
+    <div class="spinov" id="spinov" hidden><div class="cueball" id="bigball" role="slider" aria-label="Spin" tabindex="0"><i class="hair" style="left:50%;top:8%;bottom:8%;width:1px"></i><i class="hair" style="top:50%;left:8%;right:8%;height:1px"></i><i class="ring"></i><i class="dot" id="bigdot"></i></div></div>
     <div class="actions" id="actions" hidden>
       <button class="btn" id="again" type="button">Play again</button>
       <button class="btn ghost" id="leave2" type="button">Leave</button>
@@ -212,6 +228,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <ul>
     <li><b>Aim:</b> drag on the table to swing the cue left or right around the cue ball. It moves with your finger and never jumps to where you touch. The white line shows where the cue ball goes; the ball it will hit gets a white ring and a short line showing where it heads.</li>
     <li><b>Shoot:</b> drag down on the power meter on the left, then let go. Drag back to the top to cancel.</li>
+    <li><b>Spin:</b> tap the white ball under the power meter and drag the red dot to where the cue should strike. High rolls on after the hit, low pulls back, and left or right bends the bounce off a cushion. Tap anywhere else to lock it in. Spin resets after each shot.</li>
     <li>The table is open after the break. The first ball you pot makes that your group: solids (1-7) or stripes (9-15).</li>
     <li>Pot one of yours and you shoot again. Clear your group, then pot the 8 to win.</li>
     <li><b>Fouls</b> (your opponent gets the cue ball anywhere): potting the cue ball, missing every ball, hitting the other group (or the 8) first, or no ball reaching a cushion after the hit.</li>
@@ -370,20 +387,26 @@ function rack(seed){RND=seed==null?Math.random:seeded(seed);
   RND=Math.random;return balls}
 const cloneBalls=bs=>bs.map(b=>({...b,q:b.q.slice()}));
 // run a shot to the end. rec: record frames for the animation. Returns events for the rules.
-function simulate(balls,angle,power,rec){
+function simulate(balls,angle,power,rec,spin){
   const bs=cloneBalls(balls).map(b=>({...b,vx:0,vy:0}));const cue=bs.find(b=>b.id===0);
   const sp=power*MAXV;cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;
+  // spin on the cue ball: f is top (+) or bottom (-), s is right (+) or left (-). It wears off as the ball rolls.
+  let sf=spin?Math.max(-1,Math.min(1,+spin.y||0)):0,ss=spin?Math.max(-1,Math.min(1,+spin.x||0)):0,cueHit=false;
   const ev={first:null,potted:[],rail:false,railAfter:false,touched:false},frames=[];const dt=1/240;let t=0;
   for(let step=0;step<240*25;step++){t+=dt;let moving=false;
     for(const b of bs){if(!b.in)continue;const v=Math.hypot(b.vx,b.vy);if(v<.5){b.vx=b.vy=0;continue}moving=true;
-      const nv=Math.max(0,v-(FRICTION+DRAG*v*v)*dt);b.vx*=nv/v;b.vy*=nv/v;b.x+=b.vx*dt;b.y+=b.vy*dt;
+      const nv=Math.max(0,v-(FRICTION+DRAG*v*v)*dt);
+      if(b.id===0&&(sf||ss)){const k=Math.exp(-v*dt/1400);sf*=k;ss*=k}b.vx*=nv/v;b.vy*=nv/v;b.x+=b.vx*dt;b.y+=b.vy*dt;
       // roll: turn about the axis across the direction of travel
       const ang=nv*dt/R;if(ang>0){const ax=-b.vy/nv,ay=b.vx/nv,s=Math.sin(ang/2);b.q=qnorm(qmul([Math.cos(ang/2),ax*s,ay*s,0],b.q))}}
     // balls hitting balls
     for(let i=0;i<bs.length;i++){const a=bs[i];if(!a.in)continue;for(let j=i+1;j<bs.length;j++){const c=bs[j];if(!c.in)continue;
       const dx=c.x-a.x,dy=c.y-a.y,d2=dx*dx+dy*dy;if(d2>=4*R*R||d2===0)continue;const d=Math.sqrt(d2),nx=dx/d,ny=dy/d;
       const rv=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;const ov=2*R-d;a.x-=nx*ov/2;a.y-=ny*ov/2;c.x+=nx*ov/2;c.y+=ny*ov/2;
-      if(rv>0){const jn=rv*(1+BALL_E)/2;a.vx-=jn*nx;a.vy-=jn*ny;c.vx+=jn*nx;c.vy+=jn*ny;
+      if(rv>0){const cb=a.id===0?a:c.id===0?c:null,pre=cb&&!cueHit?[cb.vx,cb.vy]:null;
+        const jn=rv*(1+BALL_E)/2;a.vx-=jn*nx;a.vy-=jn*ny;c.vx+=jn*nx;c.vy+=jn*ny;
+        // follow or draw: on its first hit, the cue ball's spin pushes it on along (or back from) the way it was going
+        if(pre){cueHit=true;if(sf){cb.vx+=pre[0]*.6*sf;cb.vy+=pre[1]*.6*sf;sf=0}}
         if(a.id===0&&ev.first==null)ev.first=c.id;else if(c.id===0&&ev.first==null)ev.first=a.id;ev.touched=true}}}
     // cushions and jaws
     for(const b of bs){if(!b.in)continue;
@@ -392,7 +415,10 @@ function simulate(balls,angle,power,rec){
         // which side of the cushion is the table: push the ball back toward the inside
         const inside=y1===y2?(y1===0?1:-1):(x1===0?1:-1);const nx=y1===y2?0:inside,ny=y1===y2?inside:0;
         const dist=(b.x-px)*nx+(b.y-py)*ny;if(dist<R&&dist>-R){const vn=b.vx*nx+b.vy*ny;b.x+=(R-dist)*nx;b.y+=(R-dist)*ny;
-          if(vn<0){b.vx-=(1+RAIL_E)*vn*nx;b.vy-=(1+RAIL_E)*vn*ny;b.vx*=.97;b.vy*=.97;ev.rail=true;if(ev.first!=null)ev.railAfter=true}}}
+          if(vn<0){const dx0=b.vx,dy0=b.vy;b.vx-=(1+RAIL_E)*vn*nx;b.vy-=(1+RAIL_E)*vn*ny;b.vx*=.97;b.vy*=.97;ev.rail=true;if(ev.first!=null)ev.railAfter=true;
+            // side spin bends the bounce: push along the cushion toward the side of the ball that was struck
+            if(b.id===0&&ss){const sp0=Math.hypot(dx0,dy0)||1;let rx=-dy0/sp0,ry=dx0/sp0;const rn=rx*nx+ry*ny;rx-=rn*nx;ry-=rn*ny;const rl=Math.hypot(rx,ry);
+              if(rl>.05){b.vx+=rx/rl*ss*-vn*.55;b.vy+=ry/rl*ss*-vn*.55}else{b.vx+=-ny*ss*-vn*.55;b.vy+=nx*ss*-vn*.55}ss*=.4}}}}
       for(const [jx,jy] of JAWS){const dx=b.x-jx,dy=b.y-jy,d=Math.hypot(dx,dy);if(d<R+JR&&d>0){const nx=dx/d,ny=dy/d,vn=b.vx*nx+b.vy*ny;b.x=jx+nx*(R+JR);b.y=jy+ny*(R+JR);
           if(vn<0){b.vx-=(1+RAIL_E)*vn*nx;b.vy-=(1+RAIL_E)*vn*ny;ev.rail=true;if(ev.first!=null)ev.railAfter=true}}}
       // into a pocket?
@@ -411,7 +437,7 @@ for(const k of ['green','blue'])$('felt'+k).onclick=()=>{felt=k;try{localStorage
 paintFelt();
 function sizeTable(){const wrap=$('poolwrap');const availW=Math.min(innerWidth-32,520)-56,availH=Math.max(360,innerHeight-250);
   const W=(TW+2*RAIL),H=(TH+2*RAIL);S=Math.min(availW/W,availH/H);dpr=Math.min(3,window.devicePixelRatio||1);
-  cv.style.width=W*S+'px';cv.style.height=H*S+'px';cv.width=Math.round(W*S*dpr);cv.height=Math.round(H*S*dpr);$('power').style.height=H*S+'px';bgCanvas=null;ballCache={}}
+  cv.style.width=W*S+'px';cv.style.height=H*S+'px';cv.width=Math.round(W*S*dpr);cv.height=Math.round(H*S*dpr);$('side').style.height=H*S+'px';bgCanvas=null;ballCache={}}
 addEventListener('resize',()=>{if(g)sizeTable()});
 const tx=x=>(x+RAIL)*S*dpr,ty=y=>(y+RAIL)*S*dpr;
 function drawBg(){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d'),k=S*dpr;
@@ -514,7 +540,7 @@ function paintStatus(){
   st.textContent=mine?(g.isBreak?'Your break':'Your shot'):(g.mode==='bot'?'Bot is lining up…':g.oppName+"'s shot");
   if(mine&&!g.note)$('substatus').textContent=g.bih?(g.kitchen?'Drag the cue ball anywhere below the line, then shoot.':'Ball in hand: drag the cue ball anywhere.'):(cleared(g.me)?'Pot the 8 to win.':'');
   if(g.note){$('substatus').textContent=g.note;g.note=''}
-  $('power').classList.toggle('off',!canAim())}
+  $('power').classList.toggle('off',!canAim());$('spinbtn').classList.toggle('off',!canAim());if(!canAim())closeSpin(true)}
 // the rules, from what happened in the shot
 function judge(p,ev){
   const wasCleared=cleared(p),grp=g.groups[p],pot=ev.potted,scratch=pot.includes(0),eight=pot.includes(8);
@@ -536,7 +562,7 @@ function judge(p,ev){
 // play a shot: run it, animate it, then apply the rules
 function shoot(p,shot,final){
   if(g.busy)return;g.busy=true;const cue=g.balls.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}
-  const res=simulate(g.balls,shot.a,shot.p,true);const gg=g;let f=0;blip(180+shot.p*200,.08,'triangle',.08);
+  const res=simulate(g.balls,shot.a,shot.p,true,{x:shot.sx||0,y:shot.sy||0});const gg=g;let f=0;blip(180+shot.p*200,.08,'triangle',.08);
   const tick=()=>{if(g!==gg)return;if(f<res.frames.length){const fr=res.frames[f];g.balls.forEach((b,i)=>{b.x=fr[i][0];b.y=fr[i][1];b.in=!!fr[i][2];b.q=fr[i].slice(3)});f+=1;render();requestAnimationFrame(tick);return}
     // online, the shooter's result is the one that counts (the two screens can differ by a hair)
     const out=final||res;g.balls=cloneBalls(out.balls);const ev=out.ev;
@@ -570,13 +596,37 @@ pw.addEventListener('pointercancel',()=>{pdrag=null;g.pull=0;paintPower();render
 pw.addEventListener('keydown',e=>{if(!canAim())return;if(e.key==='ArrowDown'){g.pull=Math.min(1,g.pull+.05);paintPower();render()}else if(e.key==='ArrowUp'){g.pull=Math.max(0,g.pull-.05);paintPower();render()}
   else if(e.key==='Enter'||e.key===' '){e.preventDefault();const p=g.pull;g.pull=0;paintPower();if(p>.03)myShot(p)}else if(e.key==='ArrowLeft'||e.key==='ArrowRight'){g.angle+=(e.key==='ArrowLeft'?-1:1)*.01;render()}});
 function paintPower(){const p=g?g.pull:0,l=$('plbl');$('pfill').style.top=p*100+'%';l.textContent=p>0?Math.round(p*100)+'%':'POWER';l.classList.toggle('on',p>0);pw.setAttribute('aria-valuenow',Math.round(p*100))}
-function myShot(power){const cue=g.balls.find(b=>b.id===0),shot={a:g.angle,p:power};if(g.bih){shot.cx=cue.x;shot.cy=cue.y}
+// ---------- spin: tap the small ball, drag the red dot on the big one, tap outside to lock it in ----------
+const spin={x:0,y:0},SPIN_MAX=.7;// the dot can go 70% of the way to the edge
+const sbtn=$('spinbtn'),sov=$('spinov'),big=$('bigball');let spinOpen=false,spinDrag=false;
+function placeDot(el,max){el.style.left=(50+spin.x*max*50)+'%';el.style.top=(50-spin.y*max*50)+'%'}
+function paintSpin(){placeDot($('spindot'),SPIN_MAX);placeDot($('bigdot'),SPIN_MAX)}
+// the big ball grows out of the small one and shrinks back into it
+function flipFrom(){const a=sbtn.getBoundingClientRect(),b=big.getBoundingClientRect();return `translate(${a.left-b.left}px,${a.top-b.top}px) scale(${a.width/b.width})`}
+function openSpin(){if(!canAim()||spinOpen)return;spinOpen=true;paintSpin();sov.hidden=false;big.style.transition='none';big.style.transform=flipFrom();sbtn.style.visibility='hidden';
+  big.getBoundingClientRect();requestAnimationFrame(()=>{big.style.transition='transform .28s cubic-bezier(.2,.8,.2,1)';big.style.transform='none';sov.classList.add('show');big.focus()})}
+function closeSpin(now){if(!spinOpen)return;spinOpen=false;spinDrag=false;paintSpin();
+  if(now){sov.hidden=true;sov.classList.remove('show');sbtn.style.visibility='';return}
+  big.style.transition='transform .25s cubic-bezier(.4,0,.6,1)';big.style.transform=flipFrom();sov.classList.remove('show');
+  setTimeout(()=>{if(spinOpen)return;sov.hidden=true;sbtn.style.visibility=''},260)}
+function spinAt(e){const r=big.getBoundingClientRect(),rad=r.width/2*SPIN_MAX;let x=(e.clientX-r.left-r.width/2)/rad,y=-(e.clientY-r.top-r.height/2)/rad;const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}
+  spin.x=Math.abs(x)<.04?0:x;spin.y=Math.abs(y)<.04?0:y;paintSpin()}
+sbtn.addEventListener('click',openSpin);
+big.addEventListener('pointerdown',e=>{e.stopPropagation();spinDrag=true;big.setPointerCapture(e.pointerId);spinAt(e)});
+big.addEventListener('pointermove',e=>{if(spinDrag)spinAt(e)});
+big.addEventListener('pointerup',()=>{spinDrag=false});big.addEventListener('pointercancel',()=>{spinDrag=false});
+sov.addEventListener('pointerdown',e=>{if(e.target===sov)closeSpin()});
+big.addEventListener('keydown',e=>{const k={ArrowLeft:[-.1,0],ArrowRight:[.1,0],ArrowUp:[0,.1],ArrowDown:[0,-.1]}[e.key];
+  if(k){e.preventDefault();let x=spin.x+k[0],y=spin.y+k[1];const d=Math.hypot(x,y);if(d>1){x/=d;y/=d}spin.x=x;spin.y=y;paintSpin()}else if(e.key==='Escape'||e.key==='Enter'||e.key===' '){e.preventDefault();closeSpin();sbtn.focus()}});
+paintSpin();
+function myShot(power){closeSpin(true);const cue=g.balls.find(b=>b.id===0),shot={a:g.angle,p:power};if(g.bih){shot.cx=cue.x;shot.cy=cue.y}
+  const r3=v=>Math.round(v*1000)/1000;if(spin.x||spin.y){shot.sx=r3(spin.x);shot.sy=r3(spin.y)}spin.x=spin.y=0;paintSpin();
   const res=shoot(g.me,shot);
   // the result goes along, rounded to keep the message small
   const r2=v=>Math.round(v*100)/100,r4=v=>Math.round(v*1e4)/1e4;
   if(g.mode==='net'&&res)g.link.send({t:'move',r:g.round,m:{shot,final:{balls:res.balls.map(b=>({id:b.id,x:r2(b.x),y:r2(b.y),in:b.in,q:b.q.map(r4)})),ev:res.ev}}})}
 function theirMove(m){if(!g||g.over||g.turn===g.me||!m||!m.shot||!m.final)return;
-  const s=m.shot;if(!(Number.isFinite(s.a)&&s.p>0&&s.p<=1))return;shoot(g.turn,s,m.final)}
+  const s=m.shot;if(!(Number.isFinite(s.a)&&s.p>0&&s.p<=1))return;for(const k of ['sx','sy'])if(s[k]!=null&&!(Math.abs(s[k])<=1))delete s[k];shoot(g.turn,s,m.final)}
 
 // ---------- bots ----------
 // The bot looks for straight pots: a clear line from the cue ball to the spot behind its ball, and from its ball to a pocket.
