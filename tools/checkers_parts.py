@@ -27,7 +27,7 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <h3 id="howtitle">How to play</h3>
   <ul>
     <li>Pieces move one square diagonally forward onto the dark squares. Tap a glowing piece, then a dot.</li>
-    <li>Jump over an opponent's piece into the empty square behind it to capture it. If you can jump, you must, and you keep jumping while you can.</li>
+    <li>Jump over an opponent's piece into the empty square behind it to capture it. Jumping is optional, but once you jump you keep jumping while you can.</li>
     <li>Reach the far side and your piece is crowned a king. Kings move and jump backwards too.</li>
     <li>Win by capturing every piece or leaving your opponent with no moves. Black moves first, and you swap colors every round.</li>
   </ul>
@@ -43,7 +43,7 @@ function newBoard(){const b=Array(64).fill('');for(let r=0;r<8;r++)for(let c=0;c
 const dirsOf=p=>isKing(p)?[[1,-1],[1,1],[-1,-1],[-1,1]]:p==='d'?[[1,-1],[1,1]]:[[-1,-1],[-1,1]];
 const inb=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
 const crowns=(p,to)=>(p==='d'&&(to>>3)===7)||(p==='r'&&(to>>3)===0);
-// every legal move for a side: jumps are compulsory and a jump keeps going while it can (crowning ends it)
+// every legal move for a side: jumps are optional, but a jump keeps going while it can (crowning ends it)
 function legal(b,s){const jumps=[],steps=[];
   for(let i=0;i<64;i++){const p=b[i];if(side(p)!==s)continue;const r=i>>3,c=i&7;
     (function jump(at,piece,path,caps){let more=false;const ar=at>>3,ac=at&7;
@@ -52,8 +52,8 @@ function legal(b,s){const jumps=[],steps=[];
         more=true;const np=path.concat(land),nc=caps.concat(mid);
         if(!isKing(piece)&&crowns(piece,land))jumps.push({path:np,caps:nc});else jump(land,piece,np,nc)}
       if(!more&&caps.length)jumps.push({path,caps})})(i,p,[i],[]);
-    if(!jumps.length)for(const [dr,dc] of dirsOf(p)){const nr=r+dr,nc=c+dc;if(inb(nr,nc)&&!b[nr*8+nc])steps.push({path:[i,nr*8+nc],caps:[]})}}
-  return jumps.length?jumps:steps}
+    for(const [dr,dc] of dirsOf(p)){const nr=r+dr,nc=c+dc;if(inb(nr,nc)&&!b[nr*8+nc])steps.push({path:[i,nr*8+nc],caps:[]})}}
+  return jumps.concat(steps)}
 function apply(b,m){const n=b.slice(),from=m.path[0],to=m.path[m.path.length-1];let p=n[from];n[from]='';for(const c of m.caps)n[c]='';
   if(!isKing(p)&&crowns(p,to))p=p.toUpperCase();n[to]=p;return n}
 const sameMove=(a,b)=>a.path.join()===b.path.join();
@@ -99,7 +99,7 @@ function render(){
   $('smme').textContent=count(g.me)+' pieces';$('smopp').textContent=count(other(g.me))+' pieces';
   $('plme').classList.toggle('turn',!g.over&&g.turn===g.me);$('plopp').classList.toggle('turn',!g.over&&g.turn!==g.me);
   if(!g.over){const st=$('status');st.className='status';st.textContent=g.turn===g.me?'Your turn':(g.mode==='bot'?'Bot is thinking…':g.oppName+"'s turn");
-    if(g.turn===g.me)$('substatus').textContent=g.moves.length&&g.moves[0].caps.length?'You must jump.':''}
+    if(g.turn===g.me)$('substatus').textContent=''}
   marks()}
 // play a whole move (all its hops), animating hop by hop; the piece is crowned when it lands for good
 function play(m,who){
