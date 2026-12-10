@@ -144,7 +144,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 // ---------- your username goes along when you look for a match or post a score ----------
 // (the server checks the sign-in token and uses your username and avatar)
-const MP=/\/api\/(mp|ttt|dab|bs|man|c4|bg|cards|ck|chess|pool|golf|ff|carrom|ws|leaderboard)$/,OPS=new Set(['queue','qpoll','room','join','quick']);
+const MP=/\/api\/(mp|ttt|dab|bs|man|c4|bg|cards|ck|chess|pool|golf|ff|carrom|ws|mj|leaderboard)$/,OPS=new Set(['queue','qpoll','room','join','quick']);
 
 window.fetch=async(input,init)=>{
   try{const url=typeof input==='string'?input:input.url,path=new URL(url,location.href).pathname;
@@ -157,7 +157,7 @@ window.fetch=async(input,init)=>{
 // ---------- friends: who's online, game invites, joining from an invite ----------
 const GAMES={gloop:['Gloop Gloop','/gloop/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Battleship','/battleship/'],man:['Mancala','/mancala/'],
   c4:['Connect Four','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Ena','/cards/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],pool:['Pool','/pool/'],
-  golf:['Mini Golf','/golf/'],ff:['Face Finder','/facefinder/'],carrom:['Carrom','/carrom/'],ws:['Wordsea','/wordsea/'],sudoku:['Sudoku','/sudoku/'],ms:['Minesweeper','/minesweeper/']};
+  golf:['Mini Golf','/golf/'],ff:['Face Finder','/facefinder/'],carrom:['Carrom','/carrom/'],ws:['Wordsea','/wordsea/'],mj:['Mahjong','/mahjong/'],sudoku:['Sudoku','/sudoku/'],ms:['Minesweeper','/minesweeper/']};
 A.GAMES=GAMES;
 const here=(()=>{const seg=location.pathname.split('/')[1]||'';for(const k in GAMES)if(GAMES[k][1]==='/'+seg+'/')return k;return ''})();
 A.invites=[];A.requests=0;

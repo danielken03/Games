@@ -389,6 +389,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
         <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
       </a>
     </li>
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-mj" aria-label="About Mahjong">?</button>
+      <a href="/mahjong/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><g transform="rotate(-10 24 34)"><rect x="10" y="16" width="24" height="32" rx="4" fill="#2b7a55"/><rect x="10" y="14" width="24" height="31" rx="4" fill="#f7f1e2"/><text x="22" y="37" font-family="Songti TC,Noto Serif TC,serif" font-weight="900" font-size="19" text-anchor="middle" fill="#b3202a">中</text></g><g transform="rotate(9 40 32)"><rect x="28" y="14" width="24" height="32" rx="4" fill="#2b7a55"/><rect x="28" y="12" width="24" height="31" rx="4" fill="#f7f1e2"/><circle cx="40" cy="27.5" r="8" fill="#1f7a46"/><circle cx="40" cy="27.5" r="6" fill="#f7f1e2"/><circle cx="40" cy="27.5" r="4.4" fill="#b3202a"/><circle cx="40" cy="27.5" r="2.4" fill="#f7f1e2"/><circle cx="40" cy="27.5" r="1.3" fill="#1d4e9e"/></g></svg></div>
+        <div>
+          <h2>Mahjong</h2>
+          <p class="desc">Hong Kong style. Build four sets and a pair with 3 faan to win. 4 players.</p>
+          <span class="online off" id="online-mj"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
   </ul>
   <h2 class="section">Single player</h2>
   <ul class="games">
@@ -443,6 +455,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/facefinder/"><span class="dot" style="background:#ece6da;box-shadow:inset 0 0 0 3px #ffd166"></span>Face Finder</a>
     <a class="item" href="/carrom/"><span class="dot" style="background:#e6c88f;box-shadow:inset 0 0 0 3px #55331b"></span>Carrom</a>
     <a class="item" href="/wordsea/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #6b4426"></span>Wordsea</a>
+    <a class="item" href="/mahjong/"><span class="dot" style="background:#f7f1e2;box-shadow:inset 0 0 0 3px #2b7a55"></span>Mahjong</a>
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
     <div class="sec">More</div>
@@ -611,6 +624,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/wordsea/">Play Wordsea</a></div>
 </div></dialog>
 
+<dialog id="dlg-mj" aria-labelledby="t-mj"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-mj">Mahjong</h3>
+  <p>Hong Kong style Mahjong for four, with no animal tiles. Draw and discard to build four sets (pungs, kongs and chows) and a pair. Take discards to finish sets, and win with at least 3 faan.</p>
+  <ul><li>Easy, Normal or Hard bots fill any empty seat</li><li>Find a match, or make a private room for friends</li><li>East round or full game, with or without flowers</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/mahjong/">Play Mahjong</a></div>
+</div></dialog>
+
 <dialog id="dlg-howto" aria-labelledby="t-howto"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
@@ -629,6 +651,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Face Finder</b><span>Tap a category, then a choice, to ask a question. Then tap the faces the answer rules out to flip them down. When you know, tap Make a guess, pick a face and confirm. A wrong guess loses.</span></div>
     <div><b>Carrom</b><span>Drag the striker along your baseline, then pull back anywhere and let go. Pocket one of yours to go again. Cover the queen by pocketing one of yours right after it.</span></div>
     <div><b>Wordsea</b><span>Tap a tile in your rack, then a square (or drag it there). Your word must join the tiles already down. Tap Play to score it, or tap a placed tile to take it back. Use all 7 tiles in one turn for a 50-point bonus.</span></div>
+    <div><b>Mahjong</b><span>Tap a tile, then tap it again to throw it. When a discard can finish a set or your hand, buttons appear: Win, Pung, Kong or Chow (chow only from the player on your left). You need 3 faan to win.</span></div>
     <div><b>Connect Four</b><span>Tap a column to drop a checker. Four in a row in any direction wins.</span></div>
     <div><b>Sudoku</b><span>Tap a square, then a number. Use Notes to pencil in candidates, and hold the hide button to see the board without them. Check marks mistakes but adds 30 seconds.</span></div>
     <div><b>Minesweeper</b><span>Tap to dig. Long-press, right-click or use Flag mode to flag a mine. Tap a number whose mines are all flagged to clear around it.</span></div>
@@ -852,6 +875,7 @@ const STATS=[
   ['ff','Face Finder',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['carrom','Carrom',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['ws','Wordsea',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
+  ['mj','Mahjong',[['bots','vs bots'],['online','Online']]],
   ['sudoku','Sudoku',[['easy','Easy solved'],['normal','Normal solved'],['hard','Hard solved']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time','solved'],
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
@@ -898,7 +922,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws',mj:'/api/mj'};
 async function refreshOnline(){
   if(document.hidden)return;
   for(const [k,url] of Object.entries(ONLINE)){const el=$('online-'+k),tx=el.querySelector('span');

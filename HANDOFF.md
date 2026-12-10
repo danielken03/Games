@@ -20,7 +20,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 
 ## What's built
 
-- **Multiplayer cards, in this order:** Gloop Gloop, Tic Tac Toe, Dots and Boxes, Battleship, Mancala, Connect Four, Backgammon, Ena (an Uno-like card game for 2 to 8 seats; renamed from Color Clash in Dec 2026, still at `/cards/` with stats key `cards`), Checkers, Chess, Pool, Mini Golf, Face Finder (a Guess Who-style game), Carrom, Wordsea (a Scrabble-style crossword tile game, Dec 2026, at `/wordsea/` with stats key `ws`).
+- **Multiplayer cards, in this order:** Gloop Gloop, Tic Tac Toe, Dots and Boxes, Battleship, Mancala, Connect Four, Backgammon, Ena (an Uno-like card game for 2 to 8 seats; renamed from Color Clash in Dec 2026, still at `/cards/` with stats key `cards`), Checkers, Chess, Pool, Mini Golf, Face Finder (a Guess Who-style game), Carrom, Wordsea (a Scrabble-style crossword tile game, Dec 2026, at `/wordsea/` with stats key `ws`), Mahjong.
 - **Single player section:** Sudoku and Minesweeper. Both have daily streaks.
 - **Bots:** every two-player game has Easy, Normal and Hard bots, private rooms and quick match. **Exception: Mini Golf has no bots** (owner's choice, Dec 2026): only solo 9 or 18 holes, and online. **Wordsea:** bots are one-on-one only. Online is 2 to 4 real players: quick match fills up to 4 (30 seconds after the second player joins), and private rooms have 2 to 4 seats, need at least 2 players to start, and leave empty seats empty (never bots) (owner's choice).
 - **Accounts:** per-game stats in View account, and leaderboards (Gloop, Sudoku, Minesweeper, Mini Golf) via `/api/times` and `/api/leaderboard`.
@@ -33,8 +33,9 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Games:** one folder per game, each with its own `index.html` and `icon.svg`.
 - **Server code:**
   - `lib/mp-core.js` is the shared two-player relay (rooms, quick match, results, Elo).
-  - `lib/fn/cards.js` is the Ena table lobby. Ena has no builder: edit `cards/index.html` directly (`tools/cards_body.html` is an old copy and is not used).
-  - `lib/tables.js` is a copy of the Ena table lobby turned into a reusable builder (options `prefix`, `game`, `quickMax`, `roomMax`, `minStart`). `lib/fn/ws.js` uses it for Wordsea (Redis keys start `ws:`). Ena still uses its own `cards.js`; it could move onto `tables.js` later.
+  - `lib/fn/cards.js` is the Ena table lobby (its own older copy; not yet switched to `lib/tables.js`). Ena has no builder: edit `cards/index.html` directly (`tools/cards_body.html` is an old copy and is not used).
+  - `lib/tables.js` is a copy of the Ena table lobby turned into a reusable builder (options `prefix`, `game`, `quickMax`, `roomMax`, `minStart`). `lib/fn/ws.js` uses it for Wordsea and `lib/fn/mj.js` for Mahjong (Redis keys start `ws:`). Ena still uses its own `cards.js`; it could move onto `tables.js` later.
+  - **Mahjong** (Dec 2026, `/mahjong/`, stats key `mj`) has no builder. Hong Kong style, no animal tiles, 3 faan minimum, half-shooter payments. Files: `mahjong/core.js` (tiles, shanten, hand readings; works in node for tests), `mahjong/rules-hk.js` (the HK scoring style: faan table, points, who pays), `mahjong/tiles.js` (original SVG tile art), `mahjong/index.html` (engine, bots, UI). **Scoring styles are modules:** a new style registers `MJ.styles.<id>` with the same shape as `rules-hk.js` (`score`, `points`, `settle`, `minFaan`, `rules`, `table`); the engine only calls those. Table rules on the menu: East round or full game, with or without flowers. Like Ena, the host's browser runs the game and empty seats become bots (quick match: Normal bots after the 30-second wait). Bot tuning is the `TUNE` object in `mahjong/index.html` (tested over thousands of simulated games: about 25 to 30% drawn hands; Hard beats Normal beats Easy). Elo is rated once per game for the top scorer.
   - `lib/fn/account.js` handles accounts, stats and friends.
   - `lib/fn/times.js` handles the leaderboards.
 - **Word list:** `words/enable.txt` is ENABLE (public domain, about 173,000 words, lowercase, one per line), served at `/words/enable.txt`. Wordsea uses it, and **Boggle should share the same file**.
@@ -71,7 +72,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 ## To-do list
 
 - **Boggle:** next, in a fresh chat. Reuse `words/enable.txt` (the trie code in `wordsea/index.html` can be copied). Needs an original name.
-- **Mahjong:** **Hong Kong style** (the owner learned it from friends in Malaysia, with no animal tiles). Keep scoring as its own module so other styles could be added later as modes.
+- **Mahjong:** more styles as modes (e.g. Malaysian with animal tiles), added as new `MJ.styles` modules.
 - **Yahtzee:** port from the owner's Android project once it's uploaded. The dice animation comes from that project.
 - **Ena:** custom cards mode, once the owner shares card ideas. (Dec 2026: tap a card to pick it, tap it again or the pile to play; cards fly between hands, deck and pile; pile sits mid-screen.)
 - **Battleship:** ship art from the owner. (Dec 2026: classes reworked to Bomber, Scout and Gunner, with drag-aimed Bomb, Airstrike and Torpedo.)
