@@ -109,8 +109,10 @@ main.wide{max-width:560px}
 .opp .av{width:34px;height:34px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surface2);border:1px solid var(--line2);font-size:.85rem}
 .opp .av .acct-av{width:100%;height:100%}
 .opp .nm{font-size:.75rem;font-weight:700;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-.opp .ct{display:flex;align-items:center;gap:4px;font-size:.78rem;font-weight:700;color:var(--muted)}
-.opp .ct i{width:10px;height:14px;border-radius:2px;background:#3b3b3b;border:1px solid #5a5a5a}
+.opp .ct{display:flex;align-items:center;gap:6px;font-family:var(--display);font-size:1rem;font-weight:800;color:var(--ink)}
+/* a mini copy of the card back */
+.opp .ct i{width:18px;height:27px;border-radius:3px;display:grid;place-items:center;background:repeating-linear-gradient(45deg,#2a2a2a 0 3px,#232323 0 6px);box-shadow:inset 0 0 0 1.5px #3d3d3d,0 2px 4px rgba(0,0,0,.35)}
+.opp .ct i::after{content:"";width:6px;height:6px;border-radius:50%;background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0);box-shadow:0 0 0 2px #262626,0 0 0 3px #555}
 .opp .w{position:absolute;top:4px;right:6px;font-size:.66rem;color:var(--faint);font-weight:700}
 .opp .uno{position:absolute;top:-8px;left:50%;transform:translateX(-50%);font-size:.62rem;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:1px 7px;white-space:nowrap}
 .catch{border:0;border-radius:999px;background:var(--danger);color:#fff;font-weight:800;font-size:.72rem;padding:4px 10px;animation:pulse .6s ease-in-out infinite alternate}
@@ -449,7 +451,7 @@ function runBots(){if(!G||!G.E)return;const E=G.E;
     if(E.pend!=null&&s.bot==='easy'&&Math.random()<.3){E.act(k,{a:'keep'});return}
     // a bot about to go down to one card calls it (unless it forgets)
     if(E.hands[k].length===2&&Math.random()>=BOT[s.bot].forget)E.act(k,{a:'call'});
-    E.act(k,{a:'play',id:ch.id,color:ch.color})},(E.pend!=null?700:900)+Math.random()*700)}
+    E.act(k,{a:'play',id:ch.id,color:ch.color})},(E.pend!=null?1000:1300)+Math.random()*800)}
 // a human who runs out of time draws (or keeps what they drew)
 setInterval(()=>{if(!G||!G.E||G.mode==='bots')return;const E=G.E;if(E.over)return;const s=E.seats[E.turn];if(s.bot)return;
   if(Date.now()>E.deadline){if(E.pend!=null)E.act(E.turn,{a:'keep'});else E.act(E.turn,{a:'draw'})}},1000);
@@ -511,7 +513,7 @@ function render(){
   // other players drawing: card backs fly from the deck to their seat
   const deckR=$('drawpile').querySelector('.card').getBoundingClientRect();
   if(!newRound)V.seats.forEach((s,k)=>{if(k===me)return;const was=prevCounts[k];if(was==null||s.count<=was)return;const t=oppTile(k);if(!t)return;
-    const to=cardBox(t.getBoundingClientRect(),42,62);
+    const mini=t.querySelector('.ct i'),to=cardBox((mini||t).getBoundingClientRect(),28,42);
     for(let i=0;i<Math.min(4,s.count-was);i++){const f=flyCard('<span class="card back"><span class="win"></span></span>',deckR,to,{delay:i*110,dur:380,o1:.2});f.a.finished.then(()=>f.w.remove()).catch(()=>f.w.remove())}});
   prevCounts=V.seats.map(s=>s.count);
   $('deckcnt').textContent=V.deck+' left';
