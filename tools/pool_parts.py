@@ -81,6 +81,8 @@ const colorOfBall=id=>id===0?'#f7f4ec':COL[id>8?id-8:id];
 const groupOf=id=>id>=1&&id<=7?'solid':id>=9?'stripe':id===8?'eight':'cue';
 // rolling slows a ball by a little all the time, plus drag that grows with speed: fast balls lose speed quickly, slow ones coast to a stop
 const FRICTION=200,DRAG=.0005,BALL_E=.8,RAIL_E=.78,MAXV=1500;
+// the break hits harder than a normal shot: full power on the break is twice a normal full-power shot
+const BREAK_BOOST=2;
 // start speed a ball needs to end at speed vEnd after rolling dist (from v^2+F/D falling by e^(-2*D*dist))
 const speedFor=(dist,vEnd)=>Math.sqrt((vEnd*vEnd+FRICTION/DRAG)*Math.exp(2*DRAG*dist)-FRICTION/DRAG);
 // quaternion helpers for the rolling look
@@ -276,7 +278,7 @@ function judge(p,ev){
 // play a shot: run it, animate it, then apply the rules
 function shoot(p,shot,final){
   if(g.busy)return;g.busy=true;const cue=g.balls.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}
-  const res=simulate(g.balls,shot.a,shot.p,true,{x:shot.sx||0,y:shot.sy||0});const gg=g;let f=0;blip(180+shot.p*200,.08,'triangle',.08);
+  const res=simulate(g.balls,shot.a,shot.p*(g.isBreak?BREAK_BOOST:1),true,{x:shot.sx||0,y:shot.sy||0});const gg=g;let f=0;blip(180+shot.p*200,.08,'triangle',.08);
   const tick=()=>{if(g!==gg)return;if(f<res.frames.length){const fr=res.frames[f];g.balls.forEach((b,i)=>{b.x=fr[i][0];b.y=fr[i][1];b.in=!!fr[i][2];b.q=fr[i].slice(3)});f+=1;render();requestAnimationFrame(tick);return}
     // online, the shooter's result is the one that counts (the two screens can differ by a hair)
     const out=final||res;g.balls=cloneBalls(out.balls);const ev=out.ev;
