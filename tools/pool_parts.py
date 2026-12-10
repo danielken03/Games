@@ -80,7 +80,7 @@ const COL={1:'#f5c542',2:'#3b6fe0',3:'#e5484d',4:'#7b4fd6',5:'#f08a3a',6:'#2fa86
 const colorOfBall=id=>id===0?'#f7f4ec':COL[id>8?id-8:id];
 const groupOf=id=>id>=1&&id<=7?'solid':id>=9?'stripe':id===8?'eight':'cue';
 // rolling slows a ball by a little all the time, plus drag that grows with speed: fast balls lose speed quickly, slow ones coast to a stop
-const FRICTION=200,DRAG=.0005,BALL_E=.8,RAIL_E=.78,MAXV=3000;
+const FRICTION=200,DRAG=.0005,BALL_E=.8,RAIL_E=.78,MAXV=1500;
 // start speed a ball needs to end at speed vEnd after rolling dist (from v^2+F/D falling by e^(-2*D*dist))
 const speedFor=(dist,vEnd)=>Math.sqrt((vEnd*vEnd+FRICTION/DRAG)*Math.exp(2*DRAG*dist)-FRICTION/DRAG);
 // quaternion helpers for the rolling look
