@@ -631,7 +631,7 @@ function moveRack(id,beforeId){const a=rackOrder.findIndex(t=>t.id===id);if(a<0)
   const b=beforeId==null?-1:rackOrder.findIndex(x=>x.id===beforeId);if(b<0)rackOrder.push(t);else rackOrder.splice(b,0,t);render()}
 let drag=null;
 // ---- board zoom: dragging a tile onto the board zooms in around it; drag the board to look around ----
-const ZW=$('zw'),GR=$('grid');let Z={s:1,x:0,y:0},edgeRAF=0;
+const ZW=$('zw'),GR=$('grid');let Z={s:1,x:0,y:0};
 function applyZ(anim){GR.classList.toggle('anim',!!anim);GR.style.transform=Z.s>1?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:'';$('wsb').classList.toggle('zoomed',Z.s>1)}
 function clampZ(){const w=ZW.clientWidth,h=ZW.clientHeight;Z.x=Math.min(0,Math.max(w-w*Z.s,Z.x));Z.y=Math.min(0,Math.max(h-h*Z.s,Z.y))}
 function zoomAt(px,py){if(Z.s>1)return;const r=ZW.getBoundingClientRect(),cell=r.width/15,s=Math.max(1.4,Math.min(2.2,48/cell));
@@ -640,12 +640,6 @@ function zoomOut(anim=true){if(Z.s===1&&!GR.style.transform)return;Z={s:1,x:0,y:
 $('zoomout').onclick=()=>zoomOut();
 addEventListener('resize',()=>{if(Z.s>1&&!drag)zoomOut(false)});
 function inBoard(x,y,inset=0){const r=ZW.getBoundingClientRect(),m=r.width*inset;return x>=r.left+m&&x<=r.right-m&&y>=r.top+m&&y<=r.bottom-m}
-// holding a tile near the edge of the zoomed board slides the view that way
-function edgeLoop(){edgeRAF=0;if(!drag||!drag.moved||!drag.last||Z.s===1)return;
-  const r=ZW.getBoundingClientRect(),[x,y]=drag.last,m=Math.min(46,r.width*.13),sp=6;let dx=0,dy=0;
-  if(inBoard(x,y)){if(x<r.left+m)dx=sp;else if(x>r.right-m)dx=-sp;if(y<r.top+m)dy=sp;else if(y>r.bottom-m)dy=-sp}
-  if(dx||dy){const ox=Z.x,oy=Z.y;Z.x+=dx;Z.y+=dy;clampZ();if(Z.x!==ox||Z.y!==oy){applyZ(false);hover(x,y)}}
-  edgeRAF=requestAnimationFrame(edgeLoop)}
 // iPad Safari stops sending touch updates if the element under the finger is redrawn, so the page captures the pointer
 // on the game section (never redrawn), holds off redraws until the finger lifts, and clears any leftover floating tile
 // ---- tray reordering: the other tiles slide apart to show where the held tile will land ----
@@ -667,7 +661,7 @@ function trayGap(x){
   const ref=els[n]||null;
   if(ph.parentNode===rack&&(ref?ph.nextElementSibling===ref:!ph.nextElementSibling))return;
   slideTiles(()=>rack.insertBefore(ph,ref))}
-function endDrag(){const d=drag;drag=null;if(d)clearTimeout(d.dwellT);if(edgeRAF){cancelAnimationFrame(edgeRAF);edgeRAF=0}
+function endDrag(){const d=drag;drag=null;if(d)clearTimeout(d.dwellT);
   for(const g of document.querySelectorAll('.dragghost'))g.remove();
   for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
   if(d&&d.pid!=null)try{$('game').releasePointerCapture(d.pid)}catch(e){}
@@ -696,7 +690,6 @@ addEventListener('pointermove',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag
   if(Z.s===1&&inBoard(e.clientX,e.clientY)){const dw=drag.dwell;
     if(!dw||Math.hypot(e.clientX-dw.x,e.clientY-dw.y)>10){clearTimeout(drag.dwellT);const d=drag;drag.dwell={x:e.clientX,y:e.clientY};
       drag.dwellT=setTimeout(()=>{if(drag===d&&Z.s===1&&d.last&&inBoard(...d.last)){zoomAt(...d.last);setTimeout(()=>{if(drag===d)hover(...d.last)},260)}},230)}}
-  if(Z.s>1&&!edgeRAF)edgeRAF=requestAnimationFrame(edgeLoop);
   hover(e.clientX,e.clientY)});
 function hover(x,y){
   for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
