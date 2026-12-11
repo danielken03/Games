@@ -117,7 +117,13 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .wsb.midnight{--frame:#000;--frame2:#2c2c2c;--field:#000;--grid:#e9e9e9;
   --p3w:#000;--p2w:#000;--p3l:#000;--p2l:#000;--star:#000;
   --l3w:#ff6b6b;--l2w:#ff9fb4;--l3l:#4a8cff;--l2l:#7fd3ff;--new:#ffffff}
-.grid{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:var(--grid);border:1px solid var(--grid)}
+.zw{position:relative;overflow:hidden}
+.grid{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:var(--grid);border:1px solid var(--grid);transform-origin:0 0}
+.grid.anim{transition:transform .25s ease}
+.wsb.zoomed{touch-action:none}.wsb.zoomed .zw{cursor:grab}
+.zoomout{position:absolute;top:calc(2.4% + 6px);right:calc(2.4% + 6px);z-index:5;width:38px;height:38px;border-radius:50%;border:2px solid rgba(255,255,255,.7);background:rgba(0,0,0,.65);color:#fff;display:none;place-items:center;padding:0;cursor:pointer}
+.zoomout svg{width:20px;height:20px}
+.wsb.zoomed .zoomout{display:grid}
 
 .sq{position:relative;aspect-ratio:1;background:var(--field);display:grid;place-items:center;padding:0;border:0;min-width:0}
 .sq.p3w{background:var(--p3w);color:var(--l3w)}.sq.p2w{background:var(--p2w);color:var(--l2w)}
@@ -241,7 +247,7 @@ main.wide{max-width:600px;padding:0 10px 16px}
     <div class="scores" id="scores"></div>
     <p class="status" id="status" aria-live="polite"></p>
     <p class="substatus" id="substatus"></p>
-    <div class="wsb" id="wsb"><div class="grid" id="grid"></div></div>
+    <div class="wsb" id="wsb"><div class="zw" id="zw"><div class="grid" id="grid"></div></div><button class="zoomout" id="zoomout" type="button" aria-label="Show the whole board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M15.5 15.5L20 20"/></svg></button></div>
     <div class="bagline"><span id="bagcnt"></span><span id="preview"></span></div>
     <div class="rack" id="rack" aria-label="Your tiles"></div>
     <div class="bar" id="playbar">
@@ -588,7 +594,7 @@ function render(){
   if(!myTurn&&swapMode){swapMode=false;swapSel.clear()}
   // status
   const st=$('status'),sub=$('substatus'),who=k=>k===me?'You':V.seats[k].name;
-  if(V.over){const w=V.winner;st.textContent=w<0?"It's a tie!":w===me?'You win!':who(w)+' wins';st.className='status '+(w===me?'win':w<0?'':'lose');
+  if(V.over){zoomOut();const w=V.winner;st.textContent=w<0?"It's a tie!":w===me?'You win!':who(w)+' wins';st.className='status '+(w===me?'win':w<0?'':'lose');
     sub.className='substatus';sub.textContent=V.last&&V.last.alone?'Everyone else left.':V.last&&V.last.stalled?'Nobody could play, so the game ended.':describe(V.last,me);
     $('actions').hidden=false;$('playactions').hidden=true;$('again').hidden=G.mode==='guest';
     if(G.mode==='guest')sub.textContent='Waiting for the host to start a new game…';
@@ -624,6 +630,22 @@ function unplace(i){if(!pend.has(i))return;pend.delete(i);blip(380,.04,'triangle
 function moveRack(id,beforeId){const a=rackOrder.findIndex(t=>t.id===id);if(a<0)return;const [t]=rackOrder.splice(a,1);
   const b=beforeId==null?-1:rackOrder.findIndex(x=>x.id===beforeId);if(b<0)rackOrder.push(t);else rackOrder.splice(b,0,t);render()}
 let drag=null;
+// ---- board zoom: dragging a tile onto the board zooms in around it; drag the board to look around ----
+const ZW=$('zw'),GR=$('grid');let Z={s:1,x:0,y:0},edgeRAF=0;
+function applyZ(anim){GR.classList.toggle('anim',!!anim);GR.style.transform=Z.s>1?`translate(${Z.x}px,${Z.y}px) scale(${Z.s})`:'';$('wsb').classList.toggle('zoomed',Z.s>1)}
+function clampZ(){const w=ZW.clientWidth,h=ZW.clientHeight;Z.x=Math.min(0,Math.max(w-w*Z.s,Z.x));Z.y=Math.min(0,Math.max(h-h*Z.s,Z.y))}
+function zoomAt(px,py){if(Z.s>1)return;const r=ZW.getBoundingClientRect(),cell=r.width/15,s=Math.max(1.4,Math.min(2.2,48/cell));
+  const lx=px-r.left,ly=py-r.top;Z={s,x:lx-lx*s,y:ly-ly*s};clampZ();applyZ(true)}
+function zoomOut(anim=true){if(Z.s===1&&!GR.style.transform)return;Z={s:1,x:0,y:0};applyZ(anim)}
+$('zoomout').onclick=()=>zoomOut();
+addEventListener('resize',()=>{if(Z.s>1&&!drag)zoomOut(false)});
+function inBoard(x,y,inset=0){const r=ZW.getBoundingClientRect(),m=r.width*inset;return x>=r.left+m&&x<=r.right-m&&y>=r.top+m&&y<=r.bottom-m}
+// holding a tile near the edge of the zoomed board slides the view that way
+function edgeLoop(){edgeRAF=0;if(!drag||!drag.moved||!drag.last||Z.s===1)return;
+  const r=ZW.getBoundingClientRect(),[x,y]=drag.last,m=Math.min(46,r.width*.13),sp=6;let dx=0,dy=0;
+  if(inBoard(x,y)){if(x<r.left+m)dx=sp;else if(x>r.right-m)dx=-sp;if(y<r.top+m)dy=sp;else if(y>r.bottom-m)dy=-sp}
+  if(dx||dy){const ox=Z.x,oy=Z.y;Z.x+=dx;Z.y+=dy;clampZ();if(Z.x!==ox||Z.y!==oy){applyZ(false);hover(x,y)}}
+  edgeRAF=requestAnimationFrame(edgeLoop)}
 // iPad Safari stops sending touch updates if the element under the finger is redrawn, so the page captures the pointer
 // on the game section (never redrawn), holds off redraws until the finger lifts, and clears any leftover floating tile
 // ---- tray reordering: the other tiles slide apart to show where the held tile will land ----
@@ -645,7 +667,7 @@ function trayGap(x){
   const ref=els[n]||null;
   if(ph.parentNode===rack&&(ref?ph.nextElementSibling===ref:!ph.nextElementSibling))return;
   slideTiles(()=>rack.insertBefore(ph,ref))}
-function endDrag(){const d=drag;drag=null;
+function endDrag(){const d=drag;drag=null;if(d)clearTimeout(d.dwellT);if(edgeRAF){cancelAnimationFrame(edgeRAF);edgeRAF=0}
   for(const g of document.querySelectorAll('.dragghost'))g.remove();
   for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
   if(d&&d.pid!=null)try{$('game').releasePointerCapture(d.pid)}catch(e){}
@@ -654,8 +676,12 @@ function grab(e){try{$('game').setPointerCapture(e.pointerId)}catch(err){}}
 function startPointer(e,src){if(drag)endDrag();if(e.button>0||!G||!V||V.over)return;drag={src,x:e.clientX,y:e.clientY,moved:false,ghost:null,pid:e.pointerId};grab(e)}
 $('rack').addEventListener('pointerdown',e=>{const b=e.target.closest('.rt');if(!b)return;startPointer(e,{kind:'rack',id:+b.dataset.id})});
 $('grid').addEventListener('pointerdown',e=>{const sq=e.target.closest('.sq');if(!sq)return;const i=+sq.dataset.i;
-  if(pend.has(i)){startPointer(e,{kind:'board',i,id:pend.get(i).id})}else{if(drag)endDrag();drag={src:{kind:'square',i},x:e.clientX,y:e.clientY,moved:false,pid:null}}});
-addEventListener('pointermove',e=>{if(!drag||drag.src.kind==='square'||(drag.pid!=null&&e.pointerId!==drag.pid))return;
+  if(pend.has(i)){startPointer(e,{kind:'board',i,id:pend.get(i).id})}else{if(drag)endDrag();drag={src:{kind:'square',i},x:e.clientX,y:e.clientY,moved:false,pid:e.pointerId};if(Z.s>1)grab(e)}});
+addEventListener('pointermove',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;
+  if(drag.src.kind==='square'){
+    // drag the zoomed board to look around
+    if(Z.s===1)return;if(!drag.pan){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;drag.pan={x:Z.x,y:Z.y}}
+    Z.x=drag.pan.x+e.clientX-drag.x;Z.y=drag.pan.y+e.clientY-drag.y;clampZ();applyZ(false);return}
   if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;if(swapMode)return;drag.moved=true;
     const t=rackTile(drag.src.id);if(!t){endDrag();flush();return}
     const g=document.createElement('div');g.className='dragghost';const p=drag.src.kind==='board'?pend.get(drag.src.i):null;
@@ -665,14 +691,23 @@ addEventListener('pointermove',e=>{if(!drag||drag.src.kind==='square'||(drag.pid
     if(drag.src.kind==='rack'){const el=$('rack').querySelector(`.rt[data-id="${drag.src.id}"]`);if(el)el.classList.add('gap')}
     else{SQ[drag.src.i]._h=null;SQ[drag.src.i].querySelector('.tile').style.visibility='hidden'}}
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
+  drag.last=[e.clientX,e.clientY];
+  // zoom in once the tile rests over the board for a moment (so it zooms where you are aiming, not where you came in)
+  if(Z.s===1&&inBoard(e.clientX,e.clientY)){const dw=drag.dwell;
+    if(!dw||Math.hypot(e.clientX-dw.x,e.clientY-dw.y)>10){clearTimeout(drag.dwellT);const d=drag;drag.dwell={x:e.clientX,y:e.clientY};
+      drag.dwellT=setTimeout(()=>{if(drag===d&&Z.s===1&&d.last&&inBoard(...d.last)){zoomAt(...d.last);setTimeout(()=>{if(drag===d)hover(...d.last)},260)}},230)}}
+  if(Z.s>1&&!edgeRAF)edgeRAF=requestAnimationFrame(edgeLoop);
+  hover(e.clientX,e.clientY)});
+function hover(x,y){
   for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
-  const tg=document.elementFromPoint(e.clientX,e.clientY);const sq=tg&&tg.closest('.sq');
+  const tg=document.elementFromPoint(x,y);const sq=tg&&tg.closest('.sq');
   if(sq&&!V.board[+sq.dataset.i]&&(!pend.has(+sq.dataset.i)||+sq.dataset.i===drag.src.i))sq.classList.add('drop');
-  if(!sq&&nearRack(e.clientX,e.clientY)){$('rack').classList.add('drop');trayGap(e.clientX)}else trayGap(null)});
+  if(!sq&&nearRack(x,y)){$('rack').classList.add('drop');trayGap(x)}else trayGap(null)}
 function flush(){if(renderLater){renderLater=false;render()}}
 addEventListener('pointerup',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;const d=endDrag();
   try{drop(d,e)}finally{flush()}});
 function drop(d,e){
+  if(d.pan)return;
   if(!d.moved){
     if(d.src.kind==='rack'){const id=d.src.id;
       if(swapMode){swapSel.has(id)?swapSel.delete(id):swapSel.add(id);render();return}
@@ -695,20 +730,20 @@ document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag(
 $('game').addEventListener('lostpointercapture',e=>{if(drag&&drag.pid===e.pointerId)setTimeout(()=>{if(drag&&drag.pid===e.pointerId)cancelDrag()},0)});
 // ---------- buttons ----------
 $('play').onclick=()=>{if(!G||!V||V.turn!==G.me||V.over)return;const prev=evalPreview();if(!prev||!prev.ok){if(prev)showErr(prev.err);return}
-  act({a:'play',tiles:pendTiles()});blip(660,.08,'triangle',.06)};
+  act({a:'play',tiles:pendTiles()});zoomOut();blip(660,.08,'triangle',.06)};
 $('recall').onclick=()=>{pend.clear();sel=null;render()};
 $('shuffle').onclick=()=>{shuffle(rackOrder);render();blip(440,.04,'triangle',.03)};
 $('swap').onclick=()=>{pend.clear();sel=null;swapMode=true;swapSel.clear();render()};
 $('swapcancel').onclick=()=>{swapMode=false;swapSel.clear();render()};
-$('swapgo').onclick=()=>{const tiles=rackOrder.filter(t=>swapSel.has(t.id)).map(t=>t.l);if(!tiles.length)return;swapMode=false;swapSel.clear();act({a:'swap',tiles})};
+$('swapgo').onclick=()=>{const tiles=rackOrder.filter(t=>swapSel.has(t.id)).map(t=>t.l);if(!tiles.length)return;swapMode=false;swapSel.clear();zoomOut();act({a:'swap',tiles})};
 let passArm=0;
-$('pass').onclick=()=>{if(Date.now()<passArm){passArm=0;$('pass').textContent='Pass';pend.clear();act({a:'pass'});return}
+$('pass').onclick=()=>{if(Date.now()<passArm){passArm=0;$('pass').textContent='Pass';pend.clear();zoomOut();act({a:'pass'});return}
   passArm=Date.now()+3000;$('pass').textContent='Sure?';setTimeout(()=>{if(passArm&&Date.now()>=passArm){passArm=0;$('pass').textContent='Pass'}},3100)};
 $('again').onclick=()=>{if(!G||!G.E)return;pend.clear();G.E.newRound()};
 addEventListener('keydown',e=>{if(!G||$('game').hidden||e.target.closest('input'))return;if(e.key==='Enter'&&!$('play').disabled)$('play').click();if(e.key==='Escape')$('recall').click()});
 
 // ---------- screens ----------
-function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');
+function showGame(){zoomOut(false);$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');
   pend.clear();rackOrder=[];sel=null;swapMode=false;swapSel.clear();V=null;H={rack:[]};$('scores').innerHTML='';$('rack').innerHTML='';
   for(const sq of SQ){sq._h=null;sq.innerHTML=PREM[sq.dataset.i]?`<span class="lbl">${LBL[PREM[sq.dataset.i]]}</span>`:''}
   $('actions').hidden=true;$('playactions').hidden=false;$('playbar').hidden=false;$('swapbar').hidden=true;$('substatus').textContent='';$('preview').textContent='';$('bagcnt').textContent=''}
@@ -792,7 +827,7 @@ $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('how
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
 if(window.Acct)Acct.on(()=>{if(G&&V)render()});
 // test hook (local only)
-if(/[?&]wstest=1/.test(location.search))window.__ws={refresh:()=>onEngine(true),evaluate,genMoves,botChoose,Engine,dictReady,isWord,get G(){return G},get V(){return V},get H(){return H},PREM,BAG};
+if(/[?&]wstest=1/.test(location.search))window.__ws={refresh:()=>onEngine(true),evaluate,genMoves,botChoose,Engine,dictReady,isWord,get G(){return G},get V(){return V},get H(){return H},get Z(){return Z},PREM,BAG};
 })();
 </script>
 </body>
