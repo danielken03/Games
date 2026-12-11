@@ -265,7 +265,6 @@ main.wide{max-width:600px;padding:0 10px 16px}
       <button class="btn" id="again" type="button">New game</button>
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 </main>
 
@@ -596,10 +595,10 @@ function render(){
   const st=$('status'),sub=$('substatus'),who=k=>k===me?'You':V.seats[k].name;
   if(V.over){zoomOut();const w=V.winner;st.textContent=w<0?"It's a tie!":w===me?'You win!':who(w)+' wins';st.className='status '+(w===me?'win':w<0?'':'lose');
     sub.className='substatus';sub.textContent=V.last&&V.last.alone?'Everyone else left.':V.last&&V.last.stalled?'Nobody could play, so the game ended.':describe(V.last,me);
-    $('actions').hidden=false;$('playactions').hidden=true;$('again').hidden=G.mode==='guest';
+    $('actions').hidden=false;$('again').hidden=G.mode==='guest';
     if(G.mode==='guest')sub.textContent='Waiting for the host to start a new game…';
     if(G.lastRecorded!==V.round){G.lastRecorded=V.round;recordResult(w)}}
-  else{st.className='status';$('actions').hidden=true;$('playactions').hidden=false;
+  else{st.className='status';$('actions').hidden=true;
     st.textContent=myTurn?'Your turn':V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
     if(errMsg&&Date.now()<errT){sub.className='substatus err';sub.textContent=errMsg}else{sub.className='substatus';sub.textContent=describe(V.last,me)}}}
 function evalPreview(){if(!pend.size||!V)return null;return evaluate(boardFor(),pendTiles(),!!T)}
@@ -739,10 +738,10 @@ addEventListener('keydown',e=>{if(!G||$('game').hidden||e.target.closest('input'
 function showGame(){zoomOut(false);$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');
   pend.clear();rackOrder=[];sel=null;swapMode=false;swapSel.clear();V=null;H={rack:[]};$('scores').innerHTML='';$('rack').innerHTML='';
   for(const sq of SQ){sq._h=null;sq.innerHTML=PREM[sq.dataset.i]?`<span class="lbl">${LBL[PREM[sq.dataset.i]]}</span>`:''}
-  $('actions').hidden=true;$('playactions').hidden=false;$('playbar').hidden=false;$('swapbar').hidden=true;$('substatus').textContent='';$('preview').textContent='';$('bagcnt').textContent=''}
+  $('actions').hidden=true;$('playbar').hidden=false;$('swapbar').hidden=true;$('substatus').textContent='';$('preview').textContent='';$('bagcnt').textContent=''}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
 function leaveGame(){if(G){clearTimeout(G.botTurn);if(G.link)G.link.close();if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 $('backbtn').addEventListener('click',e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden)leaveLobby();else leaveGame()}});
 
 // ---------- online: lobby (2 to 4 real players; empty seats stay empty) ----------
@@ -809,7 +808,7 @@ function onNet(e){if(!G)return;const m=e.m||{};
   else if(m.t==='err'&&e.from===0)showErr(String(m.e||'That move did not work.'))
   else if(m.t==='left'&&e.from===0)hostGone()}
 function hostGone(){if(!G||G.ended)return;G.ended=true;$('status').textContent='The host left';$('status').className='status lose';$('substatus').textContent='This game has ended.';
-  $('actions').hidden=false;$('again').hidden=true;$('playactions').hidden=true;$('playbar').hidden=true;$('swapbar').hidden=true}
+  $('actions').hidden=false;$('again').hidden=true;$('playbar').hidden=true;$('swapbar').hidden=true}
 setInterval(()=>{if(!G||!G.link)return;const a=G.link.ages||[];
   if(G.mode==='host'&&G.E)a.forEach((ms,k)=>{if(k&&ms!=null&&ms>30000&&G.E.seats[k]&&!G.E.seats[k].gone)G.E.drop(k)});
   else if(G.mode==='guest'&&((a[0]!=null&&a[0]>30000)||G.link.gone))hostGone()},1000);
