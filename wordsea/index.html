@@ -557,7 +557,9 @@ function reconcile(){
   for(const id of [...swapSel])if(!rackOrder.some(t=>t.id===id))swapSel.delete(id)}
 function boardFor(){return V.board.map(c=>c?{l:c[0],b:c[1],o:c[2]}:null)}
 function pendTiles(){return [...pend].map(([i,t])=>({i,l:t.l,b:t.b}))}
+let renderLater=false;
 function render(){
+  if(drag){renderLater=true;return}
   if(!G||!V)return;const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over;
   // scores
   $('scores').innerHTML=V.seats.map((s,k)=>{const av=s.av!=null&&window.Acct?Acct.avatar(s.av,30):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
@@ -622,13 +624,21 @@ function unplace(i){if(!pend.has(i))return;pend.delete(i);blip(380,.04,'triangle
 function moveRack(id,beforeId){const a=rackOrder.findIndex(t=>t.id===id);if(a<0)return;const [t]=rackOrder.splice(a,1);
   const b=beforeId==null?-1:rackOrder.findIndex(x=>x.id===beforeId);if(b<0)rackOrder.push(t);else rackOrder.splice(b,0,t);render()}
 let drag=null;
-function startPointer(e,src){if(e.button>0||!G||!V||V.over)return;drag={src,x:e.clientX,y:e.clientY,moved:false,ghost:null,pid:e.pointerId};}
+// iPad Safari stops sending touch updates if the element under the finger is redrawn, so the page captures the pointer
+// on the game section (never redrawn), holds off redraws until the finger lifts, and clears any leftover floating tile
+function endDrag(){const d=drag;drag=null;
+  for(const g of document.querySelectorAll('.dragghost'))g.remove();
+  for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
+  if(d&&d.pid!=null)try{$('game').releasePointerCapture(d.pid)}catch(e){}
+  return d}
+function grab(e){try{$('game').setPointerCapture(e.pointerId)}catch(err){}}
+function startPointer(e,src){if(drag)endDrag();if(e.button>0||!G||!V||V.over)return;drag={src,x:e.clientX,y:e.clientY,moved:false,ghost:null,pid:e.pointerId};grab(e)}
 $('rack').addEventListener('pointerdown',e=>{const b=e.target.closest('.rt');if(!b)return;startPointer(e,{kind:'rack',id:+b.dataset.id})});
 $('grid').addEventListener('pointerdown',e=>{const sq=e.target.closest('.sq');if(!sq)return;const i=+sq.dataset.i;
-  if(pend.has(i)){startPointer(e,{kind:'board',i,id:pend.get(i).id})}else drag={src:{kind:'square',i},x:e.clientX,y:e.clientY,moved:false}});
-addEventListener('pointermove',e=>{if(!drag||drag.src.kind==='square')return;
+  if(pend.has(i)){startPointer(e,{kind:'board',i,id:pend.get(i).id})}else{if(drag)endDrag();drag={src:{kind:'square',i},x:e.clientX,y:e.clientY,moved:false,pid:null}}});
+addEventListener('pointermove',e=>{if(!drag||drag.src.kind==='square'||(drag.pid!=null&&e.pointerId!==drag.pid))return;
   if(!drag.moved){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;if(swapMode)return;drag.moved=true;
-    const t=rackTile(drag.src.id);if(!t){drag=null;return}
+    const t=rackTile(drag.src.id);if(!t){endDrag();flush();return}
     const g=document.createElement('div');g.className='dragghost';const p=drag.src.kind==='board'?pend.get(drag.src.i):null;
     g.innerHTML=`<span class="rt ${myColor()}" style="display:grid"><b>${p?p.l:t.l==='?'?'':t.l}</b>${t.l==='?'?'':`<i>${VAL[t.l]}</i>`}</span>`;
     if(theme==='midnight')g.firstChild.classList.add('midg');document.body.appendChild(g);drag.ghost=g;
@@ -639,9 +649,10 @@ addEventListener('pointermove',e=>{if(!drag||drag.src.kind==='square')return;
   for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
   const tg=document.elementFromPoint(e.clientX,e.clientY);const sq=tg&&tg.closest('.sq');
   if(sq&&!V.board[+sq.dataset.i]&&(!pend.has(+sq.dataset.i)||+sq.dataset.i===drag.src.i))sq.classList.add('drop');else if(tg&&tg.closest('#rack'))$('rack').classList.add('drop')});
-addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
-  for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
-  if(d.ghost)d.ghost.remove();
+function flush(){if(renderLater){renderLater=false;render()}}
+addEventListener('pointerup',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;const d=endDrag();
+  try{drop(d,e)}finally{flush()}});
+function drop(d,e){
   if(!d.moved){
     if(d.src.kind==='rack'){const id=d.src.id;
       if(swapMode){swapSel.has(id)?swapSel.delete(id):swapSel.add(id);render();return}
@@ -654,8 +665,13 @@ addEventListener('pointerup',e=>{if(!drag)return;const d=drag;drag=null;
     if(!V.board[i]&&!pend.has(i)){if(d.src.kind==='board'){const p=pend.get(d.src.i);pend.delete(d.src.i);pend.set(i,p);blip(520,.04,'triangle',.04);render()}else placeAt(d.src.id,i)}else render();return}
   if(tg&&tg.closest('#rack')){if(d.src.kind==='board')pend.delete(d.src.i);
     const over=tg.closest('.rt');moveRack(d.src.id,over&&+over.dataset.id!==d.src.id?+over.dataset.id:null);return}
-  render()});
-addEventListener('pointercancel',()=>{if(drag&&drag.ghost)drag.ghost.remove();drag=null;render()});
+  render()}
+const cancelDrag=()=>{if(!drag&&!document.querySelector('.dragghost'))return;endDrag();renderLater=false;render()};
+addEventListener('pointercancel',cancelDrag);
+// a new press always means the last one is over (covers a release that happened outside the window)
+addEventListener('pointerdown',()=>{if(drag)cancelDrag()},true);addEventListener('blur',cancelDrag);
+document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag()});
+$('game').addEventListener('lostpointercapture',e=>{if(drag&&drag.pid===e.pointerId)setTimeout(()=>{if(drag&&drag.pid===e.pointerId)cancelDrag()},0)});
 // ---------- buttons ----------
 $('play').onclick=()=>{if(!G||!V||V.turn!==G.me||V.over)return;const prev=evalPreview();if(!prev||!prev.ok){if(prev)showErr(prev.err);return}
   act({a:'play',tiles:pendTiles()});blip(660,.08,'triangle',.06)};
