@@ -259,7 +259,6 @@ main.wide{padding-bottom:10px}
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 </main>
 
@@ -556,10 +555,10 @@ function render(){
   // status
   const st=$('status'),who=k=>k===me?'You':V.seats[k].name;
   if(V.over){const w=V.winner;st.textContent=w===me?'You win the round!':who(w)+' wins the round';st.className='status '+(w===me?'win':'lose');
-    $('substatus').textContent='';$('actions').hidden=false;$('playactions').hidden=true;
+    $('substatus').textContent='';$('actions').hidden=false;
     $('again').hidden=!(G.mode!=='guest');$('sub').textContent=G.mode==='guest'?'Waiting for the host to start the next round…':'';
     if(G.lastRecorded!==V.round){G.lastRecorded=V.round;if(window.Acct)Acct.record('cards',G.mode==='bots'?'bots':'online',w===me?'w':'l');if(G.mode!=='bots'&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:w,token:t})}).catch(()=>{})});if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}}
-  else{st.className='status';$('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';
+  else{st.className='status';$('actions').hidden=true;$('sub').textContent='';
     st.textContent=myTurn?(H.pend!=null?'Play the card you drew?':'Your turn'):V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
     $('substatus').textContent=describe(V.last,me)}
   // turn timer (online only)
@@ -607,7 +606,7 @@ $('again').onclick=()=>{if(!G||!G.E)return;G.E.newRound()};
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');prevTop=null;prevCounts=[];sel=null;sentId=null;if(myFly){clearTimeout(myFly.t);myFly.w.remove();myFly=null}if(G)G.pileRound=null}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
 function leaveGame(){if(G){clearTimeout(G.botTurn);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 $('backbtn').addEventListener('click',e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden)leaveLobby();else leaveGame()}});
 
 // ---------- online: lobby ----------
@@ -670,7 +669,7 @@ function onNet(e){if(!G)return;const m=e.m||{};
 // a player who leaves is replaced by a Normal bot so the game can go on
 function dropSeat(k){const s=G.E.seats[k];if(!s||s.bot)return;s.gone=true;s.bot='normal';onEngine()}
 function hostGone(){if(!G||G.ended)return;G.ended=true;$('status').textContent='The host left';$('status').className='status lose';$('substatus').textContent='This game has ended.';
-  $('actions').hidden=false;$('again').hidden=true;$('playactions').hidden=true;$('sub').textContent=''}
+  $('actions').hidden=false;$('again').hidden=true;$('sub').textContent=''}
 setInterval(()=>{if(!G||!G.link)return;const a=G.link.ages||[];
   if(G.mode==='host')a.forEach((ms,k)=>{if(k&&ms!=null&&ms>20000&&G.E.seats[k]&&!G.E.seats[k].bot)dropSeat(k)});
   else if((a[0]!=null&&a[0]>20000)||G.link.gone)hostGone()},1000);
