@@ -44,7 +44,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
   - Bots use a full move finder over a compact trie of the word list.
   - The board layout, tile mix and letter values are Wordsea's own (`PREM`, `BAG` and `VAL` in the page).
   - Board styles: **Wood** (maple field, brown frame, cream tiles) and **Midnight** (black board, white grid, each player's tiles in their own color). The choice is saved as `ws-theme`.
-  - Online turns last 2 minutes (running out = pass). A player who leaves has their tiles returned to the bag and play goes on; if only one player is left, they win.
+  - Online turns have no time limit (owner's choice). A player who leaves or stops checking in for 30 seconds has their tiles returned to the bag and play goes on; if only one player is left, they win.
   - Add `?wstest=1` to the URL for a test hook (`window.__ws`).
 - **Builders, in `tools/`:** most two-player games are generated from the Connect Four page. Run them from the repo root:
   - `tools/board_common.py` holds the shared game shell.

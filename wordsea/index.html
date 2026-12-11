@@ -152,8 +152,6 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .status.win{color:var(--online)}.status.lose{color:var(--danger)}
 .substatus{text-align:center;color:var(--muted);font-size:.82rem;margin:1px 0 6px;min-height:1.25em}
 .substatus.err{color:var(--danger)}.substatus.ok{color:var(--online)}
-.timer{height:4px;border-radius:2px;background:var(--line);margin:0 auto 8px;width:60%;overflow:hidden}
-.timer i{display:block;height:100%;background:var(--accent);transform-origin:left}
 .bagline{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--faint);font-weight:700;margin:6px 2px 0}
 /* rack */
 .rack{display:flex;justify-content:center;gap:6px;margin:8px auto 2px;min-height:52px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);touch-action:none}
@@ -243,7 +241,6 @@ main.wide{max-width:600px;padding:0 10px 16px}
     <div class="scores" id="scores"></div>
     <p class="status" id="status" aria-live="polite"></p>
     <p class="substatus" id="substatus"></p>
-    <div class="timer" id="timer" hidden><i id="timerbar"></i></div>
     <div class="wsb" id="wsb"><div class="grid" id="grid"></div></div>
     <div class="bagline"><span id="bagcnt"></span><span id="preview"></span></div>
     <div class="rack" id="rack" aria-label="Your tiles"></div>
@@ -282,7 +279,6 @@ main.wide{max-width:600px;padding:0 10px 16px}
     <li>Use all 7 tiles in one turn for a <b>50-point bonus</b>. Blank tiles can be any letter but score 0.</li>
     <li>Instead of playing, you can swap tiles (when at least 7 are left in the bag) or pass.</li>
     <li>The game ends when someone uses their last tile and the bag is empty, or when everyone passes or swaps twice in a row. Tiles left in your rack are taken off your score. Whoever goes out first gets everyone's leftovers. Highest score wins.</li>
-    <li>Online games give you 2 minutes a turn. Run out of time and you pass.</li>
   </ul>
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI. It's an original take on classic crossword tile games, with its own board and tiles. Words come from the public-domain ENABLE word list.</p>
 </div></dialog>
@@ -376,16 +372,15 @@ function evaluate(board,tiles,check){
   return {ok:true,score:total,words:out,bingo}}
 
 // ---------- the rules engine: runs on the host (you, against a bot; the first player, online) ----------
-function Engine(seats,emit,timed){
-  const E={seats,board:Array(225).fill(null),racks:seats.map(()=>[]),bag:[],scores:seats.map(()=>0),turn:0,over:false,winner:-1,last:null,round:0,deadline:0,run:0,adj:null};
+function Engine(seats,emit){
+  const E={seats,board:Array(225).fill(null),racks:seats.map(()=>[]),bag:[],scores:seats.map(()=>0),turn:0,over:false,winner:-1,last:null,round:0,run:0,adj:null};
   const active=()=>seats.map((s,k)=>k).filter(k=>!seats[k].gone);
   const fill=k=>{while(E.racks[k].length<7&&E.bag.length)E.racks[k].push(E.bag.pop())};
-  const startTurn=()=>{E.deadline=timed?Date.now()+120000:0};
-  const nextTurn=()=>{for(let s=1;s<=seats.length;s++){const k=(E.turn+s)%seats.length;if(!seats[k].gone){E.turn=k;break}}startTurn()};
+  const nextTurn=()=>{for(let s=1;s<=seats.length;s++){const k=(E.turn+s)%seats.length;if(!seats[k].gone){E.turn=k;break}}};
   E.newRound=()=>{E.round++;E.board=Array(225).fill(null);E.bag=shuffle(BAG.slice());E.racks=seats.map(()=>[]);E.scores=seats.map(()=>0);E.over=false;E.winner=-1;E.run=0;E.adj=null;
     for(const k of active())fill(k);
     E.turn=(E.round-1)%seats.length;if(seats[E.turn].gone){E.turn=(E.turn+seats.length-1)%seats.length;nextTurn()}
-    E.last={a:'start'};startTurn();emit()};
+    E.last={a:'start'};emit()};
   function end(out){E.over=true;E.adj=seats.map(()=>0);let pot=0;
     for(const k of active()){if(k===out)continue;const pen=E.racks[k].reduce((a,l)=>a+VAL[l],0);E.adj[k]=-pen;pot+=pen}
     if(out>=0)E.adj[out]=pot;
@@ -411,7 +406,7 @@ function Engine(seats,emit,timed){
       const out=Array.isArray(a.tiles)?a.tiles.map(String):[];if(!out.length||out.length>7)return {err:'Pick the tiles to swap.'};
       const left=rack.slice();for(const l of out){const p=left.indexOf(l);if(p<0)return {err:'Those tiles are not in your rack.'};left.splice(p,1)}
       E.racks[k]=left;fill(k);E.bag.push(...out);shuffle(E.bag);E.run++;E.last={k,a:'swap',n:out.length};nextTurn()}
-    else if(a.a==='pass'){E.run++;E.last={k,a:'pass',timeout:!!a.timeout};nextTurn()}
+    else if(a.a==='pass'){E.run++;E.last={k,a:'pass'};nextTurn()}
     else return {err:'Unknown move.'};
     if(!E.over&&E.run>=2*active().length){E.last.stalled=true;end(-1)}
     emit();return {ok:true}};
@@ -422,7 +417,7 @@ function Engine(seats,emit,timed){
       else{if(E.turn===k)nextTurn();E.last={k,a:'left'}}}
     emit()};
   E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,score:E.scores[k],count:E.racks[k].length,gone:!!s.gone})),
-    board:E.board.map(c=>c?[c.l,c.b,c.o]:0),turn:E.turn,bag:E.bag.length,over:E.over,winner:E.winner,adj:E.adj,last:E.last,round:E.round,left:Math.max(0,E.deadline-Date.now())});
+    board:E.board.map(c=>c?[c.l,c.b,c.o]:0),turn:E.turn,bag:E.bag.length,over:E.over,winner:E.winner,adj:E.adj,last:E.last,round:E.round});
   E.handOf=k=>({rack:E.racks[k].slice()});
   return E}
 
@@ -522,7 +517,7 @@ async function startBot(){
   G={mode:'bots',me:0,lvl:botLvl};showGame();$('status').textContent='Loading words…';
   try{await dictReady}catch(e){$('status').textContent='Could not load the word list. Check your connection.';return}
   if(!G||G.mode!=='bots')return;
-  G.E=Engine(seats,()=>onEngine(),false);G.E.newRound()}
+  G.E=Engine(seats,()=>onEngine());G.E.newRound()}
 $('playbot').onclick=startBot;
 function onEngine(resend){
   if(!G||!G.E)return;
@@ -532,8 +527,6 @@ function runBot(){if(!G||!G.E)return;const E=G.E;if(E.over)return;const k=E.turn
   clearTimeout(G.botTurn);const gg=G,rd=E.round,tk=E.turn;
   G.botTurn=setTimeout(()=>{if(G!==gg||E.over||E.turn!==tk||E.round!==rd)return;
     const ch=botChoose(E,k,s.bot);const r=E.act(k,ch);if(!r.ok)E.act(k,{a:'pass'})},900+Math.random()*900)}
-// online: a player who runs out of time passes
-setInterval(()=>{if(!G||!G.E||G.mode!=='host')return;const E=G.E;if(E.over)return;if(E.deadline&&Date.now()>E.deadline)E.act(E.turn,{a:'pass',timeout:true})},1000);
 // my own moves: straight into the engine, or sent to the host
 function act(a){if(!G)return;if(G.E){const r=G.E.act(G.me,a);if(r&&r.err)showErr(r.err)}else G.link.send({to:0,m:{t:'act',a}})}
 
@@ -600,15 +593,12 @@ function render(){
     if(G.lastRecorded!==V.round){G.lastRecorded=V.round;recordResult(w)}}
   else{st.className='status';$('actions').hidden=true;$('playactions').hidden=false;
     st.textContent=myTurn?'Your turn':V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
-    if(errMsg&&Date.now()<errT){sub.className='substatus err';sub.textContent=errMsg}else{sub.className='substatus';sub.textContent=describe(V.last,me)}}
-  // turn timer (online only)
-  const timed=G.mode!=='bots'&&!V.over;$('timer').hidden=!timed;
-  if(timed){const bar=$('timerbar'),left=V.left||0;bar.style.transition='none';bar.style.transform=`scaleX(${Math.min(1,left/120000)})`;bar.offsetWidth;bar.style.transition=`transform ${left}ms linear`;bar.style.transform='scaleX(0)'}}
+    if(errMsg&&Date.now()<errT){sub.className='substatus err';sub.textContent=errMsg}else{sub.className='substatus';sub.textContent=describe(V.last,me)}}}
 function evalPreview(){if(!pend.size||!V)return null;return evaluate(boardFor(),pendTiles(),!!T)}
 function describe(l,me){if(!l)return '';const who=k=>k===me?'You':V.seats[k].name;
   if(l.a==='play')return `${who(l.k)} played ${l.words.join(', ')} for ${l.score}${l.bingo?', using all 7 tiles!':'.'}`;
   if(l.a==='swap')return `${who(l.k)} swapped ${l.n} tile${l.n>1?'s':''}.`;
-  if(l.a==='pass')return l.timeout?`${who(l.k)} ran out of time.`:`${who(l.k)} passed.`;
+  if(l.a==='pass')return `${who(l.k)} passed.`;
   if(l.a==='left')return `${V.seats[l.k].name} left the game.`;
   if(l.a==='start')return 'New game. The first word goes on the star.';return ''}
 function showErr(t){errMsg=t;errT=Date.now()+4000;blip(200,.12,'square',.04);render();setTimeout(render,4100)}
@@ -684,7 +674,7 @@ addEventListener('keydown',e=>{if(!G||$('game').hidden||e.target.closest('input'
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');
   pend.clear();rackOrder=[];sel=null;swapMode=false;swapSel.clear();V=null;H={rack:[]};$('scores').innerHTML='';$('rack').innerHTML='';
   for(const sq of SQ){sq._h=null;sq.innerHTML=PREM[sq.dataset.i]?`<span class="lbl">${LBL[PREM[sq.dataset.i]]}</span>`:''}
-  $('actions').hidden=true;$('playactions').hidden=false;$('playbar').hidden=false;$('swapbar').hidden=true;$('substatus').textContent='';$('preview').textContent='';$('bagcnt').textContent='';$('timer').hidden=true}
+  $('actions').hidden=true;$('playactions').hidden=false;$('playbar').hidden=false;$('swapbar').hidden=true;$('substatus').textContent='';$('preview').textContent='';$('bagcnt').textContent=''}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
 function leaveGame(){if(G){clearTimeout(G.botTurn);if(G.link)G.link.close();if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
 $('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
@@ -742,7 +732,7 @@ async function beginOnline(j){
   $('status').textContent=j.host?'Loading words…':'Dealing…';
   if(j.host){const gg=G;try{await dictReady}catch(e){$('status').textContent='Could not load the word list.';return}if(G!==gg)return;
     const seats=j.players.map(p=>({name:p.name,av:p.av}));
-    G.E=Engine(seats,()=>onEngine(),true);G.E.newRound()}}
+    G.E=Engine(seats,()=>onEngine());G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){
     if(!G.E)return;
@@ -754,11 +744,11 @@ function onNet(e){if(!G)return;const m=e.m||{};
   else if(m.t==='err'&&e.from===0)showErr(String(m.e||'That move did not work.'))
   else if(m.t==='left'&&e.from===0)hostGone()}
 function hostGone(){if(!G||G.ended)return;G.ended=true;$('status').textContent='The host left';$('status').className='status lose';$('substatus').textContent='This game has ended.';
-  $('actions').hidden=false;$('again').hidden=true;$('playactions').hidden=true;$('playbar').hidden=true;$('swapbar').hidden=true;$('timer').hidden=true}
+  $('actions').hidden=false;$('again').hidden=true;$('playactions').hidden=true;$('playbar').hidden=true;$('swapbar').hidden=true}
 setInterval(()=>{if(!G||!G.link)return;const a=G.link.ages||[];
   if(G.mode==='host'&&G.E)a.forEach((ms,k)=>{if(k&&ms!=null&&ms>30000&&G.E.seats[k]&&!G.E.seats[k].gone)G.E.drop(k)});
   else if(G.mode==='guest'&&((a[0]!=null&&a[0]>30000)||G.link.gone))hostGone()},1000);
-// the host re-sends the table every few seconds so the timer stays honest and nothing gets lost
+// the host re-sends the table every few seconds so nothing gets lost
 setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
