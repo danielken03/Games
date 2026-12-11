@@ -277,7 +277,7 @@ main.wide{max-width:600px;padding:0 10px 16px}
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
   <ul>
-    <li>Everyone gets 7 letter tiles. On your turn, place tiles in one straight line to make a word. The first word has to cover the star in the middle.</li>
+    <li>Everyone gets 7 letter tiles, always with at least one vowel to start. On your turn, place tiles in one straight line to make a word. The first word has to cover the star in the middle.</li>
     <li>After that, every word must join the tiles already on the board, and every new word you make (across and down) has to be a real word.</li>
     <li>Tap a tile, then tap a square, or drag it there. Tap a placed tile to take it back. Your score shows before you play.</li>
     <li>Bonus squares: <b>2L</b> and <b>3L</b> double or triple a letter, <b>2W</b> and <b>3W</b> double or triple the whole word. The star counts as 2W. Each bonus only counts the turn a tile lands on it.</li>
@@ -384,6 +384,11 @@ function Engine(seats,emit){
   const nextTurn=()=>{for(let s=1;s<=seats.length;s++){const k=(E.turn+s)%seats.length;if(!seats[k].gone){E.turn=k;break}}};
   E.newRound=()=>{E.round++;E.board=Array(225).fill(null);E.bag=shuffle(BAG.slice());E.racks=seats.map(()=>[]);E.scores=seats.map(()=>0);E.over=false;E.winner=-1;E.run=0;E.adj=null;
     for(const k of active())fill(k);
+    // opening deal only: everyone starts with at least one vowel (A E I O U). A tile (never a blank) goes back
+    // for a random vowel from the bag; tiles drawn later in the game are never adjusted
+    for(const k of active()){const r=E.racks[k];if(r.some(l=>'AEIOU'.includes(l)))continue;
+      const vs=E.bag.map((l,i)=>'AEIOU'.includes(l)?i:-1).filter(i=>i>=0);if(!vs.length)continue;
+      const keep=r.map((l,i)=>l==='?'?-1:i).filter(i=>i>=0),bi=vs[Math.random()*vs.length|0],ri=keep.length?keep[Math.random()*keep.length|0]:Math.random()*r.length|0;[r[ri],E.bag[bi]]=[E.bag[bi],r[ri]];shuffle(E.bag)}
     E.turn=(E.round-1)%seats.length;if(seats[E.turn].gone){E.turn=(E.turn+seats.length-1)%seats.length;nextTurn()}
     E.last={a:'start'};emit()};
   function end(out){E.over=true;E.adj=seats.map(()=>0);let pot=0;

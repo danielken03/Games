@@ -43,6 +43,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
   - The host's browser runs the rules and checks every word, as in Ena. Guests get a score preview and word check before they play.
   - Bots use a full move finder over a compact trie of the word list.
   - The board layout, tile mix and letter values are Wordsea's own (`PREM`, `BAG` and `VAL` in the page).
+  - Opening deal only: every player starts with at least one vowel (A E I O U; blanks and Y don't count). A rack without one swaps a random non-blank tile for a vowel from the bag (owner's rule, Dec 2026). Later draws are never adjusted.
   - Board styles: **Wood** (maple field, brown frame, cream tiles) and **Midnight** (black board, white grid, each player's tiles in their own color). The choice is saved as `ws-theme`.
   - Online turns have no time limit (owner's choice). A player who leaves or stops checking in for 30 seconds has their tiles returned to the bag and play goes on; if only one player is left, they win.
   - Add `?wstest=1` to the URL for a test hook (`window.__ws`).
