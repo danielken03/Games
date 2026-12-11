@@ -154,7 +154,7 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .substatus.err{color:var(--danger)}.substatus.ok{color:var(--online)}
 .bagline{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--faint);font-weight:700;margin:6px 2px 0}
 /* rack */
-.rack{display:flex;justify-content:center;gap:6px;margin:8px auto 2px;min-height:52px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);touch-action:none}
+.rack{position:relative;display:flex;justify-content:center;gap:6px;margin:8px auto 2px;min-height:52px;padding:6px;border-radius:14px;background:var(--surface);border:1px solid var(--line);touch-action:none}
 .rack.drop{border-color:var(--accent)}
 .rt{--tc:#f4efe4;--te:#cfc4ae;--ti:#2b2b2b;position:relative;width:min(44px,11.5vw);aspect-ratio:1;border-radius:7px;border:0;padding:0;background:var(--tc);box-shadow:inset 0 -3px 0 var(--te),0 2px 4px rgba(0,0,0,.35);color:var(--ti);display:grid;place-items:center;cursor:grab;transition:transform .15s}
 .rack.mid .rt{--te:rgba(0,0,0,.28);--ti:#0b0b0b}
@@ -626,6 +626,25 @@ function moveRack(id,beforeId){const a=rackOrder.findIndex(t=>t.id===id);if(a<0)
 let drag=null;
 // iPad Safari stops sending touch updates if the element under the finger is redrawn, so the page captures the pointer
 // on the game section (never redrawn), holds off redraws until the finger lifts, and clears any leftover floating tile
+// ---- tray reordering: the other tiles slide apart to show where the held tile will land ----
+function nearRack(x,y){const r=$('rack').getBoundingClientRect();return x>=r.left-10&&x<=r.right+10&&y>=r.top-28&&y<=r.bottom+28}
+// layout position (ignoring any slide that is still running) of a tray tile
+function homeLeft(el){const r=$('rack');return r.getBoundingClientRect().left+r.clientLeft+el.offsetLeft}
+function slideTiles(mutate){
+  const els=[...$('rack').children].filter(el=>!el.classList.contains('gap'));
+  const before=els.map(el=>el.getBoundingClientRect().left);mutate();
+  els.forEach((el,k)=>{const dx=before[k]-homeLeft(el);if(Math.abs(dx)<.5)return;
+    el.style.transition='none';el.style.transform=`translateX(${dx}px)`;el.offsetWidth;el.style.transition='transform .18s ease';el.style.transform=''})}
+function trayGap(x){
+  const rack=$('rack');
+  if(x==null){if(drag.ph&&drag.src.kind==='board'){const ph=drag.ph;drag.ph=null;slideTiles(()=>ph.remove())}return}
+  let ph=drag.ph;
+  if(!ph){ph=drag.src.kind==='rack'?rack.querySelector(`.rt[data-id="${drag.src.id}"]`):Object.assign(document.createElement('span'),{className:'rt gap'});if(!ph)return;drag.ph=ph}
+  const els=[...rack.children].filter(el=>el!==ph&&!el.classList.contains('gap'));
+  let n=0;for(const el of els)if(x>homeLeft(el)+el.offsetWidth/2)n++;
+  const ref=els[n]||null;
+  if(ph.parentNode===rack&&(ref?ph.nextElementSibling===ref:!ph.nextElementSibling))return;
+  slideTiles(()=>rack.insertBefore(ph,ref))}
 function endDrag(){const d=drag;drag=null;
   for(const g of document.querySelectorAll('.dragghost'))g.remove();
   for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
@@ -648,7 +667,8 @@ addEventListener('pointermove',e=>{if(!drag||drag.src.kind==='square'||(drag.pid
   drag.ghost.style.left=e.clientX+'px';drag.ghost.style.top=e.clientY+'px';
   for(const s of $('grid').querySelectorAll('.drop'))s.classList.remove('drop');$('rack').classList.remove('drop');
   const tg=document.elementFromPoint(e.clientX,e.clientY);const sq=tg&&tg.closest('.sq');
-  if(sq&&!V.board[+sq.dataset.i]&&(!pend.has(+sq.dataset.i)||+sq.dataset.i===drag.src.i))sq.classList.add('drop');else if(tg&&tg.closest('#rack'))$('rack').classList.add('drop')});
+  if(sq&&!V.board[+sq.dataset.i]&&(!pend.has(+sq.dataset.i)||+sq.dataset.i===drag.src.i))sq.classList.add('drop');
+  if(!sq&&nearRack(e.clientX,e.clientY)){$('rack').classList.add('drop');trayGap(e.clientX)}else trayGap(null)});
 function flush(){if(renderLater){renderLater=false;render()}}
 addEventListener('pointerup',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;const d=endDrag();
   try{drop(d,e)}finally{flush()}});
@@ -663,8 +683,9 @@ function drop(d,e){
   const tg=document.elementFromPoint(e.clientX,e.clientY),sq=tg&&tg.closest('.sq');
   if(sq){const i=+sq.dataset.i;if(i===d.src.i){render();return}
     if(!V.board[i]&&!pend.has(i)){if(d.src.kind==='board'){const p=pend.get(d.src.i);pend.delete(d.src.i);pend.set(i,p);blip(520,.04,'triangle',.04);render()}else placeAt(d.src.id,i)}else render();return}
-  if(tg&&tg.closest('#rack')){if(d.src.kind==='board')pend.delete(d.src.i);
-    const over=tg.closest('.rt');moveRack(d.src.id,over&&+over.dataset.id!==d.src.id?+over.dataset.id:null);return}
+  if(!sq&&(d.ph&&d.ph.parentNode===$('rack')||nearRack(e.clientX,e.clientY))){if(d.src.kind==='board')pend.delete(d.src.i);
+    let next=d.ph&&d.ph.parentNode===$('rack')?d.ph.nextElementSibling:null;while(next&&next.classList.contains('gap'))next=next.nextElementSibling;
+    moveRack(d.src.id,next&&+next.dataset.id!==d.src.id?+next.dataset.id:null);return}
   render()}
 const cancelDrag=()=>{if(!drag&&!document.querySelector('.dragghost'))return;endDrag();renderLater=false;render()};
 addEventListener('pointercancel',cancelDrag);
