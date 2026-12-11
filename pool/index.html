@@ -311,7 +311,7 @@ function netLink(mid){
   const t={mid,out:[],oppAge:null,closed:false,busy:false,n:0};
   t.send=m=>{if(!t.closed)t.out.push(m)};
   t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
-    try{const j=await api('sync',{mid,msgs,snap:t.n%3===0?'1':undefined,hb:t.n%15===0?1:0});t.n++;t.oppAge=j.oppAge;
+    try{const j=await api('sync',{mid,msgs,snap:poolSnapOut(t),hb:t.n%15===0?1:0});t.n++;t.oppAge=j.oppAge;poolSnapIn(j.snap);
       if(!t.closed&&g&&g.link===t)for(const m of j.msgs||[])onMessage(m)}
     catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
     t.busy=false};
@@ -482,15 +482,18 @@ function ballImage(id,q){const rp=Math.max(4,Math.round(R*S*dpr)),size=rp*2+2;le
   return c}
 function render(){
   if(!g||!cv.width)return;if(!bgCanvas)bgCanvas=drawBg();ctx.clearRect(0,0,cv.width,cv.height);ctx.drawImage(bgCanvas,0,0);
-  const k=S*dpr,aiming=canAim()||!!g.botAim;
+  const k=S*dpr,aiming=canAim()||!!g.botAim,gh=!aiming&&ghostLive()?g.ghost:null,show=aiming||!!gh;
+  const ang=gh?gh.a:g.angle,pull=gh?gh.p:g.pull,fade=gh?.42:1;
   // the guide: where the cue ball goes, and the ball it will hit
   const cue=g.balls.find(b=>b.id===0);
-  if(aiming&&cue.in){const gd=guide(cue,g.angle);ctx.lineCap='round';
+  ctx.globalAlpha=fade;
+  if(show&&cue.in){const gd=guide(cue,ang);ctx.lineCap='round';
     ctx.strokeStyle='rgba(255,255,255,.55)';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.moveTo(tx(cue.x),ty(cue.y));ctx.lineTo(tx(gd.x),ty(gd.y));ctx.stroke();
     ctx.beginPath();ctx.arc(tx(gd.x),ty(gd.y),R*k,0,7);ctx.strokeStyle='rgba(255,255,255,.55)';ctx.stroke();
     if(gd.ball){const t=gd.ball;ctx.strokeStyle=gd.bad?'rgba(255,90,90,.95)':'#fff';ctx.lineWidth=2.5*dpr;ctx.beginPath();ctx.arc(tx(t.x),ty(t.y),(R+3)*k,0,7);ctx.stroke();
       const dx=t.x-gd.x,dy=t.y-gd.y,dl=Math.hypot(dx,dy)||1,L=70;ctx.strokeStyle='rgba(255,255,255,.85)';ctx.lineWidth=2*dpr;ctx.setLineDash([5*dpr,5*dpr]);
       ctx.beginPath();ctx.moveTo(tx(t.x+dx/dl*(R+4)),ty(t.y+dy/dl*(R+4)));ctx.lineTo(tx(t.x+dx/dl*(R+4+L)),ty(t.y+dy/dl*(R+4+L)));ctx.stroke();ctx.setLineDash([])}}
+  ctx.globalAlpha=1;
   // balls
   for(const b of g.balls){if(!b.in)continue;const img=ballImage(b.id,b.q),rp=(img.width-2)/2;
     ctx.fillStyle='rgba(0,0,0,.28)';ctx.beginPath();ctx.ellipse(tx(b.x)+2*dpr,ty(b.y)+3*dpr,R*k,R*k*.9,0,0,7);ctx.fill();
@@ -498,11 +501,41 @@ function render(){
   // ball in hand: a hint ring around the cue ball
   if(aiming&&g.bih&&cue.in){ctx.strokeStyle='rgba(255,209,102,.9)';ctx.lineWidth=2*dpr;ctx.setLineDash([4*dpr,4*dpr]);ctx.beginPath();ctx.arc(tx(cue.x),ty(cue.y),(R+9)*k,0,7);ctx.stroke();ctx.setLineDash([])}
   // the cue stick behind the cue ball, pulled back by the power
-  if(aiming&&cue.in){const back=12+g.pull*90,len=330,ca=Math.cos(g.angle),sa=Math.sin(g.angle);
+  ctx.globalAlpha=fade;
+  if(show&&cue.in){const back=12+pull*90,len=330,ca=Math.cos(ang),sa=Math.sin(ang);
     const x1=cue.x-ca*(R+back),y1=cue.y-sa*(R+back),x2=x1-ca*len,y2=y1-sa*len;
     ctx.lineCap='round';ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=9*k;ctx.beginPath();ctx.moveTo(tx(x1)+3*dpr,ty(y1)+4*dpr);ctx.lineTo(tx(x2)+3*dpr,ty(y2)+4*dpr);ctx.stroke();
     const grd=ctx.createLinearGradient(tx(x1),ty(y1),tx(x2),ty(y2));grd.addColorStop(0,'#f3efe6');grd.addColorStop(.03,'#f3efe6');grd.addColorStop(.035,'#d9b07a');grd.addColorStop(.7,'#c9995f');grd.addColorStop(.72,'#3a2414');grd.addColorStop(1,'#2a190d');
-    ctx.strokeStyle=grd;ctx.lineWidth=7*k;ctx.beginPath();ctx.moveTo(tx(x1),ty(y1));ctx.lineTo(tx(x2),ty(y2));ctx.stroke()}}
+    ctx.strokeStyle=grd;ctx.lineWidth=7*k;ctx.beginPath();ctx.moveTo(tx(x1),ty(y1));ctx.lineTo(tx(x2),ty(y2));ctx.stroke()}
+  ctx.globalAlpha=1}
+// ---------- online: see your opponent line up their shot ----------
+// Your aim rides along in the relay's heartbeat value ("snap"), which the other side already reads on every poll,
+// so it costs one small database write per poll, and only while your cue is moving.
+// Format: A|round|shot|angle|pull[|cueX|cueY]. The round and shot number keep an old aim from showing on a new turn.
+function poolSnapOut(t){
+  if(g&&g.mode==='net'&&canAim()){const cue=g.balls.find(b=>b.id===0);
+    const s='A|'+g.round+'|'+(g.aimK||0)+'|'+g.angle.toFixed(3)+'|'+g.pull.toFixed(2)+(g.bih&&cue.in?'|'+Math.round(cue.x)+'|'+Math.round(cue.y):'');
+    if(s!==t.lastAim){t.lastAim=s;return s}return t.n%3===0?s:undefined}
+  return t.n%3===0?'1':undefined}
+const ghostLive=()=>g&&g.mode==='net'&&g.ghost&&!g.over&&!g.busy&&g.turn!==g.me;
+function poolSnapIn(snap){
+  if(!g||g.mode!=='net'||typeof snap!=='string'||snap.slice(0,2)!=='A|')return;
+  const f=snap.split('|'),rd=+f[1],k=+f[2],a=+f[3],p=+f[4];
+  if(rd!==g.round||k!==(g.aimK||0)||g.turn===g.me||g.busy||g.over||!Number.isFinite(a)||!(p>=0&&p<=1))return;
+  const cx=f.length>6?+f[5]:null,cy=f.length>6?+f[6]:null,okPos=Number.isFinite(cx)&&Number.isFinite(cy)&&cx>=0&&cx<=TW&&cy>=0&&cy<=TH;
+  // first update of a turn: show it where it is; after that, glide toward each new update
+  if(!g.ghost||g.ghost.k!==k)g.ghost={k,a,p};
+  Object.assign(g.ghost,{ta:a,tp:p,tx:okPos?cx:null,ty:okPos?cy:null});
+  if(!ghostAnim){ghostAnim=true;ghostLast=performance.now();requestAnimationFrame(ghostStep)}}
+let ghostAnim=false,ghostLast=0;
+function ghostStep(now){
+  if(!ghostLive()){ghostAnim=false;render();return}
+  const gh=g.ghost,e=Math.min(1,(now-ghostLast)/1000*10);ghostLast=now;
+  const da=(((gh.ta-gh.a)+Math.PI*3)%(Math.PI*2))-Math.PI,dp=gh.tp-gh.p;let moved=Math.abs(da)>1e-4||Math.abs(dp)>1e-3;
+  gh.a+=da*e;gh.p+=dp*e;
+  // ball in hand: slide their cue ball to where they're placing it
+  if(g.bih&&gh.tx!=null){const cue=g.balls.find(b=>b.id===0);if(cue.in){const dx=gh.tx-cue.x,dy=gh.ty-cue.y;if(Math.abs(dx)+Math.abs(dy)>.3){cue.x+=dx*e;cue.y+=dy*e;moved=true}}}
+  if(moved)render();requestAnimationFrame(ghostStep)}
 // first thing the cue ball meets going this way: a ball, or the cushion
 function guide(cue,ang){const dx=Math.cos(ang),dy=Math.sin(ang);let best=1e9,ball=null;
   for(const b of g.balls){if(!b.in||b.id===0)continue;const fx=b.x-cue.x,fy=b.y-cue.y,t=fx*dx+fy*dy;if(t<=0)continue;const perp2=fx*fx+fy*fy-t*t;if(perp2>4*R*R)continue;
@@ -519,7 +552,7 @@ const otherP=p=>p==='A'?'B':'A';
 function newRound(){
   g.me=g.mode==='bot'||g.seat==='a'?'A':'B';
   const seed=g.mode==='net'?[...(g.link.mid+':'+g.round)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261):null;
-  Object.assign(g,{balls:rack(seed),turn:g.round%2===1?'A':'B',groups:{A:null,B:null},bih:true,kitchen:true,isBreak:true,over:false,busy:false,myRe:false,oppRe:false,angle:-Math.PI/2,pull:0,seq:0});
+  Object.assign(g,{balls:rack(seed),turn:g.round%2===1?'A':'B',groups:{A:null,B:null},bih:true,kitchen:true,isBreak:true,over:false,busy:false,myRe:false,oppRe:false,angle:-Math.PI/2,pull:0,seq:0,aimK:0,ghost:null});
   $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   $('mkme').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';$('mkopp').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';
   sizeTable();startTurn()}
@@ -564,7 +597,7 @@ function judge(p,ev,wasCleared){
   return {next:mineDown?p:otherP(p),bih:false}}
 // play a shot: run it, animate it, then apply the rules
 function shoot(p,shot,final){
-  if(g.busy)return;g.busy=true;const onEight=cleared(p),cue=g.balls.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}
+  if(g.busy)return;g.busy=true;g.aimK=(g.aimK||0)+1;g.ghost=null;const onEight=cleared(p),cue=g.balls.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}
   const res=simulate(g.balls,shot.a,shot.p*(g.isBreak?BREAK_BOOST:1),true,{x:shot.sx||0,y:shot.sy||0});const gg=g;let f=0;blip(180+shot.p*200,.08,'triangle',.08);
   const tick=()=>{if(g!==gg)return;if(f<res.frames.length){const fr=res.frames[f];g.balls.forEach((b,i)=>{b.x=fr[i][0];b.y=fr[i][1];b.in=!!fr[i][2];b.q=fr[i].slice(3)});f+=1;render();requestAnimationFrame(tick);return}
     // online, the shooter's result is the one that counts (the two screens can differ by a hair)
