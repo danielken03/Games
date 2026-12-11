@@ -89,7 +89,7 @@ const CATS=[
  ['hl','Hair length',[['long','Long','Do they have long hair?'],['short','Short','Do they have short hair?'],['bald','Bald','Are they bald?']]],
  ['gl','Glasses',[[1,'Wears glasses','Do they wear glasses?']]],
  ['hat','Hat',[[1,'Wears a hat','Do they wear a hat?']]],
- ['fh','Facial hair',[['beard','Beard','Do they have a beard?'],['mustache','Mustache','Do they have a mustache?']]],
+ ['fh','Facial hair',[['beard','Beard','Do they have a beard?'],['mustache','Mustache','Do they have a mustache?'],['','None','Do they have no facial hair?']]],
  ['ear','Earrings',[[1,'Wears earrings','Do they wear earrings?']]],
  ['sh','Shirt',[['red','Red','Is their shirt red?'],['blue','Blue','Is their shirt blue?'],['green','Green','Is their shirt green?'],['yellow','Yellow','Is their shirt yellow?'],['purple','Purple','Is their shirt purple?']]]];
 const CAT=Object.fromEntries(CATS.map(c=>[c[0],c]));
