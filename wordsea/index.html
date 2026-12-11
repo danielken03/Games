@@ -285,7 +285,7 @@ main.wide{max-width:600px;padding:0 10px 16px}
     <li>Instead of playing, you can swap tiles (when at least 7 are left in the bag) or pass.</li>
     <li>The game ends when someone uses their last tile and the bag is empty, or when everyone passes or swaps twice in a row. Tiles left in your rack are taken off your score. Whoever goes out first gets everyone's leftovers. Highest score wins.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI. It's an original take on classic crossword tile games, with its own board and tiles. Words come from the public-domain ENABLE word list.</p>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI. It's an original take on classic crossword tile games, with its own board and tiles. Words come from the public-domain ENABLE word list. Bot vocabulary levels use word frequencies from <a href="https://github.com/rspeer/wordfreq" target="_blank" rel="noopener">wordfreq</a> (CC BY-SA 4.0) and the <a href="http://wordlist.aspell.net/" target="_blank" rel="noopener">SCOWL</a> word lists.</p>
 </div></dialog>
 <script>
 (()=>{
@@ -328,10 +328,20 @@ const dictReady=(async()=>{
     let node=stack[p];
     for(let i=p;i<w.length;i++){if(n>=cap)grow();const c=n++;ch[c]=w.charCodeAt(i)-97;
       if(last[node]<0)first[node]=c;else next[last[node]]=c;last[node]=c;node=c;stack[i+1]=c}
-    end[node]=1;prev=w}
+    end[node]=3;prev=w}
   T={first,next,ch,end,n};return T})();
 dictReady.catch(()=>{});
+// bot vocabulary levels (words/easy.txt, normal.txt, blocked.txt; see tools/build_word_levels.py).
+// end[] holds 1 = Easy word, 2 = Normal word, 3 = any other word (Hard), 4 = never played by bots. Players may play all of them.
+let levelsReady=null;
+function loadLevels(){if(levelsReady)return levelsReady;
+  levelsReady=(async()=>{await dictReady;const get=async f=>(await (await fetch('/words/'+f)).text()).split(/\r?\n/).filter(Boolean);
+    const [easy,normal,blocked]=await Promise.all([get('easy.txt'),get('normal.txt'),get('blocked.txt')]);
+    const mark=(list,t)=>{for(const w of list){let node=0;for(let i=0;i<w.length&&node>=0;i++)node=child(node,w.charCodeAt(i)-97);if(node>0&&T.end[node])T.end[node]=t}};
+    mark(normal,2);mark(easy,1);mark(blocked,4);return true})();
+  levelsReady.catch(()=>{levelsReady=null});return levelsReady}
 function child(node,c){for(let k=T.first[node];k>=0;k=T.next[k])if(T.ch[k]===c)return k;return -1}
+function tierOf(w){if(!T)return 3;let node=0;for(let i=0;i<w.length;i++){node=child(node,w.charCodeAt(i)-65);if(node<0)return 0}return T.end[node]}
 function isWord(w){if(!T)return true;let node=0;for(let i=0;i<w.length;i++){node=child(node,w.charCodeAt(i)-65);if(node<0)return false}return !!T.end[node]}
 
 // ---------- the board and tiles (Wordsea's own layout and letter mix) ----------
@@ -491,7 +501,9 @@ function leaveValue(rack){
   const vow=rack.filter(l=>'AEIOU'.includes(l)).length,cons=rack.length-vow-rack.filter(l=>l==='?').length;
   v-=Math.abs(vow-cons*.75)*1.2;if(rack.includes('Q')&&rack.includes('U'))v+=4;return v}
 function botChoose(E,k,lvl){
-  const rack=E.racks[k],moves=genMoves(E.board,rack),bag=E.bag.length;
+  // each bot only makes words (across and down) from its own vocabulary level
+  const max={easy:1,normal:2,hard:3}[lvl]||3;
+  const rack=E.racks[k],moves=genMoves(E.board,rack).filter(m=>m.words.every(w=>{const t=tierOf(w.w);return t>0&&t<=max})),bag=E.bag.length;
   if(!moves.length)return bag>=7?{a:'swap',tiles:swapPick(rack,lvl)}:{a:'pass'};
   const rest=m=>{const r=rack.slice();for(const t of m.tiles)r.splice(r.indexOf(t.b?'?':t.l),1);return r};
   let pick;
@@ -525,7 +537,7 @@ async function startBot(){
   saveName();const p=window.Acct&&Acct.profile;
   const seats=[{name:myName,av:p?p.av:null},{name:LV[botLvl]+' bot',bot:botLvl}];
   G={mode:'bots',me:0,lvl:botLvl};showGame();$('status').textContent='Loading words…';
-  try{await dictReady}catch(e){$('status').textContent='Could not load the word list. Check your connection.';return}
+  try{await dictReady;await loadLevels()}catch(e){$('status').textContent='Could not load the word list. Check your connection.';return}
   if(!G||G.mode!=='bots')return;
   G.E=Engine(seats,()=>onEngine());G.E.newRound()}
 $('playbot').onclick=startBot;
@@ -824,7 +836,7 @@ $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('how
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
 if(window.Acct)Acct.on(()=>{if(G&&V)render()});
 // test hook (local only)
-if(/[?&]wstest=1/.test(location.search))window.__ws={refresh:()=>onEngine(true),evaluate,genMoves,botChoose,Engine,dictReady,isWord,get G(){return G},get V(){return V},get H(){return H},get Z(){return Z},PREM,BAG};
+if(/[?&]wstest=1/.test(location.search))window.__ws={refresh:()=>onEngine(true),evaluate,genMoves,botChoose,Engine,dictReady,isWord,get G(){return G},get V(){return V},get H(){return H},get Z(){return Z},tierOf,loadLevels,PREM,BAG};
 })();
 </script>
 </body>
