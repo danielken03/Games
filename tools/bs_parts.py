@@ -122,12 +122,12 @@ GAME_HTML = r'''  <!-- game -->
       <div class="slotS" id="slotS"></div>
       <div class="slotB" id="slotB"></div>
     </div>
-    <div class="bwrap" id="wrapMine"><div class="lbl"><span>Your fleet</span><span class="pips" id="pipsMine"></span></div><div class="grid" id="mine" role="grid" aria-label="Your board"></div></div>
-    <div class="bwrap" id="wrapTheirs" hidden><div class="lbl"><span id="theirlbl">Their waters</span><span class="pips" id="pipsTheirs"></span></div><div class="grid" id="theirs" role="grid" aria-label="Opponent's board"></div></div>
+    <div class="bwrap" id="wrapMine"><div class="lbl"><span>Your fleet</span><span class="pips" data-trctx="ship" id="pipsMine"></span></div><div class="grid" id="mine" role="grid" aria-label="Your board"></div></div>
+    <div class="bwrap" id="wrapTheirs" hidden><div class="lbl"><span id="theirlbl">Their waters</span><span class="pips" data-trctx="ship" id="pipsTheirs"></span></div><div class="grid" id="theirs" role="grid" aria-label="Opponent's board"></div></div>
     <!-- placing ships -->
     <div id="placing">
       <p class="placehint" id="placehint">Drag your ships onto your board.</p>
-      <div class="tray" id="tray"></div>
+      <div class="tray" data-trctx="ship" id="tray"></div>
       <div class="prow"><button class="btn ghost" id="rotate" type="button">Rotate</button><button class="btn ghost" id="random" type="button">Random</button></div>
       <div id="classbox" hidden>
         <p class="sect">Choose your class</p>

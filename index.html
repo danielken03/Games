@@ -36,6 +36,12 @@ a{color:inherit}
 
 /* top bar */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;padding:12px 16px;background:linear-gradient(var(--bg) 70%,rgba(25,25,25,0))}
+.topl{display:flex;gap:8px}
+.langlist{display:flex;flex-direction:column;gap:8px}
+.langlist button{display:flex;align-items:center;justify-content:space-between;gap:10px;width:100%;padding:14px 16px;border-radius:14px;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);font:600 1.05rem var(--body);text-align:left;cursor:pointer}
+.langlist button[aria-checked=true]{border-color:var(--accent);box-shadow:inset 0 0 0 1px var(--accent)}
+.langlist button[aria-checked=true]::after{content:"✓";color:var(--accent);font-weight:800}
+.langnote{font-size:.85rem;color:var(--muted)}
 .iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0}
 .iconbtn:hover{background:var(--surface2)}
 .iconbtn svg{width:22px;height:22px}
@@ -183,14 +189,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .fpme small .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online);margin-right:5px}
 </style>
 <script src="/firebase-config.js"></script>
+<script src="/lang.js"></script>
 <script src="/account.js"></script>
 </head>
 <body>
 
 <header class="top">
+  <div class="topl">
   <button class="iconbtn" id="menubtn" type="button" aria-label="Open menu" aria-expanded="false" aria-controls="drawer">
     <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
   </button>
+  <button class="iconbtn" id="langbtn" type="button" aria-label="Language · 语言"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="2.4" y="2.6" width="12.2" height="12.2" rx="3" fill="none" stroke="currentColor" stroke-width="1.8"/><text x="8.5" y="12.2" font-size="8.6" font-weight="800" text-anchor="middle" fill="currentColor" font-family="system-ui,-apple-system,sans-serif">A</text><rect x="9.6" y="9.4" width="12" height="12" rx="3" fill="var(--surface)" stroke="currentColor" stroke-width="1.8"/><text x="15.6" y="18.6" font-size="7.8" font-weight="700" text-anchor="middle" fill="currentColor" font-family="'PingFang SC','Noto Sans SC','Microsoft YaHei',sans-serif">文</text></svg></button>
+  </div>
   <div class="acct">
     <button class="avatar" id="acctbtn" type="button" aria-label="Account" aria-haspopup="menu" aria-expanded="false" aria-controls="acctmenu">
       <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="9" r="4"/><path d="M4 20c1.2-3.6 4.4-5.5 8-5.5s6.8 1.9 8 5.5"/></svg>
@@ -698,6 +708,13 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><button class="btn" id="fbsend" type="submit">Send</button></div>
 </form></dialog>
 
+<dialog id="dlg-lang" aria-labelledby="t-lang"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-lang" class="notr">Language · 语言</h3>
+  <div class="langlist notr" id="langlist" role="radiogroup" aria-label="Language · 语言"></div>
+  <p class="langnote">Wordsea stays in English, since it's an English word game.</p>
+</div></dialog>
+
 <dialog id="dlg-about" aria-labelledby="t-about"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-about">About</h3>
@@ -778,7 +795,12 @@ function openDrawer(){lastFocus=document.activeElement;drawer.hidden=false;scrim
   menubtn.setAttribute('aria-expanded','true');setTimeout(()=>$('drawerclose').focus(),60)}
 function closeDrawer(back=true){drawer.classList.remove('on');scrim.classList.remove('on');menubtn.setAttribute('aria-expanded','false');
   setTimeout(()=>{if(!drawer.classList.contains('on')){drawer.hidden=true;scrim.hidden=true}},230);if(back)menubtn.focus()}
-menubtn.onclick=openDrawer;$('drawerclose').onclick=()=>closeDrawer();scrim.onclick=()=>closeDrawer();
+menubtn.onclick=openDrawer;
+// language picker: English or Simplified Chinese (lang.js does the translating)
+$('langbtn').onclick=()=>{const L=$('langlist');L.innerHTML='';
+  for(const [k,v] of Object.entries(window.Lang?Lang.LANGS:{en:'English'})){const b=document.createElement('button');b.type='button';b.setAttribute('role','radio');b.lang=k==='zh'?'zh-Hans':'en';
+    b.setAttribute('aria-checked',String((window.Lang?Lang.lang:'en')===k));b.textContent=v;b.onclick=()=>{if(Lang.lang===k)$('dlg-lang').close();else Lang.set(k)};L.appendChild(b)}
+  openDialog('dlg-lang')};$('drawerclose').onclick=()=>closeDrawer();scrim.onclick=()=>closeDrawer();
 // swipe the drawer closed
 {let sx=null;drawer.addEventListener('pointerdown',e=>{sx=e.clientX});drawer.addEventListener('pointerup',e=>{if(sx!=null&&sx-e.clientX>60)closeDrawer();sx=null})}
 
