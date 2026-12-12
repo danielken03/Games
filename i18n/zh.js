@@ -1125,4 +1125,5 @@ window.LANG_DICT={
 "sent wow":"发送了惊讶",
 "sent sad":"发送了难过",
 "sent laugh":"发送了大笑",
+"<b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.":"<b>你已离线。</b>单人游戏和电脑对战仍然可以玩。重新联网后，在线游戏、好友和排行榜就会恢复。",
 };

@@ -7,6 +7,7 @@
 //   Acct.best(game,key,v,low) -> Promise<{best,isBest}|null>
 //   Acct.avatar(av,size)    SVG markup for an avatar
 //   Acct.badge(el,av,show)  puts a small avatar in front of a name
+//   Acct.later(kind,body)   keep a stat or leaderboard time made offline; it's sent once back online
 (function(){
 const CFG=window.FIREBASE_CONFIG||{};
 const ofetch=window.fetch.bind(window);
@@ -131,8 +132,33 @@ async function report(body){if(!cur||!A.signedIn)return;const c=cur,t=await toke
 A.oppLeft=()=>{if(!cur)return;const n=cur.n;report({n,r:'w',left:1});setTimeout(()=>report({n,r:'w',left:1}),25000);setTimeout(()=>report({n,r:'w',left:1}),50000)};
 
 // ---------- stats ----------
-A.record=(game,key,r)=>{if(key==='online'&&cur){report({n:cur.n,r});cur.n++}if(!A.signedIn)return;api('record',{game,key,r}).then(()=>{const f=game+':'+key+':'+r;if(A.stats)A.stats[f]=(+A.stats[f]||0)+1}).catch(()=>{})};
-A.best=async(game,key,v,low)=>{if(!A.signedIn)return null;try{const j=await api('best',{game,key,v,low:!!low});if(A.stats)A.stats[game+':best_'+key]=j.best;return j}catch(e){return null}};
+A.record=(game,key,r)=>{if(key==='online'&&cur){report({n:cur.n,r});cur.n++}if(!A.signedIn)return;const f=game+':'+key+':'+r;
+  if(offline()){A.later('record',{game,key,r});if(A.stats)A.stats[f]=(+A.stats[f]||0)+1;return}
+  api('record',{game,key,r}).then(()=>{if(A.stats)A.stats[f]=(+A.stats[f]||0)+1}).catch(e=>{if(offline(e))A.later('record',{game,key,r})})};
+A.best=async(game,key,v,low)=>{if(!A.signedIn)return null;
+  if(offline()){A.later('best',{game,key,v,low:!!low});return null}
+  try{const j=await api('best',{game,key,v,low:!!low});if(A.stats)A.stats[game+':best_'+key]=j.best;return j}catch(e){if(offline(e))A.later('best',{game,key,v,low:!!low});return null}};
+
+// ---------- offline ----------
+// no connection: stats and leaderboard times wait here and go out once we're back online
+const offline=e=>!navigator.onLine||(e instanceof TypeError);
+A.offline=()=>!navigator.onLine;
+A.later=(kind,body)=>{const q=LS.get('games-outbox')||[];q.push({kind,body});LS.set('games-outbox',q.slice(-200))};
+let flushing=false;
+async function flush(){
+  const q=LS.get('games-outbox');if(flushing||!q||!q.length||!A.signedIn||!navigator.onLine)return;flushing=true;
+  try{while(true){const list=LS.get('games-outbox')||[];if(!list.length)break;const it=list[0];
+    try{if(it.kind==='times'){const t=await token();if(!t)break;const r=await ofetch('/api/times',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:t},it.body))});if(!r.ok&&r.status>=500)break}
+      else await api(it.kind,it.body)}
+    catch(e){if(offline(e))break}           // still no connection: try again later; any other error drops it
+    LS.set('games-outbox',(LS.get('games-outbox')||[]).slice(1))}}
+  finally{flushing=false}
+  if(A.signedIn)refresh().catch(()=>{})}
+addEventListener('online',()=>{A.ready.then(flush)});
+A.ready.then(()=>setTimeout(flush,1500));
+// the installed app keeps a copy of the site so it opens and plays offline (see /sw.js)
+if('serviceWorker' in navigator&&(location.protocol==='https:'||location.hostname==='localhost'))
+  addEventListener('load',()=>navigator.serviceWorker.register('/sw.js').catch(()=>{}));
 
 // ---------- the games' name boxes ----------
 // signed in with a username: the "Your name" box isn't needed, your username is used

@@ -42,9 +42,11 @@ async function load(){
   catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
 async function submit(game,mode,time){
   if(!window.Acct||!Acct.profile)return null;
+  // no connection: keep the time and send it once back online
+  if(!navigator.onLine){if(Acct.later)Acct.later('times',{game,mode,time});return null}
   try{const token=await Acct.token();if(!token)return null;
     const r=await fetch('/api/times',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({token,game,mode,time})});
-    const j=await r.json().catch(()=>({}));return r.ok?j:null}catch(e){return null}}
+    const j=await r.json().catch(()=>({}));return r.ok?j:null}catch(e){if(e instanceof TypeError&&Acct.later)Acct.later('times',{game,mode,time});return null}}
 window.TimesLB={open(game,mode){cur={game,mode:mode||MODES[game][0][0]};d.querySelector('#tlbt').textContent=TITLE[game]+' leaderboard';
   const tabs=d.querySelector('.tabs');tabs.innerHTML=MODES[game].map(([k,l])=>`<button type="button" role="tab" data-m="${k}">${l}</button>`).join('');
   for(const b of tabs.children)b.onclick=()=>{cur.mode=b.dataset.m;load()};d.showModal();load()},submit,fmt};

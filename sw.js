@@ -1,0 +1,53 @@
+// Offline support for the installed app. Made by tools/build_sw.py: edit that, not this.
+//
+// Online, every page and file still comes fresh from the network (so updates show at once), and
+// each good response is saved. With no connection, the saved copies are used, so the hub opens
+// and the solo and bot games play. /api/ calls are never saved or faked: games already treat a
+// failed call as "online play unavailable".
+const CACHE = 'games-offline-v1';
+const FILES = ["/","/account.js","/emote.js","/firebase-config.js","/icon-180.png","/icon-192.png","/icon-512.png","/icon.svg","/lang.js","/manifest.webmanifest","/times-lb.js","/backgammon/","/backgammon/icon.svg","/battleship/","/battleship/icon.svg","/cards/","/cards/icon.svg","/carrom/","/carrom/icon.svg","/checkers/","/checkers/icon.svg","/chess/","/chess/icon.svg","/connect4/","/connect4/icon.svg","/dots/","/dots/icon.svg","/facefinder/","/facefinder/icon.svg","/gloop/","/gloop/icon-180.png","/gloop/icon-192.png","/gloop/icon-512.png","/gloop/icon.svg","/golf/","/golf/icon.svg","/i18n/zh.js","/mahjong/","/mahjong/core.js","/mahjong/icon.svg","/mahjong/rules-hk.js","/mahjong/tiles.js","/mancala/","/mancala/icon.svg","/minesweeper/","/minesweeper/icon.svg","/pool/","/pool/icon.svg","/sudoku/","/sudoku/icon.svg","/tictactoe/","/tictactoe/icon.svg","/words/blocked.txt","/words/easy.txt","/words/enable.txt","/words/normal.txt","/wordsea/","/wordsea/icon.svg"];
+// shared code from other sites that pages load: Google sign-in and fonts
+const CDN = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
+
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  // save whatever isn't saved yet (a failed file doesn't stop the rest)
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(u =>
+    c.match(u).then(hit => hit || fetch(u, { cache: 'reload' }).then(r => r.ok ? c.put(u, r) : null).catch(() => null))))));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('games-offline-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+function saveCopy(key, res) {
+  if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); }
+  return res;
+}
+// network first; if there's no connection (or it hangs), the saved copy
+function netFirst(req, key) {
+  return new Promise(resolve => {
+    let done = false;
+    const fallback = () => caches.match(key, { ignoreSearch: true }).then(hit => {
+      if (done) return; if (hit) { done = true; resolve(hit); } });
+    const timer = setTimeout(fallback, 6000);
+    fetch(req).then(res => { clearTimeout(timer); if (!done) { done = true; resolve(saveCopy(key, res)); } else saveCopy(key, res); })
+      .catch(() => { clearTimeout(timer); caches.match(key, { ignoreSearch: true }).then(hit => {
+        if (done) return; done = true;
+        resolve(hit || (req.mode === 'navigate' ? caches.match('/') : Response.error())); }); });
+  });
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/__/')) return;   // live only
+    const key = url.pathname.endsWith('/index.html') ? url.pathname.slice(0, -10) : url.pathname;
+    e.respondWith(netFirst(req, key));
+  } else if (CDN.test(req.url)) {
+    // these versioned files never change: saved copy first
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => saveCopy(req, res))));
+  }
+});

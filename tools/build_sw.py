@@ -1,0 +1,84 @@
+"""Write sw.js, the service worker that lets the installed app open and play offline.
+
+It lists every page and file the hub and games need. Run it from the repo root whenever a game
+or file is added or removed (changing an existing file doesn't need it):
+
+    python3 tools/build_sw.py
+"""
+import os, json
+
+ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
+SKIP_DIRS = {'api', 'lib', 'tools', 'node_modules', '.git', '.vercel', '.github'}
+SKIP_FILES = {'README.md', 'HANDOFF.md', 'package.json', 'package-lock.json', 'vercel.json', 'sw.js'}
+
+urls = ['/']
+for f in sorted(os.listdir(ROOT)):
+    p = os.path.join(ROOT, f)
+    if os.path.isfile(p) and f not in SKIP_FILES and not f.startswith('.') and f != 'index.html':
+        urls.append('/' + f)
+for d in sorted(os.listdir(ROOT)):
+    p = os.path.join(ROOT, d)
+    if not os.path.isdir(p) or d in SKIP_DIRS or d.startswith('.'):
+        continue
+    if os.path.exists(os.path.join(p, 'index.html')):
+        urls.append('/' + d + '/')
+    for f in sorted(os.listdir(p)):
+        if os.path.isfile(os.path.join(p, f)) and f not in SKIP_FILES and f != 'index.html' and not f.startswith('.'):
+            urls.append('/' + d + '/' + f)
+
+SW = r"""// Offline support for the installed app. Made by tools/build_sw.py: edit that, not this.
+//
+// Online, every page and file still comes fresh from the network (so updates show at once), and
+// each good response is saved. With no connection, the saved copies are used, so the hub opens
+// and the solo and bot games play. /api/ calls are never saved or faked: games already treat a
+// failed call as "online play unavailable".
+const CACHE = 'games-offline-v1';
+const FILES = %s;
+// shared code from other sites that pages load: Google sign-in and fonts
+const CDN = /^https:\/\/(www\.gstatic\.com\/firebasejs\/|fonts\.googleapis\.com\/|fonts\.gstatic\.com\/)/;
+
+self.addEventListener('install', e => {
+  self.skipWaiting();
+  // save whatever isn't saved yet (a failed file doesn't stop the rest)
+  e.waitUntil(caches.open(CACHE).then(c => Promise.all(FILES.map(u =>
+    c.match(u).then(hit => hit || fetch(u, { cache: 'reload' }).then(r => r.ok ? c.put(u, r) : null).catch(() => null))))));
+});
+self.addEventListener('activate', e => {
+  e.waitUntil(caches.keys().then(ks => Promise.all(ks.filter(k => k.startsWith('games-offline-') && k !== CACHE).map(k => caches.delete(k))))
+    .then(() => self.clients.claim()));
+});
+
+function saveCopy(key, res) {
+  if (res && (res.ok || res.type === 'opaque')) { const copy = res.clone(); caches.open(CACHE).then(c => c.put(key, copy)).catch(() => {}); }
+  return res;
+}
+// network first; if there's no connection (or it hangs), the saved copy
+function netFirst(req, key) {
+  return new Promise(resolve => {
+    let done = false;
+    const fallback = () => caches.match(key, { ignoreSearch: true }).then(hit => {
+      if (done) return; if (hit) { done = true; resolve(hit); } });
+    const timer = setTimeout(fallback, 6000);
+    fetch(req).then(res => { clearTimeout(timer); if (!done) { done = true; resolve(saveCopy(key, res)); } else saveCopy(key, res); })
+      .catch(() => { clearTimeout(timer); caches.match(key, { ignoreSearch: true }).then(hit => {
+        if (done) return; done = true;
+        resolve(hit || (req.mode === 'navigate' ? caches.match('/') : Response.error())); }); });
+  });
+}
+
+self.addEventListener('fetch', e => {
+  const req = e.request;
+  if (req.method !== 'GET') return;
+  const url = new URL(req.url);
+  if (url.origin === location.origin) {
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/__/')) return;   // live only
+    const key = url.pathname.endsWith('/index.html') ? url.pathname.slice(0, -10) : url.pathname;
+    e.respondWith(netFirst(req, key));
+  } else if (CDN.test(req.url)) {
+    // these versioned files never change: saved copy first
+    e.respondWith(caches.match(req).then(hit => hit || fetch(req).then(res => saveCopy(req, res))));
+  }
+});
+"""
+open(os.path.join(ROOT, 'sw.js'), 'w').write(SW % json.dumps(urls, indent=0).replace('\n', ''))
+print(len(urls), 'files listed in sw.js')
