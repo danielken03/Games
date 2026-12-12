@@ -192,6 +192,10 @@ function showInvite(){const v=A.invites[0];if(!v){if(toastEl){toastEl.remove();t
   toastEl.querySelector('.go').onclick=()=>{seen();location.href=gm[1]+'?join='+encodeURIComponent(v.code)};
   toastEl.querySelector('.no').onclick=()=>{seen();toastEl.remove();toastEl=null;showInvite()};
   document.body.appendChild(toastEl)}
+// the friends screen lists invites too: joining or dismissing one there also clears its pop-up
+A.dismissInvite=id=>{dismissed.add(id);LS.set('games-inv-seen',[...dismissed].slice(-50));A.invites=A.invites.filter(x=>x.id!==id);
+  if(toastEl&&toastEl.dataset.id===id){toastEl.remove();toastEl=null}emit();showInvite()};
+A.joinInvite=v=>{const gm=GAMES[v.game];if(!gm)return;A.dismissInvite(v.id);location.href=gm[1]+'?join='+encodeURIComponent(v.code)};
 // arriving from an invite: fill in the room code and join
 function autoJoin(){const code=new URLSearchParams(location.search).get('join');if(!code||!/^[A-Za-z0-9]{4}$/.test(code))return;
   const go=()=>{const inp=document.getElementById('joincode'),btn=document.getElementById('joinroom');if(!inp||!btn)return;

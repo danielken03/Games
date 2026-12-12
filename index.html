@@ -176,7 +176,11 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .fr button.yes{background:var(--accent);color:var(--accent-ink);border-color:transparent}
 .fr .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online);margin-right:5px}
 .avatar .badge,.menu .badge{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font-size:.7rem;font-weight:800}
-.acctwrap{position:relative}.acctdot{position:absolute;top:-2px;right:-2px;width:12px;height:12px;border-radius:50%;background:var(--danger);border:2px solid var(--bg)}
+.acctbadge{position:absolute;top:-5px;right:-5px;min-width:22px;height:22px;padding:0 6px;border-radius:999px;background:var(--danger);color:#fff;font:800 .75rem/18px var(--body);text-align:center;border:2px solid var(--bg);pointer-events:none;box-sizing:border-box}
+.fr .who{flex:1;min-width:0;display:flex;align-items:center;gap:10px;border:0;background:none;padding:0;margin:0;color:inherit;font:inherit;text-align:left;cursor:pointer;border-radius:10px}
+.fr .who span{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}.fr .who:hover span{text-decoration:underline}
+.fr .who .chev{flex:none;color:var(--faint);width:16px;height:16px}
+.fpme small .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online);margin-right:5px}
 </style>
 <script src="/firebase-config.js"></script>
 <script src="/account.js"></script>
@@ -729,8 +733,17 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <h3 id="t-friends">Friends</h3>
   <div class="addf"><input id="frname" maxlength="16" placeholder="Username" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button class="btn" id="fradd" type="button">Add</button></div>
   <p class="err" id="frmsg" aria-live="polite"></p>
+  <div id="frinv" class="frlist"></div>
   <div id="frlist" class="frlist"></div>
-  <p style="font-size:.85rem">To play together, make a private room in any game and tap <b>Invite a friend</b>. There's no chat, just invites.</p>
+  <p style="font-size:.85rem">Tap a friend to see their stats. To play together, make a private room in any game and tap <b>Invite a friend</b>. There's no chat, just invites.</p>
+</div></dialog>
+
+<dialog id="dlg-fprofile" aria-labelledby="t-fprofile"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-fprofile">Friend</h3>
+  <div class="me fpme" id="fpme"></div>
+  <div class="stats" id="fpstats"><p>Loading…</p></div>
+  <button class="btn ghost" id="fpback" type="button">Back to friends</button>
 </div></dialog>
 
 <dialog id="dlg-account" aria-labelledby="t-account"><div class="dlg">
@@ -800,20 +813,23 @@ function paintAcct(){
   const p=Acct.profile,items=$('acctitems');items.textContent='';
   if(p){acctbtn.innerHTML=Acct.avatar(p.av,40);acctbtn.setAttribute('aria-label','Account: '+p.name);
     $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b>${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
-    const fi=menuItem('Friends',ICON.friends,()=>openDialog('dlg-friends'));if(Acct.requests){const bd=document.createElement('span');bd.className='badge';bd.textContent=Acct.requests;bd.style.marginLeft='auto';fi.appendChild(bd)}
+    const fi=menuItem('Friends',ICON.friends,()=>openDialog('dlg-friends'));if(notes()){const bd=document.createElement('span');bd.className='badge';bd.textContent=notes();bd.style.marginLeft='auto';fi.appendChild(bd)}
     items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),fi,menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
   else{acctbtn.innerHTML=PERSON;acctbtn.setAttribute('aria-label','Account');
     const half=Acct.signedIn;
     $('acctwho').innerHTML=`<div><b>${half?'Almost there':'Guest'}</b><small>${!Acct.enabled?'Accounts aren\'t available right now':half?'Pick a username to finish':'Not signed in'}</small></div>`;
     if(half)items.append(menuItem('Pick a username',ICON.view,()=>openSetup(true)),menuItem('Sign out',ICON.out,()=>Acct.signOut()));
     else if(Acct.enabled)items.append(menuItem('Sign in',ICON.in,()=>openDialog('dlg-signin')))}
-  // red dot on the account button when friend requests are waiting
-  let dot=document.getElementById('acctdot');
-  if(p&&Acct.requests){if(!dot){dot=document.createElement('span');dot.id='acctdot';dot.className='acctdot';acctbtn.style.position='relative';acctbtn.appendChild(dot)}}
+  // number bubble on the account circle: friend requests plus game invites waiting
+  let dot=document.getElementById('acctdot');const nn=p?notes():0;
+  if(nn){if(!dot){dot=document.createElement('span');dot.id='acctdot';dot.className='acctbadge';acctbtn.after(dot)}dot.textContent=nn>9?'9+':nn;
+    acctbtn.setAttribute('aria-label','Account: '+p.name+', '+nn+' new')}
   else if(dot)dot.remove();
+  if($('dlg-friends').open)paintInvites();
   // signed in but no username yet: ask for one
   if(Acct.signedIn&&!p&&!asked&&!document.querySelector('dialog[open]')){asked=true;openSetup(true)}}
 let asked=false;
+const notes=()=>(Acct.requests||0)+((Acct.invites||[]).length);
 Acct.on(paintAcct);
 async function trySignIn(fn){$('sierr').textContent='';
   try{await fn();$('dlg-signin').close();await Acct.ready;if(!Acct.profile)openSetup(true)}
@@ -841,15 +857,24 @@ $('suname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault(
 // ---------- friends ----------
 const GN=k=>(Acct.GAMES[k]||['a game'])[0];
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+// game invites from friends: join or dismiss them here, as well as from the pop-up
+function paintInvites(){const L=$('frinv'),inv=Acct.invites||[];
+  if(!inv.length){L.innerHTML='';return}
+  L.innerHTML='<div><h4>Game invites</h4>'+inv.map((v,i)=>`<div class="fr">${Acct.avatar(v.av,32)}<span>${esc(v.from)} invited you<small>${esc(GN(v.game))} · ${ago(v.t)}</small></span><button class="yes" data-j="${i}">Join</button><button data-d="${i}" aria-label="Dismiss invite from ${esc(v.from)}">✕</button></div>`).join('')+'</div>';
+  for(const b of L.querySelectorAll('[data-j]'))b.onclick=()=>Acct.joinInvite(inv[+b.dataset.j]);
+  for(const b of L.querySelectorAll('[data-d]'))b.onclick=()=>Acct.dismissInvite(inv[+b.dataset.d].id)}
 async function loadFriends(){const L=$('frlist');if(!L.children.length)L.innerHTML='<p>Loading…</p>';
+  paintInvites();if(Acct.ping)Acct.ping();
   try{const j=await Acct.api('friends');Acct.requests=j.incoming.length;paintAcct();
-    const row=(f,sub,btns)=>`<div class="fr">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span>${btns}</div>`;
+    const row=(f,sub,btns,tap)=>tap?`<div class="fr"><button class="who" type="button" data-p="${esc(f.name)}" aria-label="See ${esc(f.name)}'s stats">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>${btns}</div>`
+      :`<div class="fr">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span>${btns}</div>`;
     let h='';
     if(j.incoming.length)h+='<div><h4>Requests</h4>'+j.incoming.map(f=>row(f,'wants to be friends',`<button class="yes" data-a="faccept" data-n="${esc(f.name)}">Accept</button><button data-a="fdecline" data-n="${esc(f.name)}">Decline</button>`)).join('')+'</div>';
-    h+='<div><h4>Friends</h4>'+(j.friends.length?j.friends.map(f=>row(f,f.online?`<i class="on"></i>Online${f.game?' · '+esc(GN(f.game)):''}`:'Offline',`<button data-a="fremove" data-n="${esc(f.name)}" aria-label="Remove ${esc(f.name)}">Remove</button>`)).join(''):'<p>No friends yet. Add someone by their username.</p>')+'</div>';
+    h+='<div><h4>Friends</h4>'+(j.friends.length?j.friends.map(f=>row(f,f.online?`<i class="on"></i>Online${f.game?' · '+esc(GN(f.game)):''}`:'Offline',`<button data-a="fremove" data-n="${esc(f.name)}" aria-label="Remove ${esc(f.name)}">Remove</button>`,true)).join(''):'<p>No friends yet. Add someone by their username.</p>')+'</div>';
     if(j.outgoing.length)h+='<div><h4>Sent</h4>'+j.outgoing.map(f=>row(f,'waiting for them',`<button data-a="fcancel" data-n="${esc(f.name)}">Cancel</button>`)).join('')+'</div>';
     if(j.recent.length)h+='<div><h4>Recent players</h4>'+j.recent.map(f=>row(f,`${esc(GN(f.g))} · ${ago(f.t)}`,f.friend?'<button disabled>Friends</button>':f.pending?'<button disabled>Requested</button>':`<button class="yes" data-a="freq" data-n="${esc(f.name)}">Add</button>`)).join('')+'</div>';
     L.innerHTML=h;
+    for(const b of L.querySelectorAll('[data-p]'))b.onclick=()=>openFriend(b.dataset.p);
     for(const b of L.querySelectorAll('[data-a]'))b.onclick=async()=>{
       if(b.dataset.a==='fremove'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}
       b.disabled=true;try{await Acct.api(b.dataset.a,{name:b.dataset.n})}catch(e){$('frmsg').textContent=e.message}loadFriends()}}
@@ -881,20 +906,32 @@ const STATS=[
 ];
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
 function paintMe(el){const p=Acct.profile;el.innerHTML=p?Acct.avatar(p.av,64)+`<div><b class="${p.dev?'dev':''}">${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`:''}
-function paintStats(){const S=Acct.stats||{},out=[];
+function paintStats(S,E,N,el,playedOnly){S=S||Acct.stats||{};E=E||Acct.elo||{};N=N||Acct.elon||{};el=el||$('acctstats');const out=[],unplayed=[];
   for(const [g,label,rows,bests,kind,solved] of STATS){
     const n=(k,r)=>+S[g+':'+k+':'+r]||0;let W=0,L=0,D=0,lines=[];
     for(const [k,l] of rows){const w=n(k,'w'),lo=n(k,'l'),d=n(k,'d');W+=w;L+=lo;D+=d;if(w+lo+d)lines.push(`<div>${l}<b>${solved?w:`${w} W · ${lo} L${d?` · ${d} D`:''}`}</b></div>`)}
     for(const [k,l,unit] of bests||[]){const v=S[g+':best_'+k];if(v!=null)lines.push(`<div>${l}<b>${unit?v+' '+(+v===1?unit.slice(0,-1):unit):kind==='time'?(g==='ms'?fmtTime('ms',v):fmtT(+v)):Number(v).toLocaleString()}</b></div>`)}
     const head=solved?`${W} solved`:(W+L+D?`${W} W · ${L} L${D?` · ${D} D`:''}`:'');
     // online rating: everyone starts at 1200; only games against real people count
-    if(rows.some(r=>r[0]==='online')||g==='cards'){const E=Acct.elo||{},N=Acct.elon||{},n=+N[g]||0;lines.unshift(`<div>Online rating<b class="elo">${E[g]!=null?E[g]:1200}${n?'':' <small>(unrated)</small>'}</b></div>`)}
+    if(rows.some(r=>r[0]==='online')||g==='cards'){const n=+N[g]||0;lines.unshift(`<div>Online rating<b class="elo">${E[g]!=null?E[g]:1200}${n?'':' <small>(unrated)</small>'}</b></div>`)}
+    // a friend's view: only the games they've played, then one line naming the rest
+    if(playedOnly&&!(W+L+D)&&!(+N[g])&&!(bests||[]).some(b=>S[g+':best_'+b[0]]!=null)){unplayed.push(label);continue}
     out.push(`<div class="sg"><h4>${label}<span>${head}</span></h4>${lines.join('')||'<p>No games yet</p>'}</div>`)}
-  $('acctstats').innerHTML=out.join('')}
+  if(playedOnly&&!out.length)out.push('<p>No games played yet.</p>');
+  else if(playedOnly&&unplayed.length)out.push(`<p style="font-size:.85rem">Not played yet: ${unplayed.join(', ')}</p>`);
+  el.innerHTML=out.join('')}
+// a friend's stats: tap them in the friends list
+async function openFriend(name){
+  $('dlg-friends').close();$('t-fprofile').textContent='Friend';$('fpme').innerHTML='';$('fpstats').innerHTML='<p>Loading…</p>';_open('dlg-fprofile');
+  try{const j=await Acct.api('fprofile',{name});const p=j.profile;
+    $('fpme').innerHTML=Acct.avatar(p.av,64)+`<div><b class="${p.dev?'dev':''}">${esc(p.name)}</b><small>${j.online?`<i class="on"></i>Online${j.game?' · '+esc(GN(j.game)):''}`:'Offline'}</small></div>`;
+    paintStats(j.stats||{},j.elo||{},j.elon||{},$('fpstats'),true)}
+  catch(e){$('fpstats').innerHTML=`<p>${esc(e.message)}</p>`}}
+$('fpback').onclick=()=>{$('dlg-fprofile').close();openDialog('dlg-friends')};
 const _open=openDialog;
 openDialog=function(id){
   if(id==='dlg-friends'){if(!Acct.profile){_open('dlg-signin');return}loadFriends()}
-  if(id==='dlg-account'){if(!Acct.profile){_open('dlg-signin');return}paintMe($('acctme'));paintStats();Acct.refresh().then(paintStats).catch(()=>{})}
+  if(id==='dlg-account'){if(!Acct.profile){_open('dlg-signin');return}paintMe($('acctme'));paintStats();Acct.refresh().then(()=>paintStats()).catch(()=>{})}
   if(id==='dlg-acctset'){if(!Acct.profile){_open('dlg-signin');return}paintSet()}
   _open(id)};
 function paintSet(){paintMe($('setme'));const p=Acct.profile;$('aslink').hidden=!p||!p.anon;$('aserr').textContent='';
