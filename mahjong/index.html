@@ -273,7 +273,6 @@ main.wide{max-width:620px;padding:0 10px 10px}
     <div class="mine" id="mine"></div>
     <div class="hand" id="hand" aria-label="Your tiles"></div>
     <div class="bar" id="bar"></div>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 </main>
 
@@ -709,7 +708,7 @@ function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidde
   sel=null;pend=null;prevSeq=-1;prevDisc=[0,0,0,0];prevHandKey='';$('result').dataset.key='';V=null;H={tiles:[],drawn:null,self:null,claim:null}}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
 function leaveGame(){if(G){botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
-$('leave').onclick=leaveGame;
+
 $('backbtn').addEventListener('click',e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden)leaveLobby();else leaveGame()}});
 
 // ---------- online: lobby ----------

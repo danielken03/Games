@@ -147,7 +147,6 @@ GAME_HTML = r'''  <!-- game -->
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 '''
 
@@ -278,7 +277,7 @@ function startNet(j){const me=Math.max(0,j.seat);
 $('playsolo').onclick=startSolo;
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('ppl').hidden=g.mode==='solo';size()}
 function leaveGame(){if(g&&g.link){api('leave',{tid:g.tid}).catch(()=>{});g.link.close()}g=null;aimNow=null;toMenu()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 const capOf=h=>g.mode==='solo'?10:h.par+3;
 const active=()=>g.ps.map((p,k)=>k).filter(k=>!g.ps[k].left);
 const nameOf=k=>k===g.seat?'You':g.ps[k].name;
@@ -287,7 +286,7 @@ function newRound(){
   if(g.mode==='solo')g.order=[...Array(soloLen).keys()];else g.order=pickHoles(g.tid+':'+g.round,5);
   Object.assign(g,{hole:0,over:false,busy:false,re:new Set()});
   g.ps.forEach(p=>{p.card=[];p.pending=null});
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;$('cardwrap').innerHTML='';
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('cardwrap').innerHTML='';
   startHole()}
 function startHole(){const h=HOLES[g.order[g.hole]],sx=(h.start[0]+h.start[2])/2,sy=(h.start[1]+h.start[3])/2,n=g.ps.length;
   g.ps.forEach((p,k)=>{
@@ -349,7 +348,7 @@ function paintCard(){const n=g.order.length,par=g.order.map(i=>HOLES[i].par);
   $('cardwrap').innerHTML=h}
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 function finish(){g.over=true;const me=total(g.me.card),par=g.order.reduce((a,i)=>a+HOLES[i].par,0),st=$('status');
-  $('actions').hidden=false;$('playactions').hidden=true;
+  $('actions').hidden=false;
   if(g.mode==='solo'){const d=me-par;st.textContent=`${me} strokes`;st.className='status win';
     let best=null;try{best=JSON.parse(localStorage.getItem('golf-best2-'+g.order.length))}catch(e){}const isBest=!best||me<best;if(isBest)try{localStorage.setItem('golf-best2-'+g.order.length,me)}catch(e){}
     $('substatus').textContent=(d===0?'Even par':d<0?`${-d} under par`:`${d} over par`)+(isBest?' · New personal best!':` · Your best: ${best}`);
@@ -389,7 +388,7 @@ function onNet(e){if(!g||g.mode!=='net')return;const k=e.from,m=e.m||{},p=g.ps[k
 function dropPlayer(k){const p=g&&g.ps[k];if(!p||p.left||k===g.seat)return;p.left=true;p.done=true;
   if(!g.over){const here=active();
     if(here.length<2){g.over=true;if(window.Acct)Acct.record('golf','online','w');g.me.wins++;const st=$('status');st.textContent=(g.ps.length>2?'Everyone else left':p.name+' left')+': you win';st.className='status win';
-      $('substatus').textContent='';$('actions').hidden=false;$('playactions').hidden=true;paintPlayers();tryRematch();return}
+      $('substatus').textContent='';$('actions').hidden=false;paintPlayers();tryRematch();return}
     toastMsg(p.name+' left the game.');paint();draw();checkHole()}
   else{paintPlayers();tryRematch()}}
 // someone who stops checking in for 25 seconds has left

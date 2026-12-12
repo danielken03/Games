@@ -43,7 +43,6 @@ GAME_HTML = r'''  <!-- game -->
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 '''
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
@@ -87,7 +86,7 @@ $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 // player A always moves first; online, seat a is A in odd rounds; against a bot you're A in odd rounds
 function newRound(){
   const aFirst=g.round%2===1;
@@ -96,7 +95,7 @@ function newRound(){
   $('mkme').style.background=COL[g.me];$('mkopp').style.background=COL[g.me==='A'?'B':'A'];
   for(const id of ['lines','boxes'])$(id).innerHTML='';
   board.querySelectorAll('.preview').forEach(p=>p.style.stroke=COL[g.me]);
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
   render();if(g.mode==='bot'&&g.turn!==g.me)botMove()}
 const count=w=>g.boxes.filter(b=>b===w).length;
 function render(){
@@ -129,7 +128,7 @@ function endRound(){
   if(me===opp){st.textContent=`Draw, ${me} to ${opp}`;blip(330,.25)}
   else if(me>opp){g.wins.me++;st.textContent=`You win, ${me} to ${opp}!`;st.classList.add('win');blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot wins, ':g.oppName+' wins, ')+`${opp} to ${me}`;st.classList.add('lose');blip(200,.4,'sawtooth',.06)}
-  $('actions').hidden=false;$('playactions').hidden=true;
+  $('actions').hidden=false;
   if(g.mode==='net'&&g.oppLeft){$('again').disabled=true;$('sub').textContent=g.oppName+' left.'}
   setTimeout(()=>{if(g&&g.over)$('again').focus()},50)}
 $('again').onclick=()=>{if(!g)return;
@@ -140,7 +139,7 @@ function onMessage(m){
   if(!g||!m)return;
   if(m.t==='move'&&m.r===g.round&&Number.isInteger(m.i)&&m.i>=0&&m.i<NL)place(m.i,g.me==='A'?'B':'A');
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;$('playactions').hidden=true}
+  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>15000))onMessage({t:'leave'})}},1000);
 

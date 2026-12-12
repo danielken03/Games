@@ -134,7 +134,7 @@ function newRound(){
   g.me=g.mode==='bot'?(aFirst?'w':'b'):((g.seat==='a')===aFirst?'w':'b');
   Object.assign(g,{P:newPos(),over:false,busy:false,myRe:false,oppRe:false,last:null,sel:null,reps:{},taken:{w:[],b:[]}});
   $('mkme').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'K':'k')}</g>`;$('mkopp').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'k':'K')}</g>`;
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   paintSquares();startTurn();draw()}
 function startTurn(){
   g.moves=legal(g.P);g.sel=null;const k=keyOf(g.P);g.reps[k]=(g.reps[k]||0)+1;

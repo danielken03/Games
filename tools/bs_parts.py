@@ -141,7 +141,6 @@ GAME_HTML = r'''  <!-- game -->
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 '''
 
@@ -233,7 +232,7 @@ function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.c
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 
 // ---------- placing ships ----------
 function newRound(){
@@ -242,7 +241,7 @@ function newRound(){
   const F=FLEETS[g.game];g.fleetDef=F;
   $('field').classList.add('placing');$('placing').hidden=false;$('wrapTheirs').hidden=true;$('powers').hidden=true;$('info').hidden=true;$('slotS').hidden=true;
   $('slotB').appendChild($('wrapMine'));$('slotS').appendChild($('wrapTheirs'));
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
   $('classbox').hidden=g.game!=='advanced';paintClasses();
   $('tray').innerHTML=F.map((s,n)=>`<button class="chip" type="button" data-n="${n}" aria-pressed="false">${shapeSvg(s.shape)}${s.name}</button>`).join('');
   $('smme').textContent=g.wins.me?g.wins.me+(g.wins.me>1?' wins':' win'):'';$('smopp').textContent=g.wins.opp?g.wins.opp+(g.wins.opp>1?' wins':' win'):'';
@@ -518,7 +517,7 @@ function endRound(won){
   // show where their ships were
   if(g.mode==='bot'){drawShips(theirsEl,g.link.fleet().filter(s=>!g.k.sunk.some(k=>k.id===s.id)).map(s=>({cells:s.cells})))}
   $('plme').classList.remove('turn');$('plopp').classList.remove('turn');
-  $('actions').hidden=false;$('playactions').hidden=true;$('powers').hidden=true;
+  $('actions').hidden=false;$('powers').hidden=true;
   if(g.mode==='net'&&g.oppLeft){$('again').disabled=true;$('sub').textContent=g.oppName+' left.'}
   setTimeout(()=>{if(g&&g.phase==='over')$('again').focus()},50)}
 $('again').onclick=()=>{if(!g)return;
@@ -533,7 +532,7 @@ function onMessage(m){
   else if(m.t==='res')onResult(m);
   else if(m.t==='rematch'){g.oppRe=true;if(g.phase==='over'){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
   else if(m.t==='leave'){g.oppLeft=true;if(g.phase!=='over'){if(window.Acct)Acct.oppLeft();g.wins.me++;g.phase='over';const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';
-      $('placing').hidden=true;$('actions').hidden=false;$('playactions').hidden=true;$('powers').hidden=true}
+      $('placing').hidden=true;$('actions').hidden=false;$('powers').hidden=true}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);
 

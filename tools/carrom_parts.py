@@ -148,7 +148,7 @@ function guide(st,ang){const dx=Math.cos(ang),dy=Math.sin(ang);let best=1e9,coin
 function newRound(){
   g.me=g.mode==='bot'||g.seat==='a'?'A':'B';
   Object.assign(g,{pieces:setup(),turn:g.round%2===1?'A':'B',queen:null,queenPend:null,over:false,busy:false,myRe:false,oppRe:false,angle:0,pull:0,note:''});
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   $('mkme').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(g.me)]}" stroke="#777" stroke-width="4"/>`;$('mkopp').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(otherP(g.me))]}" stroke="#777" stroke-width="4"/>`;
   sizeBoard();startTurn()}
 const canAim=()=>g&&!g.over&&!g.busy&&g.turn===g.me;

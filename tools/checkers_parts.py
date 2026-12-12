@@ -87,7 +87,7 @@ function newRound(){
   g.me=g.mode==='bot'?(aFirst?'d':'r'):((g.seat==='a')===aFirst?'d':'r');
   Object.assign(g,{b:newBoard(),turn:'d',over:false,busy:false,myRe:false,oppRe:false,last:null,quiet:0,done:[]});
   $('mkme').innerHTML=`<g transform="translate(50 50) scale(1.25)"><use href="#p${g.me}"/></g>`;$('mkopp').innerHTML=`<g transform="translate(50 50) scale(1.25)"><use href="#p${other(g.me)}"/></g>`;
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   startTurn();draw()}
 function startTurn(){g.moves=legal(g.b,g.turn);g.done=[];
   if(!g.moves.length){endRound(other(g.turn),g.turn===g.me?'You have no moves left.':'They have no moves left.');return}

@@ -46,7 +46,6 @@ GAME_BOTTOM = r'''    <div class="actions" id="actions" hidden>
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 '''
 
@@ -60,7 +59,7 @@ function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.c
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;queue.length=0;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 function endRound(w,why){
   g.over=true;const st=$('status');
   if(window.Acct)Acct.record(KEY,g.mode==='bot'?'bot_'+g.level:'online',!w?'d':w===g.me?'w':'l');
@@ -68,7 +67,7 @@ function endRound(w,why){
   else if(w===g.me){g.wins.me++;st.textContent='You win!';blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot wins':g.oppName+' wins');blip(200,.4,'sawtooth',.06)}
   st.className='status'+(w?(w===g.me?' win':' lose'):'');$('substatus').textContent=why||'';
-  render();$('actions').hidden=false;$('playactions').hidden=true;
+  render();$('actions').hidden=false;
   if(g.mode==='net'&&g.oppLeft){$('again').disabled=true;$('sub').textContent=g.oppName+' left.'}
   setTimeout(()=>{if(g&&g.over)$('again').focus()},50)}
 $('again').onclick=()=>{if(!g)return;
@@ -80,7 +79,7 @@ function onMessage(m){
   if(!g||!m)return;
   if(m.t==='move'&&m.r===g.round){queue.push(m.m);drain()}
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;$('playactions').hidden=true}
+  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 function drain(){if(!g||!queue.length)return;if(g.busy){setTimeout(drain,120);return}const m=queue.shift();theirMove(m);if(queue.length)setTimeout(drain,150)}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);

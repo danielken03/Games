@@ -46,7 +46,6 @@ GAME_HTML = r'''  <!-- game -->
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 '''
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
@@ -83,12 +82,12 @@ function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.c
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 function newRound(){
   const aFirst=g.round%2===1;
   g.me=g.mode==='bot'?(aFirst?'A':'B'):((g.seat==='a')===aFirst?'A':'B');
   g.b=Array(14).fill(SEEDS);g.b[6]=0;g.b[13]=0;g.turn='A';g.over=false;g.busy=false;g.myRe=false;g.oppRe=false;
-  buildBoard();$('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;
+  buildBoard();$('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
   render();if(g.mode==='bot'&&g.turn!==g.me)botMove()}
 // board layout from my side (stones travel counterclockwise): my pits go up the right column into my store at the top,
 // then down their pits on the left into their store at the bottom. Facing pits share a row.
@@ -175,7 +174,7 @@ function endRound(){
   else if(me>opp){g.wins.me++;st.textContent=`You win, ${me} to ${opp}!`;st.className='status win';blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot wins, ':g.oppName+' wins, ')+`${opp} to ${me}`;st.className='status lose';blip(200,.4,'sawtooth',.06)}
   render();if(me!==opp)st.className=me>opp?'status win':'status lose';
-  $('actions').hidden=false;$('playactions').hidden=true;
+  $('actions').hidden=false;
   if(g.mode==='net'&&g.oppLeft){$('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 $('again').onclick=()=>{if(!g)return;
   if(g.mode==='bot'){g.round++;newRound();return}
@@ -187,7 +186,7 @@ function onMessage(m){
   if(!g||!m)return;
   if(m.t==='move'&&m.r===g.round&&Number.isInteger(m.i)){queue.push(m.i);drain()}
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;$('playactions').hidden=true}
+  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 function drain(){if(!g||!queue.length)return;if(g.busy){setTimeout(drain,150);return}const i=queue.shift();move(i,other(g.me));if(queue.length)setTimeout(drain,150)}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>15000))onMessage({t:'leave'})}},1000);

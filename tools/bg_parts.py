@@ -123,7 +123,6 @@ GAME_HTML = r'''  <!-- game -->
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
-    <div class="actions" id="playactions"><button class="btn ghost" id="leave" type="button">Leave game</button></div>
   </section>
 '''.replace('DICE0', die(0)).replace('DICE1', die(1))
 
@@ -272,13 +271,13 @@ function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.c
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;queue.length=0;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
-$('leave').onclick=leaveGame;$('leave2').onclick=leaveGame;
+$('leave2').onclick=leaveGame;
 function newRound(){
   // against a bot you're White; online, the player who made the match is White
   g.me=g.mode==='bot'||g.seat==='a'?'W':'B';
   Object.assign(g,{S:fresh(),turn:null,phase:'open',dice:null,left:[],all:[],done:[],hist:[],picked:null,dieSel:null,over:false,busy:false,myRe:false,oppRe:false});
   $('mkme').innerHTML=`<g class="${ckClass(g.me)}"><use href="#ck"/></g>`;$('mkopp').innerHTML=`<g class="${ckClass(other(g.me))}"><use href="#ck"/></g>`;
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
   draw();paintDice();render();
   // opening roll: each side rolls one die, the higher one starts and plays both
   if(g.mode==='bot'||g.seat==='a'){let a,b;do{a=1+Math.random()*6|0;b=1+Math.random()*6|0}while(a===b);
@@ -423,7 +422,7 @@ function endRound(w){
   else{g.wins.opp+=pts;st.textContent=(g.mode==='bot'?'The bot wins':g.oppName+' wins')+kind;st.className='status lose';blip(200,.4,'sawtooth',.06)}
   $('substatus').textContent=pts>1?`Worth ${pts} points.`:'';
   render();$('undo').hidden=true;drawOverlay();
-  $('actions').hidden=false;$('playactions').hidden=true;
+  $('actions').hidden=false;
   if(g.mode==='net'&&g.oppLeft){$('again').disabled=true;$('sub').textContent=g.oppName+' left.'}
   setTimeout(()=>{if(g&&g.over)$('again').focus()},50)}
 $('again').onclick=()=>{if(!g)return;
@@ -437,7 +436,7 @@ function onMessage(m){
     if(m.t==='roll'&&!(Array.isArray(m.d)&&m.d.length===2&&m.d.every(v=>Number.isInteger(v)&&v>=1&&v<=6)))return;
     queue.push(m);drain()}
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;$('playactions').hidden=true}
+  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);
 

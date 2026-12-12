@@ -154,7 +154,7 @@ function newRound(){
   $('mkme').innerHTML='';$('mkopp').innerHTML='';
   for(const c of cards){c.className='card'}
   shuffleBoard();
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
   $('substatus').textContent='Tap a face to choose your secret person.';
   render()}
 function chooseMe(i){if(!g||!g.choosing||g.ready)return;g.secret=i;g.ready=true;g.pick=null;

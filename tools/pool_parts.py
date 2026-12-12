@@ -267,7 +267,7 @@ function newRound(){
   g.me=g.mode==='bot'||g.seat==='a'?'A':'B';
   const seed=g.mode==='net'?[...(g.link.mid+':'+g.round)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261):null;
   Object.assign(g,{balls:rack(seed),turn:g.round%2===1?'A':'B',groups:{A:null,B:null},bih:true,kitchen:true,isBreak:true,over:false,busy:false,myRe:false,oppRe:false,angle:-Math.PI/2,pull:0,seq:0,aimK:0,ghost:null});
-  $('actions').hidden=true;$('playactions').hidden=false;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   $('mkme').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';$('mkopp').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';
   sizeTable();startTurn()}
 const canAim=()=>g&&!g.over&&!g.busy&&g.turn===g.me;
