@@ -17,6 +17,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **No chat feature, ever.** This is for anti-bullying reasons. Players can only send friend requests and game invites. Any in-game communication must use preset buttons.
 - Keep the owner's email address private.
 - Usernames: unique, case-insensitive, ASCII only.
+- **No Leave game button** during play (owner's choice, Dec 2026): the back arrow at the top left is the way out. Only Gloop Gloop keeps its Leave match button, because it has no back arrow. The Leave button beside Play again after a game ends stays.
 
 ## What's built
 
@@ -26,11 +27,16 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Accounts:** per-game stats in View account, and leaderboards (Gloop, Sudoku, Minesweeper, Mini Golf) via `/api/times` and `/api/leaderboard`.
 - **Elo ratings:** one rating per game, starting at 1200. It only changes in online games where both players are signed in. Bot games never count.
 - **Friends:** add by username, accept or decline, recent players, online status, and "Invite a friend" on private room screens. No chat.
+  - **Notification bubble** (Dec 2026): a number on the hub's account circle (and the Friends menu item) counting friend requests plus game invites waiting. Updates on each `ping` (every 30 seconds).
+  - **Game invites** show as a pop-up on any page and are also listed at the top of the Friends screen with Join and dismiss (`Acct.joinInvite`, `Acct.dismissInvite` in `account.js`). Invites last 10 minutes.
+  - **Friend stats** (Dec 2026): tap a friend to see their stats, Elo, bests and streaks (`dlg-fprofile`; server op `fprofile`, friends only). It shows only the games they've played, then one line naming the rest. `paintStats(S,E,N,el,playedOnly)` draws both this and View account.
+- **Emotes** (Dec 2026): in online games, a smiley button just left of the ? opens a wheel of five preset reactions (smile, clap, wow, sad, laugh) that pop up on the other players' screens with the sender's name. One every 1.5 seconds. Not shown in bot games. Gloop Gloop doesn't have it (no ? button there).
 
 ## Code layout
 
 - **Hub:** `index.html` (game cards, side menu, info dialogs, How to play, stats list, leaderboards, account and friends dialogs) and `account.js` (sign-in, stats, Elo reporting, presence, invites).
 - **Games:** one folder per game, each with its own `index.html` and `icon.svg`.
+- **`emote.js`** (shared): every online game loads it after `account.js`. Each game's `netLink` calls `Emote.link(t, wrap)` when a match starts (the button hides again when the link closes), and its message loop skips anything `Emote.take(m, name, self, seat)` handles. Emotes ride the normal game messages (`{t:'emote',e:<0-4>}`), so the servers need nothing. In the builders the hook lives in the Connect Four and Tic Tac Toe pages (copied by every builder) and in `NET_JS` in `tools/golf_parts.py`.
 - **Server code:**
   - `lib/mp-core.js` is the shared two-player relay (rooms, quick match, results, Elo).
   - `lib/fn/cards.js` is the Ena table lobby (its own older copy; not yet switched to `lib/tables.js`). Ena has no builder: edit `cards/index.html` directly (`tools/cards_body.html` is an old copy and is not used).
