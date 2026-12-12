@@ -195,6 +195,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 </style>
 <script src="/firebase-config.js"></script>
 <script src="/account.js"></script>
+<script src="/emote.js"></script>
 <script src="/mahjong/core.js"></script>
 <script src="/mahjong/rules-hk.js"></script>
 <script src="/mahjong/tiles.js"></script>
@@ -747,10 +748,10 @@ function netLink(tid){const t={out:[],next:0,closed:false,busy:false,ages:[]};
   t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;
     // only the newest table and hand matter: drop older copies still waiting to go out
     const msgs=t.out.splice(0),keep=[],seenK=new Set();for(let i=msgs.length-1;i>=0;i--){const m=msgs[i],ty=m.m&&m.m.t,kk=(ty==='pub'||ty==='hand')?ty+':'+(m.to??''):null;if(kk){if(seenK.has(kk))continue;seenK.add(kk)}keep.unshift(m)}
-    try{const j=await api('sync',{tid,since:t.next,msgs:keep});t.next=j.next;t.ages=j.ages||[];if(!t.closed)for(const e of j.msgs||[])onNet(e)}
+    try{const j=await api('sync',{tid,since:t.next,msgs:keep});t.next=j.next;t.ages=j.ages||[];if(!t.closed)for(const e of j.msgs||[])if(!(window.Emote&&Emote.take(e.m,V&&V.seats&&V.seats[e.from]&&V.seats[e.from].name,e.from===G.me,e.from)))onNet(e)}
     catch(e){if(!t.closed)t.out.unshift(...keep);if(e.status===404||e.status===403)t.gone=true}
     t.busy=false};
-  t.timer=setInterval(t.tick,400);t.tick();
+  t.timer=setInterval(t.tick,400);t.tick();if(window.Emote)Emote.link(t,e=>({m:{t:'emote',e}}));
   t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
   return t}
 function beginOnline(j,botLv){

@@ -98,10 +98,10 @@ function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=
 function netLink(tid){const t={tid,out:[],next:0,closed:false,busy:false,ages:[]};
   t.send=m=>{if(!t.closed)t.out.push({m})};
   t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
-    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];if(!t.closed&&g&&g.link===t)for(const e of j.msgs||[])onNet(e)}
+    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];if(!t.closed&&g&&g.link===t)for(const e of j.msgs||[])if(!(window.Emote&&Emote.take(e.m,g.ps[e.from]&&g.ps[e.from].name,e.from===g.seat,e.from)))onNet(e)}
     catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
     t.busy=false};
-  t.timer=setInterval(t.tick,350);t.tick();
+  t.timer=setInterval(t.tick,350);t.tick();if(window.Emote)Emote.link(t,e=>({t:'emote',e}));
   t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
   return t}
 addEventListener('pagehide',()=>{const tid=g&&g.tid||L&&L.tid;if(tid){try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'leave',pid:PID,tid})],{type:'application/json'}))}catch(e){}}});
