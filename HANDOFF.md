@@ -17,6 +17,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **No chat feature, ever.** This is for anti-bullying reasons. Players can only send friend requests and game invites. Any in-game communication must use preset buttons.
 - Keep the owner's email address private.
 - Usernames: unique, case-insensitive, ASCII only.
+- **Every new piece of on-screen text needs a Chinese translation** in `i18n/zh.js` (see Languages below), except in Wordsea.
 - **No Leave game button** during play (owner's choice, Dec 2026): the back arrow at the top left is the way out. Only Gloop Gloop keeps its Leave match button, because it has no back arrow. The Leave button beside Play again after a game ends stays.
 
 ## What's built
@@ -30,6 +31,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
   - **Notification bubble** (Dec 2026): a number on the hub's account circle (and the Friends menu item) counting friend requests plus game invites waiting. Updates on each `ping` (every 30 seconds).
   - **Game invites** show as a pop-up on any page and are also listed at the top of the Friends screen with Join and dismiss (`Acct.joinInvite`, `Acct.dismissInvite` in `account.js`). Invites last 10 minutes.
   - **Friend stats** (Dec 2026): tap a friend to see their stats, Elo, bests and streaks (`dlg-fprofile`; server op `fprofile`, friends only). It shows only the games they've played, then one line naming the rest. `paintStats(S,E,N,el,playedOnly)` draws both this and View account.
+- **Languages** (Dec 2026): English and Simplified Chinese (简体中文). The translate button (an "A" and "文" icon, the owner's choice over a globe) sits right of the menu button on the hub and opens `dlg-lang`. The choice is saved as localStorage `hub-lang` and applies to every page. **Wordsea stays English** (owner's choice): with Chinese on, it shows a one-time notice ("这是一款英文游戏", acknowledged with 我知道了, saved as `lang-en-ack`). Game names Gloop Gloop, Ena and Wordsea stay as they are; the rest use Chinese names (井字棋, 点格棋, 海战棋, 播棋, 四子棋, 双陆棋, 跳棋, 国际象棋, 台球, 迷你高尔夫, 猜脸, 克朗棋, 麻将, 数独, 扫雷). Mahjong uses Hong Kong terms (碰, 杠, 上, 胡, 番).
 - **Emotes** (Dec 2026): in online games, a smiley button just left of the ? opens a wheel of five preset reactions (smile, clap, wow, sad, laugh) that pop up on the other players' screens with the sender's name. One every 1.5 seconds. Not shown in bot games. Gloop Gloop doesn't have it (no ? button there).
 
 ## Code layout
@@ -37,6 +39,11 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Hub:** `index.html` (game cards, side menu, info dialogs, How to play, stats list, leaderboards, account and friends dialogs) and `account.js` (sign-in, stats, Elo reporting, presence, invites).
 - **Games:** one folder per game, each with its own `index.html` and `icon.svg`.
 - **`emote.js`** (shared): every online game loads it after `account.js`. Each game's `netLink` calls `Emote.link(t, wrap)` when a match starts (the button hides again when the link closes), and its message loop skips anything `Emote.take(m, name, self, seat)` handles. Emotes ride the normal game messages (`{t:'emote',e:<0-4>}`), so the servers need nothing. In the builders the hook lives in the Connect Four and Tic Tac Toe pages (copied by every builder) and in `NET_JS` in `tools/golf_parts.py`.
+- **`lang.js` and `i18n/zh.js`** (Dec 2026): every page loads `lang.js` just before `account.js`. In English it does nothing. In Chinese it loads `i18n/zh.js` (`window.LANG_DICT`, one `"English":"中文"` pair per line, about 1,100 entries) and swaps text in the page, attributes (`aria-label`, `placeholder`, `title`, `alt`) and the page title, then keeps watching with a MutationObserver, so text the games write later gets translated too. No game code calls it; for canvas text or strings built in code use `Lang.t(str)`.
+  - **Keys** are the English exactly as shown, spaces collapsed. A sentence with bold or other inline parts is one key including its tags (e.g. `"Tap <b>Notes</b> ..."`); the translation must keep the same tags. Parts that change are `{0}`, `{1}` (`"{0}'s turn":"轮到 {0}"`); the changing parts are translated too when they match a key. `{0}` patterns match the whole text, longest first.
+  - **Context:** inside an element with `data-trctx="ship"` (Battleship's fleet lists), `ship:Battleship` (战列舰) is used before `Battleship` (海战棋, the game). A translation can write `{0:ship}` to use the same context for that part.
+  - Add class `notr` to anything that must never be translated.
+  - **Finding missing text:** open any page with `?langharvest=1`; `Lang.harvest` (a Set) collects every English string it couldn't translate. Check the dictionary with `python3 tools/check_i18n.py` (placeholders and tags must match).
 - **Server code:**
   - `lib/mp-core.js` is the shared two-player relay (rooms, quick match, results, Elo).
   - `lib/fn/cards.js` is the Ena table lobby (its own older copy; not yet switched to `lib/tables.js`). Ena has no builder: edit `cards/index.html` directly (`tools/cards_body.html` is an old copy and is not used).
@@ -78,6 +85,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
    - the `ONLINE` URL
 3. In `account.js`, add the key to the `MP` regex and the `GAMES` map.
 4. In `lib/fn/account.js`, add the key to the `GAMES` list.
+5. Add Chinese for the new game's text to `i18n/zh.js` (find it with `?langharvest=1`), then run `python3 tools/check_i18n.py`.
 
 ## To-do list
 
@@ -88,4 +96,5 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Battleship:** ship art from the owner. (Dec 2026: classes reworked to Bomber, Scout and Gunner, with drag-aimed Bomb, Airstrike and Torpedo.)
 - **Art:** avatar art from the owner (16 placeholder avatars for now). Face Finder faces could also be replaced with custom art.
 - **Privacy policy page:** needed for Google sign-in branding.
+- **Offline mode:** next in this chat. A service worker so the installed app opens with no connection and shows only the solo games and bot modes; scores wait and post once back online.
 - **Hub settings:** text size and button color.
