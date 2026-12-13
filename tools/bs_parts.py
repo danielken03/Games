@@ -226,7 +226,7 @@ for(const el of [mineEl,theirsEl])for(let i=0;i<NC;i++){const c=document.createE
 const cellEl=(el,i)=>el.children[i];
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,game:mode,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};g.link=botLink(g);showGame();newRound()}
 function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);const gm=j.opp&&FLEETS[j.opp.meta]&&j.seat==='a'?j.opp.meta:mode;
-  g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',game:gm,oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+  g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',game:gm,oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
@@ -495,7 +495,7 @@ function onResult(m){
   if(hitAgain(g.lastKind,m)){if(!m.sunk.length)toast('Hit! Fire again.');paint();return}
   g.shotsLeft--;if(g.shotsLeft>0){paint();return}
   // their turn starts now (so their shot is never missed), the boards catch up a moment later
-  g.turn='opp';const gg=g;setTimeout(()=>{if(g===gg&&g.phase==='battle'&&g.turn==='opp')theirTurn()},650);paint()}
+  g.turn='opp';g.trans=true;const gg=g;setTimeout(()=>{if(g!==gg)return;g.trans=false;if(g.phase==='battle'&&g.turn==='opp')theirTurn()},650);paint()}
 function onAttack(m){
   if(g.phase!=='battle'||g.turn!=='opp')return;
   const res=resolve({fleet:g.fleet,shots:g.shots},m);g.lastMine=res.cells.length?res.cells[res.cells.length-1].i:-1;
@@ -506,7 +506,7 @@ function onAttack(m){
   if(m.kind==='sonar'&&!res.sunk.length)toast(g.oppName+' used Sonar');else if(m.kind==='spot')toast(g.oppName+' spotted one of your ships');
   if(res.over){g.phase='ending';setTimeout(()=>{if(g&&g.phase==='ending')endRound(false)},1400);return}
   if(hitAgain(m.kind,res)){if(!res.sunk.length)toast(g.oppName+' hit you and fires again');return}
-  if(!m.more)setTimeout(()=>{if(g&&g.phase==='battle'&&g.turn==='opp')myTurn()},700)}
+  if(!m.more){g.trans=true;const gg=g;setTimeout(()=>{if(g!==gg)return;g.trans=false;if(g.phase==='battle'&&g.turn==='opp')myTurn()},700)}}
 let toastT=null,toastUntil=0;function toast(t){$('substatus').textContent=t;clearTimeout(toastT);toastUntil=performance.now()+2000}
 function endRound(won){
   g.phase='over';g.turn=null;const st=$('status');
@@ -534,7 +534,27 @@ function onMessage(m){
   else if(m.t==='leave'){g.oppLeft=true;if(g.phase!=='over'){if(window.Acct)Acct.oppLeft();g.wins.me++;g.phase='over';const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';
       $('placing').hidden=true;$('actions').hidden=false;$('powers').hidden=true}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
-setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);
+// rejoin: saved between turns (not while a turn is changing hands or the round is ending); ships' hits are Sets
+function gameSnap(){if(!g||g.trans||g.phase==='ending')return null;
+  const o=JSON.parse(JSON.stringify(g,(k,v)=>k==='link'||k==='fleetDef'?undefined:v instanceof Set?{__set:[...v]}:v));o.__ui=uiSnap();return o}
+function gameRestore(o){const ui=o.__ui;delete o.__ui;
+  o=JSON.parse(JSON.stringify(o),(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);
+  Object.assign(g,o);g.trans=false;const F=g.fleetDef=FLEETS[g.game];
+  $('classbox').hidden=g.game!=='advanced';paintClasses();
+  $('tray').innerHTML=F.map((s,n)=>`<button class="chip" type="button" data-n="${n}" aria-pressed="false">${shapeSvg(s.shape)}${s.name}</button>`).join('');
+  if(g.phase==='place'){$('field').classList.add('placing');$('placing').hidden=false;$('wrapTheirs').hidden=true;$('powers').hidden=true;$('info').hidden=true;$('slotS').hidden=true;
+    $('slotB').appendChild($('wrapMine'));$('slotS').appendChild($('wrapTheirs'));
+    $('smme').textContent=g.wins.me?g.wins.me+(g.wins.me>1?' wins':' win'):'';$('smopp').textContent=g.wins.opp?g.wins.opp+(g.wins.opp>1?' wins':' win'):'';paintPlace()}
+  else{$('placing').hidden=true;$('field').classList.remove('placing');$('wrapTheirs').hidden=false;$('info').hidden=false;$('slotS').hidden=false;
+    $('powers').hidden=g.game!=='advanced'||g.phase!=='battle';$('theirlbl').textContent=g.oppCls?CLASSES[g.oppCls].name+"'s waters":'Their waters';
+    layout();drawMine();paint();
+    if(g.phase==='over'){theirsEl.classList.remove('aim');$('plme').classList.remove('turn');$('plopp').classList.remove('turn');$('powers').hidden=true}}
+  uiRestore(ui)}
+// your own Ready or shot, redone without sending (your answers to their shots come back when their shot is replayed)
+function gameReplayOwn(m){if(m.t==='rematch'){rjRematch(m);return}if(m.r!==g.round)return;
+  if(m.t==='ready'&&g.phase==='place'){g.myReady=true;g.pick=null;g.sel=null;if(m.cls&&CLASSES[m.cls])g.cls=m.cls;paintPlace();maybeStart()}
+  else if(m.t==='atk'&&g.phase==='battle'&&g.turn==='me'&&!g.pending){if(m.kind!=='shot'&&g.game==='advanced'&&powerOf(m.kind))g.cds[m.kind]=powerOf(m.kind).cd;
+    g.armed=null;g.seq=m.n-1;fire(m.kind,m.at,m.dir)}}
 
 // ---------- bots ----------
 // The bot is a pretend opponent that speaks the same messages an online player does.
