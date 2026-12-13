@@ -451,6 +451,9 @@ function gameReplayOwn(m){if(m.t==='rematch'){rjRematch(m);return}if(m.r!==g.rou
   else if(m.t==='turn'&&g.turn===g.me&&(g.phase==='move'||g.phase==='none')){const moves=(m.moves||[]).slice(g.done.length);
     for(const [p,q,d] of moves)doStep(g.me,p,q,d,true);finishTurn()}}
 
+// bot games after a refresh: let the bot go on if it's its turn
+function botKick(){if(g.over||g.turn===g.me)return;if(g.phase==='roll')botRoll();else if(g.phase==='move')botPlay()}
+
 // ---------- bots ----------
 // Easy plays a random legal move about half the time. Normal weighs the race, safe points and blots.
 // Hard also counts the exact chances of each blot being hit and values primes and anchors.

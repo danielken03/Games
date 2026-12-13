@@ -52,6 +52,16 @@
     end(game) { const k = game || rec && rec.game; if (k) LS.set(PRE + k, null); rec = null; },
     // a match too old to rejoin is dropped, and R.expired says so (the page can tell the player)
     load(game) { const r = LS.get(PRE + game); if (fresh(r)) return r; if (r) { LS.set(PRE + game, null); R.expired = r; } return null; },
+    // bot games: a refresh puts you back where you were; leaving (back arrow, Leave, closing the tab) doesn't.
+    // Kept in sessionStorage (gone with the tab) and only used when the page was reloaded or reached with back/forward.
+    botSave(game, data) { try { sessionStorage.setItem('bot:' + game, JSON.stringify(data)); } catch (e) {} },
+    botEnd(game) { try { sessionStorage.removeItem('bot:' + game); } catch (e) {} },
+    botLoad(game) {
+      let d = null; try { d = JSON.parse(sessionStorage.getItem('bot:' + game)); } catch (e) {}
+      let nav = 'navigate'; try { const n = performance.getEntriesByType('navigation')[0]; if (n) nav = n.type; } catch (e) {}
+      if (!d || (nav !== 'reload' && nav !== 'back_forward')) { R.botEnd(game); return null; }
+      return d;
+    },
     pending() {
       const out = [];
       try { for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); if (k && k.startsWith(PRE)) { const r = LS.get(k); if (fresh(r)) out.push(r); } } } catch (e) {}

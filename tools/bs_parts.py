@@ -551,6 +551,14 @@ function gameRestore(o){const ui=o.__ui;delete o.__ui;
     if(g.phase==='over'){theirsEl.classList.remove('aim');$('plme').classList.remove('turn');$('plopp').classList.remove('turn');$('powers').hidden=true}}
   uiRestore(ui)}
 // your own Ready or shot, redone without sending (your answers to their shots come back when their shot is replayed)
+// bot games after a refresh: the bot's fleet and what it knows are saved too
+function botSnap(){if(g.pending)return null;const s=gameSnap();if(s)s.__bot=g.link.dump();return s}   // (not while a shot is on its way)
+function botPrep(s){g.link=botLink(g);g.link.load(s.__bot||{});delete s.__bot}
+function botKick(){if(g.phase==='over')return;
+  if(g.phase==='place'){if(!g.oppReady)g.link.ready();return}
+  if(g.phase!=='battle')return;
+  if(g.turn==='me'){if(g.pending){g.pending=false;paint()}}   // a shot the refresh cut off: take it again
+  else g.link.go()}
 function gameReplayOwn(m){if(m.t==='rematch'){rjRematch(m);return}if(m.r!==g.round)return;
   if(m.t==='ready'&&g.phase==='place'){g.myReady=true;g.pick=null;g.sel=null;if(m.cls&&CLASSES[m.cls])g.cls=m.cls;paintPlace();maybeStart()}
   else if(m.t==='atk'&&g.phase==='battle'&&g.turn==='me'&&!g.pending){if(m.kind!=='shot'&&g.game==='advanced'&&powerOf(m.kind))g.cds[m.kind]=powerOf(m.kind).cd;
@@ -573,6 +581,10 @@ function botLink(game){
       else if(m.t==='res'){learn(B.k,m);if(m.over)return;if(hitAgain(B.lastKind,m))B.left++;if(B.left>0)B.timer=setTimeout(botShot,800+Math.random()*400)}
     }};
   t.go=()=>{clearTimeout(B.timer);B.timer=setTimeout(botTurn,1200)};
+  // saved and put back with the game when the page is refreshed
+  t.dump=()=>{const o=Object.assign({},B);delete o.timer;return JSON.parse(JSON.stringify(o,(k,v)=>v instanceof Set?{__set:[...v]}:v))};
+  t.load=o=>{o=JSON.parse(JSON.stringify(o),(k,v)=>v&&typeof v==='object'&&Array.isArray(v.__set)?new Set(v.__set):v);Object.assign(B,o,{timer:null})};
+  t.ready=()=>{clearTimeout(B.timer);B.timer=setTimeout(()=>say({t:'ready',r:game.round,cls:B.cls}),500)};
   function botTurn(){if(g!==game||game.phase!=='battle')return;for(const k in B.cds)if(B.cds[k]>0)B.cds[k]--;B.left=1;botShot()}
   function botShot(){if(g!==game||game.phase!=='battle'||game.turn!=='opp')return;
     let kind='shot',at=aim(),dir;

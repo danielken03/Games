@@ -709,7 +709,7 @@ function renderResult(){
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');
   sel=null;pend=null;prevSeq=-1;prevDisc=[0,0,0,0];prevHandKey='';$('result').dataset.key='';V=null;H={tiles:[],drawn:null,self:null,claim:null}}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
-function leaveGame(){if(window.Rejoin&&G&&G.mode!=='bots'){Rejoin.end();Rejoin.away(null)}if(G){botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
+function leaveGame(){if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd('mj');if(window.Rejoin&&G&&G.mode!=='bots'){Rejoin.end();Rejoin.away(null)}if(G){botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
 
 $('backbtn').addEventListener('click',async e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden){leaveLobby();return}
   // an online game that's still going: ask first
@@ -802,7 +802,11 @@ function mjSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.m
   if(G.mode==='host'){st.seats=G.E.seats;st.opt=G.E.opt;st.E={};for(const k of ENG)st.E[k]=G.E[k]}else{st.V=V;st.H=H}
   Rejoin.save(JSON.parse(JSON.stringify(st)))}
 setInterval(mjSave,2000);addEventListener('pagehide',mjSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)mjSave()});
-const _onEngine=onEngine;onEngine=function(r){_onEngine(r);mjSave()};
+// bot games: a refresh puts you back where you were (sessionStorage, see /rejoin.js); leaving doesn't
+function botSaveNow(){if(!window.Rejoin||!Rejoin.botSave||!G||G.mode!=='bots'||!G.E)return;
+  const st={seats:G.E.seats,opt:G.E.opt,lvl:G.lvl,lastRecorded:G.lastRecorded,E:{}};for(const k of ENG)st.E[k]=G.E[k];Rejoin.botSave('mj',JSON.parse(JSON.stringify(st)))}
+setInterval(botSaveNow,2000);addEventListener('pagehide',botSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)botSaveNow()});
+const _onEngine=onEngine;onEngine=function(r){_onEngine(r);mjSave();botSaveNow()};
 (()=>{if(!window.Rejoin)return;const R=Rejoin.load('mj');
   if(!R){if(Rejoin.expired)note('Your last game ended while you were away.');return}
   const S=R.state;PID=R.pid;try{sessionStorage.setItem('games-pid',PID)}catch(e){}if(R.myName)myName=R.myName;
@@ -810,6 +814,9 @@ const _onEngine=onEngine;onEngine=function(r){_onEngine(r);mjSave()};
   if(S.mode==='host'){G.E=Engine(S.seats,S.opt,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];G.link=netLink(S.tid,S.cur);onEngine()}
   else{V=S.V;H=S.H||{tiles:[]};G.link=netLink(S.tid,S.cur);render()}})();
 
+(()=>{if(!window.Rejoin||!Rejoin.botLoad||G)return;const S=Rejoin.botLoad('mj');if(!S)return;
+  G={mode:'bots',me:0,link:null,lastRecorded:S.lastRecorded};showGame();
+  G.E=Engine(S.seats,S.opt,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];onEngine()})();
 // ---------- how to play ----------
 (()=>{const R=MJ.styles[STYLE];$('howrules').innerHTML='<ul>'+R.rules.map(r=>`<li>${esc(r)}</li>`).join('')+'</ul>';
   $('howtable').innerHTML=R.table.map(([l,f])=>`<span>${esc(l)}</span><b>${f}</b>`).join('');

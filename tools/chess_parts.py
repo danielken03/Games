@@ -175,6 +175,8 @@ function theirMove(mv){if(!g||g.over||g.P.turn===g.me||!mv)return;const m=g.move
 function restoreView(){$('mkme').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'K':'k')}</g>`;$('mkopp').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'k':'K')}</g>`;
   g.sel=null;g.moves=legal(g.P);paintSquares();draw();render()}
 function replayOwn(mv){if(!mv||g.P.turn!==g.me)return;const m=legal(g.P).find(o=>o.from===mv.from&&o.to===mv.to&&(o.promo||null)===(mv.promo||null));if(m)play(m,g.me)}
+// bot games after a refresh: let the bot go on if it's its turn
+function botKick(){if(!g.over&&g.P.turn!==g.me)botMove()}
 
 // ---------- bots ----------
 // Easy: often a random move, otherwise the best capture it can see. Normal: looks 2 moves ahead plus captures.

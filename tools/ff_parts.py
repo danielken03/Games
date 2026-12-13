@@ -261,6 +261,8 @@ function restoreView(){const bd=$('ffboard');if(Array.isArray(g.order))for(const
   render()}
 // your own questions and guesses are asked again locally (answers you gave are redone when their question is replayed)
 function replayOwn(mv){if(!mv)return;if(mv.k==='q'&&g.myTurn&&!g.waiting)ask(mv.c,mv.v);else if(mv.k==='g'&&g.myTurn&&!g.waiting)makeGuess(+mv.id)}
+// bot games after a refresh: let the bot go on if it's its turn
+function botKick(){if(g.over)return;if(g.waiting){g.waiting=false;render()}if(!g.myTurn&&!g.choosing)botTurn(1300)}
 
 // ---------- bots ----------
 // The bot never guesses until only one person is left, so it never guesses wrong.

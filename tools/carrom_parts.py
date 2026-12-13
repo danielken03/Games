@@ -225,6 +225,8 @@ function theirMove(m){if(!g||g.over||g.turn===g.me||!m||!m.shot||!m.final)return
 function restoreView(){$('mkme').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(g.me)]}" stroke="#777" stroke-width="4"/>`;$('mkopp').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(otherP(g.me))]}" stroke="#777" stroke-width="4"/>`;
   g.pull=0;sizeBoard();paintStatus();render()}
 function replayOwn(mv){if(mv&&mv.shot&&mv.final)shoot(g.me,mv.shot,mv.final)}
+// bot games after a refresh: let the bot go on if it's its turn
+function botKick(){if(!g.over&&g.turn!==g.me)botTurn()}
 
 // ---------- bots ----------
 // The bot tries striker spots along its baseline and looks for cut shots: a clear path to the spot behind a coin,

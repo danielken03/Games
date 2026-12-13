@@ -133,6 +133,8 @@ function theirMove(mv){if(!g||g.over||g.turn===g.me||!mv||!Array.isArray(mv.path
 function restoreView(){$('mkme').innerHTML=`<g transform="translate(50 50) scale(1.25)"><use href="#p${g.me}"/></g>`;$('mkopp').innerHTML=`<g transform="translate(50 50) scale(1.25)"><use href="#p${other(g.me)}"/></g>`;
   g.sel=null;g.moves=legal(g.b,g.turn);draw();render()}
 function replayOwn(mv){if(!mv||!Array.isArray(mv.path)||g.turn!==g.me)return;const m=legal(g.b,g.turn).find(o=>o.path.join()===mv.path.join());if(m)play(m,g.me)}
+// bot games after a refresh: let the bot go on if it's its turn
+function botKick(){if(!g.over&&g.turn!==g.me)botMove()}
 
 // ---------- bots ----------
 // Easy often plays any move. Normal looks 4 moves ahead, Hard 7 (and values kings, the back row and the centre).

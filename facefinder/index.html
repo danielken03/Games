@@ -573,6 +573,8 @@ function restoreView(){const bd=$('ffboard');if(Array.isArray(g.order))for(const
   render()}
 // your own questions and guesses are asked again locally (answers you gave are redone when their question is replayed)
 function replayOwn(mv){if(!mv)return;if(mv.k==='q'&&g.myTurn&&!g.waiting)ask(mv.c,mv.v);else if(mv.k==='g'&&g.myTurn&&!g.waiting)makeGuess(+mv.id)}
+// bot games after a refresh: let the bot go on if it's its turn
+function botKick(){if(g.over)return;if(g.waiting){g.waiting=false;render()}if(!g.myTurn&&!g.choosing)botTurn(1300)}
 
 // ---------- bots ----------
 // The bot never guesses until only one person is left, so it never guesses wrong.
@@ -645,6 +647,20 @@ $('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()});
   for(const m of R.pend||[])g.link.out.push(m);   // anything the reload cut off goes out again
   g.link.since=R.qIn||0;                          // and anything that arrived as the page was closing comes again
   rjSave()})();
+// ---------- bot games: a refresh puts you back where you were; leaving doesn't (see /rejoin.js) ----------
+// The game section supplies botKick() (let the bot move if it's its turn); gameSnap/gameRestore are shared with rejoin.
+const botOK=()=>window.Rejoin&&Rejoin.botSave&&typeof gameSnap==='function'&&typeof gameRestore==='function'&&typeof botKick==='function';
+function botSaveNow(){if(!botOK()||!g||g.mode!=='bot'||botLeft)return;let s=null;try{s=typeof botSnap==='function'?botSnap():gameSnap()}catch(e){}if(!s)return;
+  Rejoin.botSave(GAME,{level:g.level,oppName:g.oppName,round:g.round,wins:g.wins,score:g.score,game:g.game,s})}
+setInterval(botSaveNow,1000);addEventListener('pagehide',botSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)botSaveNow()});
+// leaving for good: the browser's back button mustn't bring the game back either
+let botLeft=false;
+document.querySelector('header a.iconbtn[href="/"]').addEventListener('click',()=>{if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME);if(g&&g.mode==='bot')botLeft=true});
+addEventListener('pageshow',e=>{if(e.persisted&&botLeft){botLeft=false;if(g&&g.mode==='bot')leaveGame()}});
+$('leave2').addEventListener('click',()=>{if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME)});
+(()=>{if(!botOK()||g)return;const d=Rejoin.botLoad(GAME);if(!d)return;
+  g={mode:'bot',level:d.level,oppName:d.oppName,round:d.round||1};if(d.wins)g.wins=d.wins;if(d.score)g.score=d.score;if(d.game)g.game=d.game;
+  try{if(typeof botPrep==='function')botPrep(d.s);showGame();gameRestore(d.s);botKick()}catch(e){console.error(e);Rejoin.botEnd(GAME);location.reload()}})();
 })();
 </script>
 </body>

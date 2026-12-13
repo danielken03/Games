@@ -608,7 +608,7 @@ $('again').onclick=()=>{if(!G||!G.E)return;G.E.newRound()};
 // ---------- screens ----------
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');prevTop=null;prevCounts=[];sel=null;sentId=null;if(myFly){clearTimeout(myFly.t);myFly.w.remove();myFly=null}if(G)G.pileRound=null}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
-function leaveGame(){if(window.Rejoin&&G&&G.mode!=='bots'){Rejoin.end();Rejoin.away(null)}if(G){clearTimeout(G.botTurn);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
+function leaveGame(){if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd('cards');if(window.Rejoin&&G&&G.mode!=='bots'){Rejoin.end();Rejoin.away(null)}if(G){clearTimeout(G.botTurn);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
 $('leave2').onclick=leaveGame;
 $('backbtn').addEventListener('click',async e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden){leaveLobby();return}
   // an online game that's still going: ask first
@@ -701,7 +701,11 @@ function enaSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.
   if(G.mode==='host'){st.seats=G.E.seats;st.E={};for(const k of ENG)st.E[k]=G.E[k]}else{st.V=V;st.H=H}
   Rejoin.save(JSON.parse(JSON.stringify(st)))}
 setInterval(enaSave,2000);addEventListener('pagehide',enaSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)enaSave()});
-const _onEngine=onEngine;onEngine=function(r){_onEngine(r);enaSave()};
+// bot games: a refresh puts you back where you were (sessionStorage, see /rejoin.js); leaving doesn't
+function botSaveNow(){if(!window.Rejoin||!Rejoin.botSave||!G||G.mode!=='bots'||!G.E)return;
+  const st={seats:G.E.seats,opt:G.E.opt,lvl:G.lvl,lastRecorded:G.lastRecorded,E:{}};for(const k of ENG)st.E[k]=G.E[k];Rejoin.botSave('cards',JSON.parse(JSON.stringify(st)))}
+setInterval(botSaveNow,2000);addEventListener('pagehide',botSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)botSaveNow()});
+const _onEngine=onEngine;onEngine=function(r){_onEngine(r);enaSave();botSaveNow()};
 $('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()},true);
 // local tests only
 if(location.hostname==='localhost'&&/[?&]enatest=1/.test(location.search))window.__ena={get G(){return G},get V(){return V},get H(){return H}};
@@ -712,6 +716,9 @@ if(location.hostname==='localhost'&&/[?&]enatest=1/.test(location.search))window
   if(S.mode==='host'){G.E=Engine(S.seats,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];G.link=netLink(S.tid,S.cur);onEngine()}
   else{V=S.V;H=S.H||{cards:[]};G.link=netLink(S.tid,S.cur);render()}})();
 
+(()=>{if(!window.Rejoin||!Rejoin.botLoad||G)return;const S=Rejoin.botLoad('cards');if(!S)return;
+  G={mode:'bots',me:0,link:null,lastRecorded:S.lastRecorded};showGame();
+  G.E=Engine(S.seats,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];onEngine()})();
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});

@@ -175,4 +175,6 @@ function pick(L,who,level){
   if(safe.length)return Math.random()<.05?rand(free):rand(safe);
   let best=free[0],bn=1e9;for(const l of free){const n=giveaway(L,l)+Math.random()*.5;if(n<bn){bn=n;best=l}}return best}
 
+// rejoin and bot refresh: let the bot move if it's its turn
+function botKick(){if(!g.over&&g.turn!==g.me)botMove()}
 '''

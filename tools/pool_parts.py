@@ -382,6 +382,8 @@ function theirMove(m){if(!g||g.over||g.turn===g.me||!m||!m.shot||!m.final)return
 function restoreView(){$('mkme').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';$('mkopp').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';
   g.ghost=null;g.pull=0;sizeTable();paintStatus();render()}
 function replayOwn(mv){if(mv&&mv.shot&&mv.final)shoot(g.me,mv.shot,mv.final)}
+// bot games after a refresh: let the bot go on if it's its turn
+function botKick(){if(!g.over&&g.turn!==g.me)botTurn()}
 
 // ---------- bots ----------
 // The bot looks for straight pots: a clear line from the cue ball to the spot behind its ball, and from its ball to a pocket.
