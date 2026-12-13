@@ -6237,8 +6237,6 @@ dyed
 dyeing
 dyer
 dyes
-dyke
-dykes
 dynamical
 dynamically
 dynamism
@@ -8927,7 +8925,6 @@ gymnasts
 gyms
 gynecologist
 gynecology
-gypsies
 gypsum
 gyro
 gyroscope
@@ -9511,7 +9508,6 @@ homicidal
 homicides
 homily
 homing
-homo
 homogeneity
 homogeneous
 homologous
@@ -12360,7 +12356,6 @@ mews
 mezzanine
 mezzo
 mica
-mick
 mickey
 micro
 microbe
@@ -12894,7 +12889,6 @@ mugging
 muggy
 mugs
 mujahideen
-mulatto
 mulberry
 mulch
 mule
@@ -13032,7 +13026,6 @@ nameless
 nameplate
 namesake
 nance
-nancy
 nannies
 nanotechnology
 napalm
@@ -15787,7 +15780,6 @@ quaternary
 quay
 quays
 queasy
-queers
 quell
 quench
 quenching
@@ -16796,10 +16788,8 @@ retaking
 retaliate
 retaliated
 retaliatory
-retard
 retardant
 retardation
-retards
 retelling
 retest
 rethink
@@ -18928,7 +18918,6 @@ squatted
 squatter
 squatters
 squatting
-squaw
 squeak
 squeaking
 squeaks

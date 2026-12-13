@@ -157,6 +157,18 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .status{text-align:center;font-family:var(--display);font-weight:800;font-size:1.15rem;margin:0;min-height:1.3em}
 .status.win{color:var(--online)}.status.lose{color:var(--danger)}
 .substatus{text-align:center;color:var(--muted);font-size:.82rem;margin:1px 0 6px;min-height:1.25em}
+.subrow{display:flex;align-items:center;justify-content:center;gap:4px;margin:1px 0 6px}
+.subrow .substatus{margin:0;cursor:pointer}
+.histbtn{flex:none;width:28px;height:28px;border-radius:50%;border:1px solid var(--line2);background:var(--surface);color:var(--muted);display:grid;place-items:center;padding:0;cursor:pointer;transition:transform .2s}
+.histbtn svg{width:16px;height:16px}
+.histbtn[aria-expanded="true"]{transform:rotate(180deg);color:var(--ink)}
+.hist{max-height:38vh;overflow:auto;margin:0 0 8px;padding:8px 12px;border-radius:12px;background:var(--surface);border:1px solid var(--line)}
+.histhead{margin:0 0 6px;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:var(--faint)}
+.histhead span{text-transform:none;letter-spacing:0;font-weight:600}
+.hist ol{list-style:none;margin:0;padding:0}
+.hist li{font-size:.85rem;color:var(--muted);padding:6px 0;border-top:1px solid var(--line);line-height:1.4}
+.hist li:first-child{border-top:0}
+.hist li .n{display:inline-block;min-width:1.8em;color:var(--faint);font-size:.75rem;font-weight:700}
 .substatus.err{color:var(--danger)}.substatus.ok{color:var(--online)}
 .bagline{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--faint);font-weight:700;margin:6px 2px 0}
 /* rack */
@@ -259,7 +271,8 @@ main.wide{max-width:600px;padding:0 10px 16px}
   <section id="game" hidden>
     <div class="scores" id="scores"></div>
     <p class="status" id="status" aria-live="polite"></p>
-    <p class="substatus" id="substatus"></p>
+    <div class="subrow" id="subrow"><p class="substatus" id="substatus"></p><button class="histbtn" id="histbtn" type="button" aria-expanded="false" aria-controls="hist" aria-label="Show every move" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M6 9l6 6 6-6"/></svg></button></div>
+    <div class="hist" id="hist" hidden><p class="histhead">Every move <span>· tap a word for its meaning</span></p><ol id="histlist"></ol></div>
     <div class="wsb" id="wsb"><div class="zw" id="zw"><div class="grid" id="grid"></div></div><button class="zoomout" id="zoomout" type="button" aria-label="Show the whole board"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><circle cx="10.5" cy="10.5" r="6.5"/><path d="M7.5 10.5h6M15.5 15.5L20 20"/></svg></button></div>
     <div class="bagline"><span id="bagcnt"></span><span id="preview"></span></div>
     <div class="rack" id="rack" aria-label="Your tiles"></div>
@@ -419,13 +432,15 @@ function Engine(seats,emit){
       const vs=E.bag.map((l,i)=>'AEIOU'.includes(l)?i:-1).filter(i=>i>=0);if(!vs.length)continue;
       const keep=r.map((l,i)=>l==='?'?-1:i).filter(i=>i>=0),bi=vs[Math.random()*vs.length|0],ri=keep.length?keep[Math.random()*keep.length|0]:Math.random()*r.length|0;[r[ri],E.bag[bi]]=[E.bag[bi],r[ri]];shuffle(E.bag)}
     E.turn=(E.round-1)%seats.length;if(seats[E.turn].gone){E.turn=(E.turn+seats.length-1)%seats.length;nextTurn()}
-    E.last={a:'start'};emit()};
+    E.last={a:'start'};E.hist=[];emit()};
   function end(out){E.over=true;E.adj=seats.map(()=>0);let pot=0;
     for(const k of active()){if(k===out)continue;const pen=E.racks[k].reduce((a,l)=>a+VAL[l],0);E.adj[k]=-pen;pot+=pen}
     if(out>=0)E.adj[out]=pot;
     E.adj.forEach((v,k)=>E.scores[k]+=v);
     const act=active(),best=Math.max(...act.map(k=>E.scores[k])),top=act.filter(k=>E.scores[k]===best);
     E.winner=top.length===1?top[0]:-1}
+  // every move of the game, for the move list (no board squares, to keep it small)
+  const logMove=()=>{const l=E.last;if(!l||l.a==='start')return;(E.hist=E.hist||[]).push({k:l.k,a:l.a,words:l.words,score:l.score,bingo:l.bingo,n:l.n})};
   E.act=(k,a)=>{
     if(E.over||k!==E.turn||!a)return {err:'It is not your turn.'};
     const rack=E.racks[k];
@@ -447,16 +462,18 @@ function Engine(seats,emit){
       E.racks[k]=left;fill(k);E.bag.push(...out);shuffle(E.bag);E.run++;E.last={k,a:'swap',n:out.length};nextTurn()}
     else if(a.a==='pass'){E.run++;E.last={k,a:'pass'};nextTurn()}
     else return {err:'Unknown move.'};
+    logMove();
     if(!E.over&&E.run>=2*active().length){E.last.stalled=true;end(-1)}
     emit();return {ok:true}};
   // a player who leaves: their tiles go back in the bag and play goes on without them
   E.drop=k=>{const s=seats[k];if(!s||s.gone)return;s.gone=true;E.bag.push(...E.racks[k]);E.racks[k]=[];shuffle(E.bag);
     if(!E.over){const act=active();
       if(act.length<2){E.over=true;E.adj=seats.map(()=>0);E.winner=act.length?act[0]:-1;E.last={k,a:'left',alone:true}}
-      else{if(E.turn===k)nextTurn();E.last={k,a:'left'}}}
+      else{if(E.turn===k)nextTurn();E.last={k,a:'left'}}
+      logMove()}
     emit()};
   E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,score:E.scores[k],count:E.racks[k].length,gone:!!s.gone})),
-    board:E.board.map(c=>c?[c.l,c.b,c.o]:0),turn:E.turn,bag:E.bag.length,over:E.over,winner:E.winner,adj:E.adj,last:E.last,round:E.round});
+    board:E.board.map(c=>c?[c.l,c.b,c.o]:0),turn:E.turn,bag:E.bag.length,over:E.over,winner:E.winner,adj:E.adj,last:E.last,hist:E.hist||[],round:E.round});
   E.handOf=k=>({rack:E.racks[k].slice()});
   return E}
 
@@ -617,6 +634,7 @@ function render(){
   // rack
   $('rack').innerHTML=rackOrder.filter(t=>![...pend.values()].some(x=>x.id===t.id)).map(t=>`<button class="rt ${myColor()}${t.id===sel?' sel':''}${swapSel.has(t.id)?' mark':''}" type="button" data-id="${t.id}"><b>${t.l==='?'?'':t.l}</b>${t.l==='?'?'':`<i>${VAL[t.l]}</i>`}</button>`).join('');
   $('bagcnt').textContent=V.bag+' in the bag';
+  paintHist();
   // preview
   const pv=$('preview');
   if(prev&&prev.ok){pv.textContent=prev.words.map(w=>w.w).join(' + ')+' · '+prev.score+(prev.bingo?' (all 7!)':'');pv.style.color='var(--online)'}
@@ -651,6 +669,18 @@ function recordResult(w){const me=G.me,r=w<0?'d':w===me?'w':'l';
   if(G.mode!=='bots'&&w>=0&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:w,token:t})}).catch(()=>{})});
   if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}
 
+// ---------- move list: the arrow by the last-move line opens every move of the game, newest first ----------
+let histOpen=false,histKey='';
+function paintHist(){const h=(V&&V.hist)||[],btn=$('histbtn');btn.hidden=!h.length;
+  if(!h.length&&histOpen)setHist(false);
+  if(!histOpen)return;
+  const key=V.round+':'+h.length+':'+(G?G.me:0);if(key===histKey)return;histKey=key;
+  $('histlist').innerHTML=h.map((l,n)=>`<li><span class="n">${n+1}.</span>${describe(l,G?G.me:0)}</li>`).reverse().join('')}
+function setHist(on){histOpen=on&&!!(V&&V.hist&&V.hist.length);$('hist').hidden=!histOpen;$('histbtn').setAttribute('aria-expanded',histOpen?'true':'false');
+  $('histbtn').setAttribute('aria-label',histOpen?'Hide the move list':'Show every move');histKey='';if(histOpen){paintHist();$('hist').scrollTop=0}}
+$('histbtn').onclick=()=>setHist(!histOpen);
+$('hist').addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)defineWords([b.dataset.w])});
+
 // ---------- definitions: tap a word in the play line, or a tile on the board ----------
 // /api/define asks Merriam-Webster's Collegiate Dictionary first, then the Wiktionary-based Free Dictionary API
 const defCache=new Map();
@@ -677,7 +707,7 @@ async function lookUp(w){if(defCache.has(w)&&!defCache.get(w).offline)return;def
   catch(e){defCache.set(w,{offline:true})}}
 function defineWords(ws){defShown=[...new Set(ws.map(w=>String(w).toUpperCase()))];paintDefs();if(!$('define').open)$('define').showModal();
   for(const w of defShown)if(!defCache.has(w)||defCache.get(w).offline){defCache.delete(w);lookUp(w).then(()=>{if($('define').open)paintDefs()})}}
-$('substatus').addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)defineWords([b.dataset.w])});
+$('substatus').addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)defineWords([b.dataset.w]);else if(!$('histbtn').hidden)setHist(!histOpen)});
 $('defclose').onclick=()=>$('define').close();
 $('define').addEventListener('click',e=>{if(e.target===$('define'))$('define').close()});
 
@@ -816,7 +846,7 @@ $('again').onclick=()=>{if(!G||!G.E)return;pend.clear();G.E.newRound()};
 addEventListener('keydown',e=>{if(!G||$('game').hidden||e.target.closest('input'))return;if(e.key==='Enter'&&!$('play').disabled)$('play').click();if(e.key==='Escape')$('recall').click()});
 
 // ---------- screens ----------
-function showGame(){zoomOut(false);$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');
+function showGame(){zoomOut(false);histOpen=false;$('hist').hidden=true;$('histbtn').hidden=true;$('histbtn').setAttribute('aria-expanded','false');$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');
   pend.clear();rackOrder=[];sel=null;swapMode=false;swapSel.clear();V=null;H={rack:[]};$('scores').innerHTML='';$('rack').innerHTML='';
   for(const sq of SQ){sq._h=null;sq.innerHTML=PREM[sq.dataset.i]?`<span class="lbl">${LBL[PREM[sq.dataset.i]]}</span>`:''}
   $('actions').hidden=true;$('playbar').hidden=false;$('swapbar').hidden=true;$('substatus').textContent='';$('preview').textContent='';$('bagcnt').textContent=''}

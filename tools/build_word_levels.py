@@ -24,6 +24,11 @@ NORMAL_TWO = EASY_TWO + 'ad ex ma pa yo ye eh er um hm mm aw ow lo pi ab ax id m
 EASY_SKIP = set('cox hes mas pas tor lea dos ins sic mar ken thy tho rev chi yea ole sri bob tom don lib mil ref'.split())
 # slurs and crude words the profanity list misses, or that only ENABLE spells this way
 EXTRA_BLOCK = set('jew jews jewed jewing wop wops fag fags faggot faggots dago dagos gook gooks spic spics kike kikes chink chinks honky honkies coon coons darky darkies nigger niggers'.split())
+# more slurs the profanity list misses (Dec 2026: the Hard bot played YIDS); words with an everyday meaning (cracker, fairy) stay
+EXTRA_BLOCK |= set('''yid yids gyp gyps gypped gypping gypsy gypsies squaw squaws spick spicks spik spiks mick micks kraut krauts
+redskin redskins sheeny sheenies shylock shylocks shylocked shylocking dyke dykes homo homos retard retards retarded spaz spazzes
+wog wogs golliwog golliwogs pickaninny pickaninnies honkie honkies peckerwood peckerwoods coolie coolies mulatto mulattos mulattoes
+nancy nancies queer queers queered queering'''.split())
 
 words = [w.strip() for w in open('words/enable.txt') if 2 <= len(w.strip()) <= 15]
 wordset = set(words)

@@ -4978,7 +4978,6 @@ guy
 guys
 gym
 gymnastics
-gypsy
 ha
 habit
 habitat
@@ -8547,7 +8546,6 @@ quartet
 quartz
 queen
 queens
-queer
 query
 quest
 question
@@ -8781,7 +8779,6 @@ red
 redeem
 redemption
 reds
-redskins
 reduce
 reduced
 reduces
@@ -9124,7 +9121,6 @@ retained
 retaining
 retains
 retaliation
-retarded
 retention
 retire
 retired
