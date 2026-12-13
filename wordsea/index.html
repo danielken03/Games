@@ -169,6 +169,8 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .rt.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--accent),0 6px 12px rgba(0,0,0,.4)}
 .rt.mark{transform:translateY(-8px);box-shadow:0 0 0 3px var(--danger),0 6px 12px rgba(0,0,0,.4)}
 .rt.gap{visibility:hidden}
+#game button{touch-action:manipulation}
+.rt,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .dragghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-70%) scale(1.15);opacity:.95}
 .bar{display:flex;gap:8px;justify-content:center;margin-top:8px;flex-wrap:wrap}
 .bar .btn{width:auto;flex:1;min-width:0;padding:11px 10px;font-size:.92rem}
@@ -685,11 +687,11 @@ function endDrag(){const d=drag;drag=null;if(d)clearTimeout(d.dwellT);
   if(d&&d.pid!=null)try{$('game').releasePointerCapture(d.pid)}catch(e){}
   return d}
 function grab(e){try{$('game').setPointerCapture(e.pointerId)}catch(err){}}
-function startPointer(e,src){if(drag)endDrag();if(e.button>0||!G||!V||V.over)return;drag={src,x:e.clientX,y:e.clientY,moved:false,ghost:null,pid:e.pointerId};grab(e)}
+function startPointer(e,src){if(drag)endDrag();if(e.button>0||!G||!V||V.over)return;drag={src,x:e.clientX,y:e.clientY,last:[e.clientX,e.clientY],moved:false,ghost:null,pid:e.pointerId};grab(e)}
 $('rack').addEventListener('pointerdown',e=>{const b=e.target.closest('.rt');if(!b)return;startPointer(e,{kind:'rack',id:+b.dataset.id})});
 $('grid').addEventListener('pointerdown',e=>{const sq=e.target.closest('.sq');if(!sq)return;const i=+sq.dataset.i;
-  if(pend.has(i)){startPointer(e,{kind:'board',i,id:pend.get(i).id})}else{if(drag)endDrag();drag={src:{kind:'square',i},x:e.clientX,y:e.clientY,moved:false,pid:e.pointerId};if(Z.s>1)grab(e)}});
-addEventListener('pointermove',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;
+  if(pend.has(i)){startPointer(e,{kind:'board',i,id:pend.get(i).id})}else{if(drag)endDrag();drag={src:{kind:'square',i},x:e.clientX,y:e.clientY,last:[e.clientX,e.clientY],moved:false,pid:e.pointerId};if(Z.s>1)grab(e)}});
+addEventListener('pointermove',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;drag.last=[e.clientX,e.clientY];
   if(drag.src.kind==='square'){
     // drag the zoomed board to look around
     if(Z.s===1)return;if(!drag.pan){if(Math.hypot(e.clientX-drag.x,e.clientY-drag.y)<7)return;drag.pan={x:Z.x,y:Z.y}}
@@ -715,8 +717,17 @@ function hover(x,y){
   if(sq&&!V.board[+sq.dataset.i]&&(!pend.has(+sq.dataset.i)||+sq.dataset.i===drag.src.i))sq.classList.add('drop');
   if(!sq&&nearRack(x,y)){$('rack').classList.add('drop');trayGap(x)}else trayGap(null)}
 function flush(){if(renderLater){renderLater=false;render()}}
-addEventListener('pointerup',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;const d=endDrag();
-  try{drop(d,e)}finally{flush()}});
+addEventListener('pointerup',e=>{if(!drag||(drag.pid!=null&&e.pointerId!==drag.pid))return;finishPointer(e)});
+function finishPointer(e){const d=endDrag();try{drop(d,e)}finally{flush()}}
+// iPhone/iPad Safari: if the lift never arrives as a pointer event, finish the press from the touch event instead,
+// so the board and tray never stay frozen waiting for it
+addEventListener('touchend',e=>{if(!drag)return;const d=drag,t=e.changedTouches&&e.changedTouches[0];if(!t)return;
+  setTimeout(()=>{if(drag===d)finishPointer({clientX:t.clientX,clientY:t.clientY,pointerId:d.pid})},60)},true);
+addEventListener('touchcancel',()=>{const d=drag;setTimeout(()=>{if(d&&drag===d)cancelDrag()},60)},true);
+// pressing a tile (in the tray, or placed on the board this turn) never scrolls the page; nor does the zoomed board
+document.addEventListener('touchstart',e=>{const t=e.target;if(!t||!t.closest||$('game').hidden)return;
+  if(t.closest('#rack .rt')||t.closest('.sq .tile.pend')||t.closest('.sq .tile.bad')||(Z.s>1&&t.closest('#zw')))e.preventDefault()},{passive:false});
+document.addEventListener('touchmove',e=>{if(drag&&(drag.moved||drag.pan||drag.src.kind!=='square'))e.preventDefault()},{passive:false});
 function drop(d,e){
   if(d.pan)return;
   if(!d.moved){
@@ -738,7 +749,8 @@ addEventListener('pointercancel',cancelDrag);
 // a new press always means the last one is over (covers a release that happened outside the window)
 addEventListener('pointerdown',()=>{if(drag)cancelDrag()},true);addEventListener('blur',cancelDrag);
 document.addEventListener('visibilitychange',()=>{if(document.hidden)cancelDrag()});
-$('game').addEventListener('lostpointercapture',e=>{if(drag&&drag.pid===e.pointerId)setTimeout(()=>{if(drag&&drag.pid===e.pointerId)cancelDrag()},0)});
+// losing the pointer without a lift (Safari) finishes the press where the finger last was, rather than dropping it
+$('game').addEventListener('lostpointercapture',e=>{const d=drag;if(d&&d.pid===e.pointerId)setTimeout(()=>{if(drag===d)finishPointer({clientX:d.last[0],clientY:d.last[1],pointerId:d.pid})},0)});
 // ---------- buttons ----------
 $('play').onclick=()=>{if(!G||!V||V.turn!==G.me||V.over)return;const prev=evalPreview();if(!prev||!prev.ok){if(prev)showErr(prev.err);return}
   act({a:'play',tiles:pendTiles()});zoomOut();blip(660,.08,'triangle',.06)};
