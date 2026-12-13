@@ -1141,4 +1141,6 @@ window.LANG_DICT={
 "Your last game ended while you were away.":"你离开期间，上一局已经结束。",
 "Your {0} game with {1} is still on.":"你和 {1} 的{0}对局还在进行中。",
 "Rejoin":"重新加入",
+"You were away too long":"你离开太久了",
+"The others carried on without you.":"其他玩家已在没有你的情况下继续。",
 };

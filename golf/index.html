@@ -314,16 +314,19 @@ $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').cl
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');if(typeof paintSolo==='function')paintSolo();hello()}
 
 // ---------- online: everyone's moves go through the table's message log ----------
-function netLink(tid){const t={tid,out:[],next:0,closed:false,busy:false,ages:[]};
+// t.cur is how far into the table's log this page has handled; it's saved with the game so a reloaded page picks up there
+function netLink(tid,from){const t={tid,out:[],next:from||0,cur:from||0,closed:false,busy:false,ages:[]};
   t.send=m=>{if(!t.closed)t.out.push({m})};
   t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
-    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];if(!t.closed&&g&&g.link===t)for(const e of j.msgs||[])if(!(window.Emote&&Emote.take(e.m,g.ps[e.from]&&g.ps[e.from].name,e.from===g.seat,e.from)))onNet(e)}
+    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];
+      if(!t.closed&&g&&g.link===t){for(const e of j.msgs||[]){t.cur=e.n+1;if(!(window.Emote&&Emote.take(e.m,g.ps[e.from]&&g.ps[e.from].name,e.from===g.seat,e.from)))onNet(e)}t.cur=j.next;golfSave()}}
     catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
     t.busy=false};
   t.timer=setInterval(t.tick,350);t.tick();if(window.Emote)Emote.link(t,e=>({t:'emote',e}));
   t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
   return t}
-addEventListener('pagehide',()=>{const tid=g&&g.tid||L&&L.tid;if(tid){try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'leave',pid:PID,tid})],{type:'application/json'}))}catch(e){}}});
+// closing the page while waiting in the lobby leaves it; a game in progress is kept for a rejoin instead
+addEventListener('pagehide',()=>{const tid=L&&L.tid;if(tid){try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'leave',pid:PID,tid})],{type:'application/json'}))}catch(e){}}});
 
 // ---------- the game ----------
 // Holes are drawn in course units: 300 wide, 520 tall. The ball has radius 7, the cup radius 11.
@@ -433,10 +436,10 @@ $('sololb').onclick=()=>TimesLB.open('golf',soloLen===18?'h18':'h9');
 function startSolo(){leaveLobby(false);saveName();g={mode:'solo',seat:0,round:1,ps:[{name:myName,av:null,wins:0}]};showGame();newRound()}
 function startNet(j){const me=Math.max(0,j.seat);
   g={mode:'net',seat:me,tid:j.tid,round:1,ps:j.players.map((p,k)=>({name:k===me?myName:p.name,av:p.av,wins:0})),re:new Set()};
-  g.link=netLink(j.tid);showGame();newRound();blip(660,.12,'triangle')}
+  g.link=netLink(j.tid);showGame();newRound();golfTrack();blip(660,.12,'triangle')}
 $('playsolo').onclick=startSolo;
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('ppl').hidden=g.mode==='solo';size()}
-function leaveGame(){if(g&&g.link){api('leave',{tid:g.tid}).catch(()=>{});g.link.close()}g=null;aimNow=null;toMenu()}
+function leaveGame(){if(window.Rejoin&&g&&g.mode==='net'){Rejoin.end();Rejoin.away(null)}if(g&&g.link){api('leave',{tid:g.tid}).catch(()=>{});g.link.close()}g=null;aimNow=null;toMenu()}
 $('leave2').onclick=leaveGame;
 const capOf=h=>g.mode==='solo'?10:h.par+3;
 const active=()=>g.ps.map((p,k)=>k).filter(k=>!g.ps[k].left);
@@ -487,13 +490,15 @@ cv.addEventListener('pointerup',()=>endDrag(false));cv.addEventListener('pointer
 function animate(frames,set,done){const gg=g;let f=0;const tick=()=>{if(g!==gg)return;if(f<frames.length){set(frames[f]);f+=1;draw();requestAnimationFrame(tick)}else done()};requestAnimationFrame(tick)}
 function myPutt(s){const h=HOLES[g.order[g.hole]],from={x:g.me.x,y:g.me.y};g.busy=true;g.me.strokes++;paint();blip(320+s.p*200,.07,'triangle',.07);
   const r=putt(h,g.me.x,g.me.y,s.a,s.p,true);
-  if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{h:g.hole,a:s.a,p:s.p,fx:from.x,fy:from.y}});
-  animate(r.frames,([x,y])=>{g.me.x=x;g.me.y=y},()=>{g.busy=false;
+  if(g.mode==='net'){g.link.send({t:'move',r:g.round,m:{h:g.hole,a:s.a,p:s.p,fx:from.x,fy:from.y}});g.putt={h:g.hole,a:s.a,p:s.p,from};golfSave()}
+  animate(r.frames,([x,y])=>{g.me.x=x;g.me.y=y},()=>puttDone(h,r,from))}
+// where a putt ends up: the cup, the water (back where it was, plus a stroke) or somewhere on the green
+function puttDone(h,r,from){{g.busy=false;g.putt=null;
     if(r.res==='water'){g.me.strokes++;g.me.x=from.x;g.me.y=from.y;blip(160,.3,'sine',.06);toastMsg('Splash! One stroke penalty.')}
     if(r.res==='in'){g.me.sunk=true;g.me.done=true;g.flagDown=true;blip(660,.12,'triangle',.08);setTimeout(()=>blip(990,.18,'triangle',.08),110)}
     else if(g.me.strokes>=capOf(h)){g.me.done=true;g.me.strokes=capOf(h)}
     if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{h:g.hole,st:{x:g.me.x,y:g.me.y,strokes:g.me.strokes,sunk:g.me.sunk,done:g.me.done}}});
-    paint();draw();checkHole()})}
+    paint();draw();checkHole();golfSave()}}
 function toastMsg(t){$('substatus').textContent=t}
 // when everyone still playing is done with a hole, write the scores down and move on
 function checkHole(){if(!g||g.over||g.closing||g.ps.some(p=>!p.done))return;g.closing=true;
@@ -537,6 +542,7 @@ function tryRematch(){if(!g||!g.over||g.mode!=='net')return;const here=active();
 // ---------- the other players ----------
 function onNet(e){if(!g||g.mode!=='net')return;const k=e.from,m=e.m||{},p=g.ps[k];if(!p||k===g.seat)return;
   if(m.t==='left'){dropPlayer(k);return}
+  if(m.t==='drop'){if(m.k===g.seat)awayTooLong();else dropPlayer(m.k);return}
   if(p.left)return;
   if(m.t==='move'&&m.r===g.round&&m.m){const v=m.m;
     if(v.st){const s={x:+v.st.x,y:+v.st.y,strokes:+v.st.strokes|0,sunk:!!v.st.sunk,done:!!v.st.done};
@@ -551,9 +557,49 @@ function dropPlayer(k){const p=g&&g.ps[k];if(!p||p.left||k===g.seat)return;p.lef
       $('substatus').textContent='';$('actions').hidden=false;paintPlayers();tryRematch();return}
     toastMsg(p.name+' left the game.');paint();draw();checkHole()}
   else{paintPlayers();tryRematch()}}
-// someone who stops checking in for 25 seconds has left
-setInterval(()=>{if(!g||g.mode!=='net'||!g.link)return;if(g.link.gone){for(const k of active())if(k!==g.seat)dropPlayer(k);return}
-  (g.link.ages||[]).forEach((ms,k)=>{if(k!==g.seat&&ms!=null&&ms>25000)dropPlayer(k)})},1000);
+// someone who goes quiet gets the grace period (2 minutes) to come back, with a countdown for everyone else; after that they've left
+setInterval(()=>{if(!g||g.mode!=='net'||!g.link||g.gone)return;if(g.link.gone){for(const k of active())if(k!==g.seat)dropPlayer(k);if(window.Rejoin)Rejoin.away(null);return}
+  let who=null;
+  (g.link.ages||[]).forEach((ms,k)=>{if(k===g.seat||ms==null||!g.ps[k]||g.ps[k].left)return;
+    if(ms>GRACE){g.link.send({t:'drop',k});dropPlayer(k)}else if(ms>15000&&!who)who={name:g.ps[k].name,left:GRACE-ms}});
+  if(window.Rejoin)Rejoin.away(who&&!g.over?who.name:null,who&&who.left)},1000);
+// you were gone longer than the grace period and the others carried on without you
+function awayTooLong(){if(!g||g.gone)return;g.gone=true;g.over=true;if(window.Rejoin){Rejoin.end();Rejoin.away(null)}g.link.close();
+  const st=$('status');st.textContent='You were away too long';st.className='status lose';$('substatus').textContent='The others carried on without you.';
+  $('actions').hidden=false;$('again').disabled=true;$('sub').textContent=''}
+
+// ---------- rejoin (see /rejoin.js) ----------
+// Each player keeps their own ball, so the page saves the whole game with how far into the table's log it has read.
+function golfSave(){if(!window.Rejoin||!g||g.mode!=='net'||!g.link||g.gone)return;
+  const q=id=>document.getElementById(id);
+  const st={tid:g.tid,seat:g.seat,round:g.round,order:g.order,hole:g.hole,over:g.over,closing:g.closing,flagDown:g.flagDown,re:[...(g.re||[])],putt:g.putt||null,
+    ps:g.ps.map(p=>{const o=Object.assign({},p);delete o.anim;return o}),cur:g.link.cur,
+    ui:{st:q('status').textContent,stc:q('status').className,ss:q('substatus').textContent,sub:q('sub').textContent,act:!q('actions').hidden,ad:q('again').disabled,card:q('cardwrap').innerHTML}};
+  Rejoin.save(JSON.parse(JSON.stringify(st)))}
+// local tests only
+if(location.hostname==='localhost'&&/[?&]rjtest/.test(location.search))window.__golf={get g(){return g},myPutt:s=>myPutt(s)};
+setInterval(golfSave,2000);addEventListener('pagehide',golfSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)golfSave()});
+function golfTrack(){if(window.Rejoin)Rejoin.track({game:'golf',page:location.pathname,title:'Mini Golf',mid:g.tid,pid:PID,seat:g.seat,
+  oppName:(g.ps.find((p,k)=>k!==g.seat)||{}).name||'your friends',myName,grace:GRACE})}
+// the back arrow during an online game asks first; leaving tells the table
+document.querySelector('header a.iconbtn[href="/"]').addEventListener('click',async e=>{
+  if(!g||g.mode!=='net'||!g.link)return;e.preventDefault();
+  if(!g.over&&!g.gone&&active().length>1&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
+  leaveGame();location.href='/'});
+// opening the page with a game still going: straight back in
+(()=>{if(!window.Rejoin)return;const R=Rejoin.load('golf');
+  if(!R){if(Rejoin.expired)note('Your last game ended while you were away.');return}
+  const S=R.state;PID=R.pid;try{sessionStorage.setItem('c4-pid',PID)}catch(e){}if(R.myName)myName=R.myName;
+  g={mode:'net',seat:S.seat,tid:S.tid,round:S.round,order:S.order,hole:S.hole,over:S.over,closing:false,flagDown:S.flagDown,busy:false,re:new Set(S.re),ps:S.ps};
+  g.me=g.ps[g.seat];showGame();golfTrack();
+  const u=S.ui;$('status').textContent=u.st;$('status').className=u.stc;$('substatus').textContent=u.ss;$('sub').textContent=u.sub;$('actions').hidden=!u.act;$('again').disabled=u.ad;$('cardwrap').innerHTML=u.card;
+  g.link=netLink(S.tid,S.cur);
+  const h=HOLES[g.order[g.hole]];
+  // a putt that was rolling when the page closed: finish it straight away
+  if(S.putt&&S.putt.h===g.hole&&!g.over){const r=putt(h,S.putt.from.x,S.putt.from.y,S.putt.a,S.putt.p,true),f=r.frames[r.frames.length-1];if(f){g.me.x=f[0];g.me.y=f[1]}puttDone(h,r,S.putt.from)}
+  // the hole had just finished: move on to the next one
+  else if(S.closing&&!g.over){if(g.hole+1<g.order.length){g.hole++;startHole()}else finish()}
+  else{if(!g.over)paint();paintPlayers();draw();checkHole()}})();
 
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
