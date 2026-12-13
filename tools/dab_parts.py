@@ -57,11 +57,11 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
-// 5 x 5 dots make 4 x 4 boxes. Lines 0-19 are horizontal (row r, col c -> r*4+c),
-// lines 20-39 are vertical (row r, col c -> 20+r*5+c).
-const N=4,M=30,S=90,NL=2*N*(N+1),NB=N*N,COL={A:'#ff7a9a',B:'#5ac8ff'};
-const ends=l=>l<20?[[l%4,l/4|0],[l%4+1,l/4|0]]:[[(l-20)%5,(l-20)/5|0],[(l-20)%5,((l-20)/5|0)+1]];   // [col,row] of each dot
-const boxSides=k=>{const r=k/N|0,c=k%N;return [r*4+c,(r+1)*4+c,20+r*5+c,20+r*5+c+1]};
+// 7 x 7 dots make 6 x 6 boxes. The first HL lines are horizontal (row r, col c -> r*N+c),
+// the rest are vertical (row r, col c -> HL+r*(N+1)+c).
+const N=6,M=30,S=(420-2*M)/N,HL=N*(N+1),NL=2*HL,NB=N*N,COL={A:'#ff7a9a',B:'#5ac8ff'};
+const ends=l=>{if(l<HL){const r=l/N|0,c=l%N;return [[c,r],[c+1,r]]}const v=l-HL,r=v/(N+1)|0,c=v%(N+1);return [[c,r],[c,r+1]]};   // [col,row] of each dot
+const boxSides=k=>{const r=k/N|0,c=k%N;return [r*N+c,(r+1)*N+c,HL+r*(N+1)+c,HL+r*(N+1)+c+1]};
 const lineBoxes=Array.from({length:NL},()=>[]);for(let k=0;k<NB;k++)for(const l of boxSides(k))lineBoxes[l].push(k);
 const P=v=>M+v*S;
 let g=null;   // {mode,level,link,seat,oppName,round,lines,boxes,turn,me,over,wins:{me,opp},last,myRe,oppRe,oppLeft}
@@ -71,19 +71,20 @@ function drawBoard(){
   for(let l=0;l<NL;l++){const [[x1,y1],[x2,y2]]=ends(l);h+=`<line class="slot" x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}"/>`}
   h+='</g><g id="lines"></g><g id="hits">';
   for(let l=0;l<NL;l++){const [[x1,y1],[x2,y2]]=ends(l),hz=y1===y2,cx=(P(x1)+P(x2))/2,cy=(P(y1)+P(y2))/2;
-    const w=hz?S-14:34,hh=hz?34:S-14,a1=`${hz?'Horizontal':'Vertical'} line, row ${y1+1}, column ${x1+1}`;
+    const w=hz?S-12:30,hh=hz?30:S-12,a1=`${hz?'Horizontal':'Vertical'} line, row ${y1+1}, column ${x1+1}`;
     h+=`<g class="hitg" data-l="${l}"><rect class="hit" tabindex="-1" role="button" aria-label="${a1}" data-l="${l}" x="${cx-w/2}" y="${cy-hh/2}" width="${w}" height="${hh}" rx="10"/>`+
        `<line class="preview" x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}"/></g>`}
   h+='</g><g id="dots">';
-  for(let r=0;r<=N;r++)for(let c=0;c<=N;c++)h+=`<circle class="dot" cx="${P(c)}" cy="${P(r)}" r="7"/>`;
+  for(let r=0;r<=N;r++)for(let c=0;c<=N;c++)h+=`<circle class="dot" cx="${P(c)}" cy="${P(r)}" r="6"/>`;
   board.innerHTML=h+'</g>'}
 drawBoard();
 board.addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(t)tap(+t.dataset.l)});
 board.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.l!=null){e.preventDefault();tap(+e.target.dataset.l)}});
-function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:(botLevel==='hard'?'Hard':'Easy')+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
-function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName}
+function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
+  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
 $('leave2').onclick=leaveGame;
@@ -115,7 +116,7 @@ function place(l,who){
   $('lines').insertAdjacentHTML('beforeend',`<line class="ln last" pathLength="100" x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}" stroke="${COL[who]}" style="color:${COL[who]}"/>`);
   let got=0;
   for(const k of lineBoxes[l])if(!g.boxes[k]&&boxSides(k).every(s=>g.lines[s])){g.boxes[k]=who;got++;
-    const r=k/N|0,c=k%N;$('boxes').insertAdjacentHTML('beforeend',`<rect class="box" x="${P(c)+9}" y="${P(r)+9}" width="${S-18}" height="${S-18}" rx="12" fill="${COL[who]}" fill-opacity=".26" stroke="${COL[who]}" stroke-opacity=".5" stroke-width="2"/>`)}
+    const r=k/N|0,c=k%N;$('boxes').insertAdjacentHTML('beforeend',`<rect class="box" x="${P(c)+7}" y="${P(r)+7}" width="${S-14}" height="${S-14}" rx="9" fill="${COL[who]}" fill-opacity=".26" stroke="${COL[who]}" stroke-opacity=".5" stroke-width="2"/>`)}
   blip(got?700:(who===g.me?520:400),got?.14:.07,'triangle',.06);
   if(!got)g.turn=who==='A'?'B':'A';   // claiming a box earns another turn
   if(g.boxes.every(Boolean))endRound();
@@ -125,6 +126,7 @@ function tap(l){if(!g||g.over||g.turn!==g.me||g.lines[l])return;
   if(g.mode==='bot'&&!g.over&&g.turn!==g.me)botMove()}
 function endRound(){
   g.over=true;const me=count(g.me),opp=NB-me,st=$('status');
+  if(window.Acct)Acct.record('dab',g.mode==='bot'?'bot_'+g.level:'online',me===opp?'d':me>opp?'w':'l');
   if(me===opp){st.textContent=`Draw, ${me} to ${opp}`;blip(330,.25)}
   else if(me>opp){g.wins.me++;st.textContent=`You win, ${me} to ${opp}!`;st.classList.add('win');blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot wins, ':g.oppName+' wins, ')+`${opp} to ${me}`;st.classList.add('lose');blip(200,.4,'sawtooth',.06)}
@@ -141,11 +143,19 @@ function onMessage(m){
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
   else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
-setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>15000))onMessage({t:'leave'})}},1000);
+// rejoin: every line and box redrawn as it was
+function gameSnap(){if(!g)return null;return {round:g.round,wins:g.wins,me:g.me,lines:g.lines,boxes:g.boxes,turn:g.turn,over:g.over,myRe:g.myRe,oppRe:g.oppRe,oppLeft:!!g.oppLeft,last:g.last,ui:uiSnap()}}
+function gameRestore(o){const ui=o.ui;Object.assign(g,o);delete g.ui;
+  $('mkme').style.background=COL[g.me];$('mkopp').style.background=COL[g.me==='A'?'B':'A'];
+  board.querySelectorAll('.preview').forEach(p=>p.style.stroke=COL[g.me]);
+  $('lines').innerHTML=g.lines.map((w,l)=>{if(!w)return '';const [[x1,y1],[x2,y2]]=ends(l);return `<line class="ln" pathLength="100" x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}" stroke="${COL[w]}" style="color:${COL[w]};animation:none;stroke-dashoffset:0"/>`}).join('');
+  $('boxes').innerHTML=g.boxes.map((w,k)=>{if(!w)return '';const r=k/N|0,c=k%N;return `<rect class="box" x="${P(c)+7}" y="${P(r)+7}" width="${S-14}" height="${S-14}" rx="9" fill="${COL[w]}" fill-opacity=".26" stroke="${COL[w]}" stroke-opacity=".5" stroke-width="2"/>`}).join('');
+  render();uiRestore(ui)}
+function gameReplayOwn(m){if(m.t==='move'&&m.r===g.round)place(m.i,g.me);else if(m.t==='rematch')rjRematch(m)}
 
 // ---------- bots ----------
-// Easy draws lines almost at random. Hard always grabs free boxes, avoids drawing a box's third side,
-// and when it has to give something away it gives away as little as it can, with the odd slip.
+// Easy draws lines almost at random. Normal grabs free boxes and usually avoids drawing a box's third side.
+// Hard always does both, and when it has to give something away it gives away as little as it can, with the odd slip.
 let botTimer=null;
 function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if(g!==gg||g.over)return;const bm=g.me==='A'?'B':'A';
   if(place(pick(g.lines,bm,g.level),bm)&&!g.over&&g.turn===bm)botMove()},420+Math.random()*380)}
@@ -161,7 +171,8 @@ function pick(L,who,level){
   if(level==='easy'){if(take.length&&Math.random()<.5)return rand(take);return rand(free)}
   if(take.length)return rand(take);
   const safe=free.filter(l=>!gives(L,l));
-  if(safe.length)return Math.random()<.08?rand(free):rand(safe);
+  if(level==='normal')return safe.length&&Math.random()<.75?rand(safe):rand(free);
+  if(safe.length)return Math.random()<.05?rand(free):rand(safe);
   let best=free[0],bn=1e9;for(const l of free){const n=giveaway(L,l)+Math.random()*.5;if(n<bn){bn=n;best=l}}return best}
 
 '''

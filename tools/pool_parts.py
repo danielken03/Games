@@ -378,6 +378,11 @@ function myShot(power){closeSpin(true);const cue=g.balls.find(b=>b.id===0),shot=
 function theirMove(m){if(!g||g.over||g.turn===g.me||!m||!m.shot||!m.final)return;
   const s=m.shot;if(!(Number.isFinite(s.a)&&s.p>0&&s.p<=1))return;for(const k of ['sx','sy'])if(s[k]!=null&&!(Math.abs(s[k])<=1))delete s[k];shoot(g.turn,s,m.final)}
 
+// rejoin: redraw the table from g; your own shot is replayed from its saved result
+function restoreView(){$('mkme').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';$('mkopp').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';
+  g.ghost=null;g.pull=0;sizeTable();paintStatus();render()}
+function replayOwn(mv){if(mv&&mv.shot&&mv.final)shoot(g.me,mv.shot,mv.final)}
+
 // ---------- bots ----------
 // The bot looks for straight pots: a clear line from the cue ball to the spot behind its ball, and from its ball to a pocket.
 // Hard tries its best few shots in the physics first and places the cue ball well; Easy aims loosely and doesn't check.

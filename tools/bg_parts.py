@@ -265,7 +265,7 @@ function topSpot(who,p){const R=rel(g.S,g.me),mine=who===g.me,dp=mine||p===25||p
 // ---------- players, rounds ----------
 let g=null;
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
@@ -438,7 +438,18 @@ function onMessage(m){
   else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
   else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
-setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);
+// rejoin: saved between the timed steps (never mid-roll or mid-animation); redrawn without animation
+function gameSnap(){if(!g||g.busy||draining||queue.length||['open','rolling','none'].includes(g.phase))return null;
+  const o=JSON.parse(JSON.stringify(g,(k,v)=>k==='link'?undefined:v));o.__ui=uiSnap();return o}
+function gameRestore(o){const ui=o.__ui;delete o.__ui;Object.assign(g,o);g.busy=false;
+  $('mkme').innerHTML=`<g class="${ckClass(g.me)}"><use href="#ck"/></g>`;$('mkopp').innerHTML=`<g class="${ckClass(other(g.me))}"><use href="#ck"/></g>`;
+  draw();if(g.dice)showDice(g.dice);render();paintDice();drawOverlay();if(g.over)$('undo').hidden=true;uiRestore(ui)}
+// your own opening roll, roll or finished turn, redone without sending
+function gameReplayOwn(m){if(m.t==='rematch'){rjRematch(m);return}if(m.r!==g.round)return;
+  if(m.t==='open'&&g.phase==='open')onOpen(m);
+  else if(m.t==='roll'&&g.turn===g.me&&g.phase==='roll'){g.dice=m.d;showDice(m.d);g.phase='move';setupMoves();render()}
+  else if(m.t==='turn'&&g.turn===g.me&&(g.phase==='move'||g.phase==='none')){const moves=(m.moves||[]).slice(g.done.length);
+    for(const [p,q,d] of moves)doStep(g.me,p,q,d,true);finishTurn()}}
 
 // ---------- bots ----------
 // Easy plays a random legal move about half the time. Normal weighs the race, safe points and blots.

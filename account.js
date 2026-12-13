@@ -125,7 +125,8 @@ A.deleteAccount=async()=>{
 // which moves both players' ratings once their reports agree (bot games are never rated)
 let cur=null;
 const tabPid=()=>{try{return sessionStorage.getItem('games-pid')||''}catch(e){return ''}};
-A.match=(api,mid)=>{cur={api,mid,n:0}};
+A.match=(api,mid,n)=>{cur={api,mid,n:n|0}};
+A.matchN=()=>cur?cur.n:0;   // how many results this match has reported (kept across a rejoin)
 async function report(body){if(!cur||!A.signedIn)return;const c=cur,t=await token();if(!t)return;
   try{await ofetch(c.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op:'result',pid:tabPid(),mid:c.mid,token:t},body))})}catch(e){}}
 // the other player walked out: you win, once the server sees they're really gone (checked again a little later)

@@ -129,6 +129,11 @@ $('hit').addEventListener('click',e=>{if(!g||g.over||g.busy||g.turn!==g.me)retur
 function commit(m){if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{path:m.path}});play(m,g.me)}
 function theirMove(mv){if(!g||g.over||g.turn===g.me||!mv||!Array.isArray(mv.path))return;const m=g.moves.find(o=>o.path.join()===mv.path.join());if(m)play(m,g.turn)}
 
+// rejoin: redraw the board from g; your own move is found in the legal moves and played again
+function restoreView(){$('mkme').innerHTML=`<g transform="translate(50 50) scale(1.25)"><use href="#p${g.me}"/></g>`;$('mkopp').innerHTML=`<g transform="translate(50 50) scale(1.25)"><use href="#p${other(g.me)}"/></g>`;
+  g.sel=null;g.moves=legal(g.b,g.turn);draw();render()}
+function replayOwn(mv){if(!mv||!Array.isArray(mv.path)||g.turn!==g.me)return;const m=legal(g.b,g.turn).find(o=>o.path.join()===mv.path.join());if(m)play(m,g.me)}
+
 // ---------- bots ----------
 // Easy often plays any move. Normal looks 4 moves ahead, Hard 7 (and values kings, the back row and the centre).
 function evalB(b,s){let v=0;for(let i=0;i<64;i++){const p=b[i];if(!p)continue;const r=i>>3,c=i&7;let x=isKing(p)?165:100;

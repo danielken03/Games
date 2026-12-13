@@ -221,6 +221,11 @@ function myShot(power){const st=g.pieces[0],shot={x:Math.round(st.x*100)/100,a:g
 function theirMove(m){if(!g||g.over||g.turn===g.me||!m||!m.shot||!m.final)return;
   const s=m.shot;if(!(Number.isFinite(s.a)&&Number.isFinite(s.x)&&s.p>0&&s.p<=1))return;shoot(g.turn,s,m.final)}
 
+// rejoin: redraw the board from g; your own shot is replayed from its saved result
+function restoreView(){$('mkme').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(g.me)]}" stroke="#777" stroke-width="4"/>`;$('mkopp').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(otherP(g.me))]}" stroke="#777" stroke-width="4"/>`;
+  g.pull=0;sizeBoard();paintStatus();render()}
+function replayOwn(mv){if(mv&&mv.shot&&mv.final)shoot(g.me,mv.shot,mv.final)}
+
 // ---------- bots ----------
 // The bot tries striker spots along its baseline and looks for cut shots: a clear path to the spot behind a coin,
 // and from the coin to a pocket. Hard runs its best options through the physics first; Easy aims loosely.

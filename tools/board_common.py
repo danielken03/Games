@@ -51,9 +51,11 @@ GAME_BOTTOM = r'''    <div class="actions" id="actions" hidden>
 
 # players, rounds, rematches, leaving: shared by the board games. The game supplies:
 #   KEY (stats key), newBoard(), FIRST (side that moves first), SIDES [a,b], paintMarks(), draw(anim), legal(), applyMove(m,who) -> {over, winner}
+# For rejoining after a refresh it also supplies restoreView() (redraw everything from g, no animation) and
+# replayOwn(mv) (redo one of your own moves without sending it); g itself is saved as JSON whenever nothing is moving.
 JS_SHELL = r'''let g=null;
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
@@ -82,6 +84,11 @@ function onMessage(m){
   else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 function drain(){if(!g||!queue.length)return;if(g.busy){setTimeout(drain,120);return}const m=queue.shift();theirMove(m);if(queue.length)setTimeout(drain,150)}
-setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);
+// rejoin (see the shell): g is saved whenever nothing is moving; the game redraws it with restoreView()
+const RJ_SKIP=new Set(['link','ghost','rdTimer','nTimer','botAim']);
+function gameSnap(){if(!g||g.busy||queue.length||(typeof rjBusy==='function'&&rjBusy()))return null;
+  const o=JSON.parse(JSON.stringify(g,(k,v)=>RJ_SKIP.has(k)?undefined:v));o.__ui=uiSnap();return o}
+function gameRestore(o){const ui=o.__ui;delete o.__ui;Object.assign(g,o);g.busy=false;restoreView();uiRestore(ui)}
+function gameReplayOwn(m){if(m.t==='move'&&m.r===g.round)replayOwn(m.m);else if(m.t==='rematch')rjRematch(m)}
 let botTimer=null;
 '''

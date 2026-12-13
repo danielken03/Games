@@ -152,6 +152,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="/account.js"></script>
 <script src="/times-lb.js"></script>
 <script src="/emote.js"></script>
+<script src="/rejoin.js"></script>
 </head>
 <body>
 <header class="top">
@@ -240,6 +241,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 (()=>{
 const $=id=>document.getElementById(id);
 const API='/api/golf';
+const GAME=API.split('/').pop(),GAME_TITLE=document.title.split(' · ')[0];
+// how long the other player waits for you after a refresh or app switch before winning (slow games wait longer)
+const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||({chess:5,bg:5}[GAME]||2)*60000;   // (a shorter one can be set for local tests)
 // ---------- sound (shared setting with every game on the site) ----------
 let ac=null;const soundOn=()=>{try{return localStorage.getItem('games-sound')==='on'}catch(e){return false}};
 addEventListener('pointerdown',()=>{if(soundOn()&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:false,passive:true});
@@ -554,6 +558,61 @@ setInterval(()=>{if(!g||g.mode!=='net'||!g.link)return;if(g.link.gone){for(const
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
+
+// ---------- rejoin (see /rejoin.js) ----------
+// The game section supplies gameSnap() (its state when nothing is moving, else null), gameRestore(state)
+// and gameReplayOwn(msg) (redo one of your own moves without sending it).
+const canRejoin=()=>window.Rejoin&&typeof gameSnap==='function'&&typeof gameRestore==='function';
+const RJ_NOQ=new Set(['emote','leave','timeout']);
+// the status line, buttons and notes under the board, saved with the game and put back after it's redrawn
+function uiSnap(){const q=id=>document.getElementById(id);return {st:q('status').textContent,stc:q('status').className,ss:q('substatus')?q('substatus').innerHTML:'',sub:q('sub').textContent,act:!q('actions').hidden,ad:q('again').disabled}}
+function uiRestore(u){if(!u)return;const q=id=>document.getElementById(id);if(g.over){q('status').textContent=u.st;q('status').className=u.stc}
+  if(q('substatus'))q('substatus').innerHTML=u.ss;q('sub').textContent=u.sub;q('actions').hidden=!u.act;q('again').disabled=u.ad}
+// your own "Play again", redone after a reload
+function rjRematch(m){if(!g||m.r!==g.round)return;g.myRe=true;if(g.oppRe){g.round++;newRound()}else{$('again').disabled=true;$('sub').textContent='Waiting for '+g.oppName+'…'}}
+function rjTrack(j){if(!canRejoin())return;
+  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:j.mid,pid:PID,seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',oppAv:j.opp&&j.opp.av,myName,grace:GRACE});
+  setTimeout(rjSave,0)}
+function rjSave(){if(!canRejoin()||!g||g.mode!=='net'||!g.link||g.link.dummy)return;
+  let s=null;try{s=gameSnap()}catch(e){}Rejoin.save(s,{accN:window.Acct&&Acct.matchN?Acct.matchN():0})}
+setInterval(rjSave,1000);
+// local tests only: a look at the game state
+if(location.hostname==='localhost'&&/[?&]rjtest/.test(location.search))window.__rj={g:()=>g,snap:()=>typeof gameSnap==='function'?gameSnap():null};
+// the other player went quiet: show a countdown, and they lose once the grace period runs out
+setInterval(()=>{if(!canRejoin()||!g||g.mode!=='net'||!g.link||g.link.dummy)return;const l=g.link;
+  if(g.oppLeft||g.timedOut){Rejoin.away(null);return}
+  if(l.gone){Rejoin.away(null);onMessage({t:'leave'});return}
+  const a=l.oppAge;
+  if(a!=null&&a>15000){if(a>GRACE){Rejoin.away(null);l.send({t:'timeout'});onMessage({t:'leave'})}else Rejoin.away(g.oppName,GRACE-a)}
+  else Rejoin.away(null)},1000);
+// you were away longer than the grace period: the other player won
+function awayTooLong(){if(!g)return;g.timedOut=true;g.oppLeft=true;if(window.Rejoin){Rejoin.away(null);Rejoin.end()}
+  const st=$('status');if(!g.over){g.over=true;(g.wins||g.score).opp++;st.textContent='You were away too long. '+g.oppName+' wins.';st.className='status lose';try{render()}catch(e){}}
+  $('actions').hidden=false;$('again').disabled=true;$('sub').textContent=''}
+// the back arrow during an online game asks first, then leaves for good
+async function leaveForGood(){const l=g&&g.link;if(window.Rejoin)Rejoin.end();if(!l||l.closed)return;flushOut([{t:'leave'}]);l.closed=true;clearInterval(l.timer)}
+document.querySelector('header a.iconbtn[href="/"]').addEventListener('click',async e=>{
+  if(!canRejoin()||!g||g.mode!=='net'||!g.link)return;e.preventDefault();
+  if(!g.over&&!g.oppLeft&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
+  await leaveForGood();location.href='/'});
+$('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()});
+// opening the page with a match still waiting: put the player straight back in
+(async()=>{if(!canRejoin())return;const R=Rejoin.load(GAME);
+  if(!R){if(Rejoin.expired&&$('note'))$('note').textContent='Your last game ended while you were away.';return}
+  PID=R.pid;try{sessionStorage.setItem('c4-pid',PID)}catch(e){}if(R.myName)myName=R.myName;window.__oppAv=R.oppAv;
+  if(window.Acct)Acct.match(API,R.mid,R.accN||0);
+  g={mode:'net',link:{dummy:true,mid:R.mid,send(){},out:[]},seat:R.seat,oppName:R.oppName,round:1,wins:{me:0,opp:0}};
+  showGame();
+  try{gameRestore(R.state)}catch(e){Rejoin.end();location.reload();return}
+  Rejoin.track(R);
+  // redo the moves made since the snapshot, one at a time (nothing is sent again)
+  const idle=()=>new Promise(r=>{const f=()=>!g||(!g.busy&&!(typeof queue!=='undefined'&&queue.length))?r():setTimeout(f,80);f()});
+  for(const e of R.ev||[]){await idle();if(!g)return;try{if(e.o)gameReplayOwn(e.m);else onMessage(e.m)}catch(x){}}
+  await idle();if(!g)return;
+  const gg=g;g.link=netLink(R.mid);if(g!==gg)return;
+  for(const m of R.pend||[])g.link.out.push(m);   // anything the reload cut off goes out again
+  g.link.since=R.qIn||0;                          // and anything that arrived as the page was closing comes again
+  rjSave()})();
 })();
 </script>
 </body>

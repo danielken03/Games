@@ -39,6 +39,10 @@ a{color:inherit}
 .topl{display:flex;gap:8px}
 .offbar{display:none;margin:0 16px 14px;padding:12px 14px;border-radius:14px;border:1px solid var(--line2);background:var(--surface);font-size:.9rem;line-height:1.45;color:var(--muted)}
 .offbar b{color:var(--ink)}
+.rjbar{display:flex;align-items:center;gap:12px;margin:0 16px 14px;padding:12px 14px;border-radius:16px;border:1px solid rgba(245,197,66,.45);background:rgba(245,197,66,.08)}
+.rjbar[hidden]{display:none}
+.rjbar p{flex:1;margin:0;font-size:.92rem;line-height:1.4}
+.rjbar a{flex:none;padding:9px 16px;border-radius:999px;background:#f5c542;color:#1d1d1d;font-weight:800;text-decoration:none}
 html.offline .offbar{display:block}
 html.offline .online,html.offline [data-dialog="dlg-lb"],html.offline [data-fb]{display:none}
 .langlist{display:flex;flex-direction:column;gap:8px}
@@ -207,6 +211,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <script src="/firebase-config.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/rejoin.js"></script>
 </head>
 <body>
 
@@ -233,6 +238,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <h1>Games</h1>
     <p><b>kenndoesdev</b>.com</p>
   </div>
+  <div class="rjbar" id="rjbar" hidden><p id="rjtext"></p><a id="rjgo" href="/">Rejoin</a></div>
   <p class="offbar" role="status"><b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.</p>
   <ul class="games" id="games">
     <li class="game">
@@ -1026,6 +1032,10 @@ paintSound();
 
 // ---------- players online ----------
 const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws',mj:'/api/mj'};
+// a match still waiting after a refresh, app switch or closed tab (see /rejoin.js): offer to go back
+function paintRejoin(){const r=window.Rejoin&&Rejoin.pending()[0];$('rjbar').hidden=!r;if(!r)return;
+  $('rjtext').textContent='Your '+r.title+' game with '+r.oppName+' is still on.';$('rjgo').href=r.page}
+paintRejoin();setInterval(paintRejoin,5000);
 // offline (the installed app opens from its saved copy): hide online-only parts, see .offbar
 const netState=()=>document.documentElement.classList.toggle('offline',!navigator.onLine);
 netState();addEventListener('online',()=>{netState();refreshOnline()});addEventListener('offline',netState);

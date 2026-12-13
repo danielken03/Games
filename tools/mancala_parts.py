@@ -76,7 +76,7 @@ const legal=(b,w)=>[0,1,2,3,4,5].map(k=>w==='A'?k:k+7).filter(p=>b[p]>0);
 let g=null;
 const boardEl=$('board');
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
@@ -189,7 +189,10 @@ function onMessage(m){
   else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 function drain(){if(!g||!queue.length)return;if(g.busy){setTimeout(drain,150);return}const i=queue.shift();move(i,other(g.me));if(queue.length)setTimeout(drain,150)}
-setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>15000))onMessage({t:'leave'})}},1000);
+// rejoin: the pits and stores as they were (saved only between moves)
+function gameSnap(){if(!g||g.busy||queue.length)return null;return {round:g.round,wins:g.wins,me:g.me,b:g.b,turn:g.turn,over:g.over,myRe:g.myRe,oppRe:g.oppRe,oppLeft:!!g.oppLeft,ui:uiSnap()}}
+function gameRestore(o){const ui=o.ui;Object.assign(g,o);delete g.ui;g.busy=false;buildBoard();render();uiRestore(ui)}
+function gameReplayOwn(m){if(m.t==='move'&&m.r===g.round)move(m.i,g.me);else if(m.t==='rematch')rjRematch(m)}
 
 // ---------- bots ----------
 // Easy picks pits mostly at random. Hard looks several moves ahead (counting free turns),

@@ -142,13 +142,13 @@ function shuffleBoard(){let o;
   for(let t=0;t<200;t++){o=[...Array(24).keys()];for(let i=23;i>0;i--){const j=Math.random()*(i+1)|0;[o[i],o[j]]=[o[j],o[i]]}
     let ok=true;for(let r=0;r<4&&ok;r++){const b=o.slice(r*6,r*6+6).filter(i=>P[i].g==='boy').length;if(b<2||b>4)ok=false}
     if(ok)break}
-  const bd=$('ffboard');for(const i of o)bd.appendChild(cards[i])}
+  g.order=o;const bd=$('ffboard');for(const i of o)bd.appendChild(cards[i])}
 // ---------- rounds ----------
 function newRound(){
   const aFirst=g.round%2===1;g.me='me';clearTimeout(botTimer);if(g.rdTimer)clearInterval(g.rdTimer);
   Object.assign(g,{myTurn:g.mode==='bot'?aFirst:(g.seat==='a')===aFirst,secret:null,up:Array(24).fill(true),oppCand:Array(24).fill(true),
     over:false,busy:false,waiting:false,myRe:false,oppRe:false,cat:null,picking:false,pick:null,pendQ:null,pendG:null,log:[],oppSecret:null,oppUp:24,
-    choosing:true,ready:false,oppReady:g.mode==='bot',rdTimer:null,asked:{},known:{}});
+    choosing:true,ready:false,oppReady:g.mode==='bot',rdTimer:null,asked:{},known:{},marks:[]});
   if(g.mode==='bot')g.oppSecret=Math.random()*24|0;
   $('myface').innerHTML='';$('myname').textContent='Not chosen yet';
   $('mkme').innerHTML='';$('mkopp').innerHTML='';
@@ -232,7 +232,7 @@ function makeGuess(i){g.picking=false;
 function myGuessResult(i,ok,sec){g.waiting=false;g.pendG=null;if(sec>=0&&sec<24)g.oppSecret=sec;
   reveal(i,ok,sec);
   endRound(ok?'me':'opp',ok?`It was ${P[i].n}!`:`It was ${P[sec]?P[sec].n:'someone else'}, not ${P[i].n}.`)}
-function reveal(i,ok,sec){if(ok){cards[i].classList.add('hit')}else{cards[i].classList.add('miss');if(P[sec])cards[sec].classList.add('hit')}}
+function reveal(i,ok,sec){g.marks=g.marks||[];if(ok){cards[i].classList.add('hit');g.marks.push([i,'hit'])}else{cards[i].classList.add('miss');g.marks.push([i,'miss']);if(P[sec]){cards[sec].classList.add('hit');g.marks.push([sec,'hit'])}}}
 // ---------- their turn ----------
 function theirQuestion(c,v){if(!opt(c,v))return;const ans=has(P[g.secret],c,v);
   if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{k:'a',ans}});
@@ -240,7 +240,7 @@ function theirQuestion(c,v){if(!opt(c,v))return;const ans=has(P[g.secret],c,v);
 function theirGuess(i,sec){if(!(i>=0&&i<24))return;const ok=i===g.secret;
   if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{k:'gr',ok,sec:g.secret}});
   if(sec>=0&&sec<24)g.oppSecret=sec;
-  if(!ok&&P[g.oppSecret])cards[g.oppSecret].classList.add('hit');
+  if(!ok&&P[g.oppSecret]){cards[g.oppSecret].classList.add('hit');g.marks=[[g.oppSecret,'hit']]}
   endRound(ok?'opp':'me',ok?`${opp()} guessed ${P[i].n}. That's your person!`:`${opp()} guessed ${P[i].n}, but yours is ${P[g.secret].n}.`)}
 function theirMove(m){if(!g||g.over||!m)return;
   if(m.k==='rd'){if(!g.oppReady){g.oppReady=true;if(g.ready&&g.choosing)startPlay();else render()}if(g.ready)g.link.send({t:'move',r:g.round,m:{k:'rda'}});return}
@@ -251,6 +251,17 @@ function theirMove(m){if(!g||g.over||!m)return;
   else if(m.k==='g'&&!g.myTurn)theirGuess(+m.id,+m.sec);
   else if(m.k==='gr'&&g.waiting&&g.pendG!=null)myGuessResult(g.pendG,!!m.ok,+m.sec);
   else if(m.k==='n'&&m.n>=0&&m.n<=24){g.oppUp=m.n|0;render()}}
+// rejoin: put the board back in its shuffled order, with your person, the flipped faces and any reveal
+const rjBusy=()=>false;
+function restoreView(){const bd=$('ffboard');if(Array.isArray(g.order))for(const i of g.order)bd.appendChild(cards[i]);
+  for(const c of cards)c.className='card';for(const [i,cl] of g.marks||[])if(cards[i])cards[i].classList.add(cl);
+  if(g.secret!=null&&P[g.secret]){$('myface').innerHTML=face(P[g.secret]);$('myname').textContent=P[g.secret].n}else{$('myface').innerHTML='';$('myname').textContent='Not chosen yet'}
+  $('mkme').innerHTML='';$('mkopp').innerHTML='';
+  if(g.mode==='net'&&g.choosing&&g.ready&&!g.oppReady){const gg=g;g.rdTimer=setInterval(()=>{if(g===gg&&g.choosing&&!g.oppReady)g.link.send({t:'move',r:g.round,m:{k:'rd'}})},3000)}
+  render()}
+// your own questions and guesses are asked again locally (answers you gave are redone when their question is replayed)
+function replayOwn(mv){if(!mv)return;if(mv.k==='q'&&g.myTurn&&!g.waiting)ask(mv.c,mv.v);else if(mv.k==='g'&&g.myTurn&&!g.waiting)makeGuess(+mv.id)}
+
 // ---------- bots ----------
 // The bot never guesses until only one person is left, so it never guesses wrong.
 // Easy asks any question that helps. Normal picks one of the better ones.

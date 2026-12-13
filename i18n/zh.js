@@ -1133,4 +1133,12 @@ window.LANG_DICT={
 "No favourites yet. Tap the ☆ on a game to add it here.":"还没有收藏。点游戏上的 ☆ 就能把它加到这里。",
 "Add {0} to favourites":"把{0}加入收藏",
 "Remove {0} from favourites":"把{0}移出收藏",
+"{0} is reconnecting… {1}":"{0} 正在重新连接… {1}",
+"Leave this game?":"离开这局游戏吗？",
+"Leaving ends the match, and the other player wins.":"离开会结束本局，对方获胜。",
+"Stay":"留下",
+"You were away too long. {0} wins.":"你离开太久了。{0} 获胜。",
+"Your last game ended while you were away.":"你离开期间，上一局已经结束。",
+"Your {0} game with {1} is still on.":"你和 {1} 的{0}对局还在进行中。",
+"Rejoin":"重新加入",
 };

@@ -120,6 +120,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
 <script src="/emote.js"></script>
+<script src="/rejoin.js"></script>
 </head>
 <body>
 <header class="top">
@@ -202,6 +203,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 (()=>{
 const $=id=>document.getElementById(id);
 const API='/api/carrom';
+const GAME=API.split('/').pop(),GAME_TITLE=document.title.split(' · ')[0];
+// how long the other player waits for you after a refresh or app switch before winning (slow games wait longer)
+const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||({chess:5,bg:5}[GAME]||2)*60000;   // (a shorter one can be set for local tests)
 // ---------- sound (shared setting with every game on the site) ----------
 let ac=null;const soundOn=()=>{try{return localStorage.getItem('games-sound')==='on'}catch(e){return false}};
 addEventListener('pointerdown',()=>{if(soundOn()&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:false,passive:true});
@@ -270,20 +274,30 @@ $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').cl
 // ---------- link to an online opponent: poll the relay a few times a second ----------
 function netLink(mid){
   const t={mid,out:[],oppAge:null,closed:false,busy:false,n:0};
-  t.send=m=>{if(!t.closed)t.out.push(m)};
+  // game messages are numbered and kept until the server takes them, so a rejoin can send them again (see /rejoin.js)
+  t.send=m=>{if(t.closed)return;if(window.Rejoin&&canRejoin()&&m&&!RJ_NOQ.has(m.t)){m.q=Rejoin.nextQ();Rejoin.pend(m)}t.out.push(m);if(window.Rejoin)Rejoin.log(true,m)};
   t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
-    try{const j=await api('sync',{mid,msgs,snap:t.n%3===0?'1':undefined,hb:t.n%15===0?1:0});t.n++;t.oppAge=j.oppAge;
-      if(!t.closed&&g&&g.link===t)for(const m of j.msgs||[])if(!(window.Emote&&Emote.take(m,g.oppName)))onMessage(m)}
+    const since=t.since;
+    try{const j=await api('sync',{mid,msgs,since,snap:t.n%3===0?'1':undefined,hb:t.n%15===0?1:0});t.n++;t.oppAge=j.oppAge;if(since!=null)t.since=null;if(window.Rejoin)Rejoin.ack(msgs.filter(x=>x&&x.q).map(x=>x.q));
+      if(!t.closed&&g&&g.link===t)for(const m of j.msgs||[]){if(window.Emote&&Emote.take(m,g.oppName))continue;
+        if(m&&m.t==='timeout'){awayTooLong();continue}
+        if(m&&m.q&&window.Rejoin&&Rejoin.seen(m.q))continue;   // already had it (sent again after a rejoin)
+        if(window.Rejoin)Rejoin.log(false,m);onMessage(m)}
+      rjSave()}
     catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
     t.busy=false};
   t.timer=setInterval(t.tick,350);t.tick();if(window.Emote)Emote.link(t,e=>({t:'emote',e}));
   t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer);if(t.out.length)api('sync',{mid,msgs:t.out.splice(0)}).catch(()=>{})};
   return t}
-addEventListener('pagehide',()=>{if(g&&g.link&&!g.link.closed){try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'sync',pid:PID,mid:g.link.mid,msgs:[{t:'leave'}]})],{type:'application/json'}))}catch(e){}}});
+// closing or refreshing the page doesn't leave the game (see "rejoin" below): it only sends what's still waiting
+function flushOut(extra){const l=g&&g.link;if(!canRejoin()||!l||l.closed||l.dummy)return;const msgs=l.out.splice(0).concat(extra||[]);if(!msgs.length)return;
+  try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'sync',pid:PID,mid:l.mid,msgs})],{type:'application/json'}))}catch(e){}}
+addEventListener('pagehide',()=>{rjSave();flushOut()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){rjSave();flushOut()}});
 
 let g=null;
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
   if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
@@ -312,7 +326,12 @@ function onMessage(m){
   else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 function drain(){if(!g||!queue.length)return;if(g.busy){setTimeout(drain,120);return}const m=queue.shift();theirMove(m);if(queue.length)setTimeout(drain,150)}
-setInterval(()=>{if(g&&g.mode==='net'&&!g.oppLeft){const l=g.link;if(l.gone||(l.oppAge!=null&&l.oppAge>20000))onMessage({t:'leave'})}},1000);
+// rejoin (see the shell): g is saved whenever nothing is moving; the game redraws it with restoreView()
+const RJ_SKIP=new Set(['link','ghost','rdTimer','nTimer','botAim']);
+function gameSnap(){if(!g||g.busy||queue.length||(typeof rjBusy==='function'&&rjBusy()))return null;
+  const o=JSON.parse(JSON.stringify(g,(k,v)=>RJ_SKIP.has(k)?undefined:v));o.__ui=uiSnap();return o}
+function gameRestore(o){const ui=o.__ui;delete o.__ui;Object.assign(g,o);g.busy=false;restoreView();uiRestore(ui)}
+function gameReplayOwn(m){if(m.t==='move'&&m.r===g.round)replayOwn(m.m);else if(m.t==='rematch')rjRematch(m)}
 let botTimer=null;
 // ---------- the game ----------
 const KEY='carrom';
@@ -510,6 +529,11 @@ function myShot(power){const st=g.pieces[0],shot={x:Math.round(st.x*100)/100,a:g
 function theirMove(m){if(!g||g.over||g.turn===g.me||!m||!m.shot||!m.final)return;
   const s=m.shot;if(!(Number.isFinite(s.a)&&Number.isFinite(s.x)&&s.p>0&&s.p<=1))return;shoot(g.turn,s,m.final)}
 
+// rejoin: redraw the board from g; your own shot is replayed from its saved result
+function restoreView(){$('mkme').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(g.me)]}" stroke="#777" stroke-width="4"/>`;$('mkopp').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(otherP(g.me))]}" stroke="#777" stroke-width="4"/>`;
+  g.pull=0;sizeBoard();paintStatus();render()}
+function replayOwn(mv){if(mv&&mv.shot&&mv.final)shoot(g.me,mv.shot,mv.final)}
+
 // ---------- bots ----------
 // The bot tries striker spots along its baseline and looks for cut shots: a clear path to the spot behind a coin,
 // and from the coin to a pocket. Hard runs its best options through the physics first; Easy aims loosely.
@@ -550,6 +574,61 @@ function botTurn(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
+
+// ---------- rejoin (see /rejoin.js) ----------
+// The game section supplies gameSnap() (its state when nothing is moving, else null), gameRestore(state)
+// and gameReplayOwn(msg) (redo one of your own moves without sending it).
+const canRejoin=()=>window.Rejoin&&typeof gameSnap==='function'&&typeof gameRestore==='function';
+const RJ_NOQ=new Set(['emote','leave','timeout']);
+// the status line, buttons and notes under the board, saved with the game and put back after it's redrawn
+function uiSnap(){const q=id=>document.getElementById(id);return {st:q('status').textContent,stc:q('status').className,ss:q('substatus')?q('substatus').innerHTML:'',sub:q('sub').textContent,act:!q('actions').hidden,ad:q('again').disabled}}
+function uiRestore(u){if(!u)return;const q=id=>document.getElementById(id);if(g.over){q('status').textContent=u.st;q('status').className=u.stc}
+  if(q('substatus'))q('substatus').innerHTML=u.ss;q('sub').textContent=u.sub;q('actions').hidden=!u.act;q('again').disabled=u.ad}
+// your own "Play again", redone after a reload
+function rjRematch(m){if(!g||m.r!==g.round)return;g.myRe=true;if(g.oppRe){g.round++;newRound()}else{$('again').disabled=true;$('sub').textContent='Waiting for '+g.oppName+'…'}}
+function rjTrack(j){if(!canRejoin())return;
+  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:j.mid,pid:PID,seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',oppAv:j.opp&&j.opp.av,myName,grace:GRACE});
+  setTimeout(rjSave,0)}
+function rjSave(){if(!canRejoin()||!g||g.mode!=='net'||!g.link||g.link.dummy)return;
+  let s=null;try{s=gameSnap()}catch(e){}Rejoin.save(s,{accN:window.Acct&&Acct.matchN?Acct.matchN():0})}
+setInterval(rjSave,1000);
+// local tests only: a look at the game state
+if(location.hostname==='localhost'&&/[?&]rjtest/.test(location.search))window.__rj={g:()=>g,snap:()=>typeof gameSnap==='function'?gameSnap():null};
+// the other player went quiet: show a countdown, and they lose once the grace period runs out
+setInterval(()=>{if(!canRejoin()||!g||g.mode!=='net'||!g.link||g.link.dummy)return;const l=g.link;
+  if(g.oppLeft||g.timedOut){Rejoin.away(null);return}
+  if(l.gone){Rejoin.away(null);onMessage({t:'leave'});return}
+  const a=l.oppAge;
+  if(a!=null&&a>15000){if(a>GRACE){Rejoin.away(null);l.send({t:'timeout'});onMessage({t:'leave'})}else Rejoin.away(g.oppName,GRACE-a)}
+  else Rejoin.away(null)},1000);
+// you were away longer than the grace period: the other player won
+function awayTooLong(){if(!g)return;g.timedOut=true;g.oppLeft=true;if(window.Rejoin){Rejoin.away(null);Rejoin.end()}
+  const st=$('status');if(!g.over){g.over=true;(g.wins||g.score).opp++;st.textContent='You were away too long. '+g.oppName+' wins.';st.className='status lose';try{render()}catch(e){}}
+  $('actions').hidden=false;$('again').disabled=true;$('sub').textContent=''}
+// the back arrow during an online game asks first, then leaves for good
+async function leaveForGood(){const l=g&&g.link;if(window.Rejoin)Rejoin.end();if(!l||l.closed)return;flushOut([{t:'leave'}]);l.closed=true;clearInterval(l.timer)}
+document.querySelector('header a.iconbtn[href="/"]').addEventListener('click',async e=>{
+  if(!canRejoin()||!g||g.mode!=='net'||!g.link)return;e.preventDefault();
+  if(!g.over&&!g.oppLeft&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
+  await leaveForGood();location.href='/'});
+$('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()});
+// opening the page with a match still waiting: put the player straight back in
+(async()=>{if(!canRejoin())return;const R=Rejoin.load(GAME);
+  if(!R){if(Rejoin.expired&&$('note'))$('note').textContent='Your last game ended while you were away.';return}
+  PID=R.pid;try{sessionStorage.setItem('c4-pid',PID)}catch(e){}if(R.myName)myName=R.myName;window.__oppAv=R.oppAv;
+  if(window.Acct)Acct.match(API,R.mid,R.accN||0);
+  g={mode:'net',link:{dummy:true,mid:R.mid,send(){},out:[]},seat:R.seat,oppName:R.oppName,round:1,wins:{me:0,opp:0}};
+  showGame();
+  try{gameRestore(R.state)}catch(e){Rejoin.end();location.reload();return}
+  Rejoin.track(R);
+  // redo the moves made since the snapshot, one at a time (nothing is sent again)
+  const idle=()=>new Promise(r=>{const f=()=>!g||(!g.busy&&!(typeof queue!=='undefined'&&queue.length))?r():setTimeout(f,80);f()});
+  for(const e of R.ev||[]){await idle();if(!g)return;try{if(e.o)gameReplayOwn(e.m);else onMessage(e.m)}catch(x){}}
+  await idle();if(!g)return;
+  const gg=g;g.link=netLink(R.mid);if(g!==gg)return;
+  for(const m of R.pend||[])g.link.out.push(m);   // anything the reload cut off goes out again
+  g.link.since=R.qIn||0;                          // and anything that arrived as the page was closing comes again
+  rjSave()})();
 })();
 </script>
 </body>
