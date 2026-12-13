@@ -22,7 +22,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 
 ## What's built
 
-- **Multiplayer cards, in this order:** Gloop Gloop, Tic Tac Toe, Dots and Boxes, Battleship, Mancala, Connect Four, Backgammon, Ena (an Uno-like card game for 2 to 8 seats; renamed from Color Clash in Dec 2026, still at `/cards/` with stats key `cards`), Checkers, Chess, Pool, Mini Golf, Face Finder (a Guess Who-style game), Carrom, Wordsea (a Scrabble-style crossword tile game, Dec 2026, at `/wordsea/` with stats key `ws`), Mahjong.
+- **Multiplayer cards, in this order** (owner's order, Dec 2026; the side menu, How to play and the `STATS` list follow it): Gloop Gloop, Battleship, Pool, Mini Golf, Wordsea (a Scrabble-style crossword tile game, at `/wordsea/` with stats key `ws`), Ena (an Uno-like card game for 2 to 8 seats; renamed from Color Clash, still at `/cards/` with stats key `cards`), Mancala, Face Finder (a Guess Who-style game), Dots and Boxes, Carrom, Checkers, Chess, Backgammon, Connect Four, Tic Tac Toe, Mahjong (still a work in progress).
 - **Single player section:** Sudoku and Minesweeper. Both have daily streaks.
 - **Bots:** every two-player game has Easy, Normal and Hard bots, private rooms and quick match. **Exception: Mini Golf has no bots** (owner's choice, Dec 2026): only solo 9 or 18 holes, and online for **2 to 4 players**. **Wordsea:** bots are one-on-one only. Online is 2 to 4 real players: quick match fills up to 4 (30 seconds after the second player joins), and private rooms have 2 to 4 seats, need at least 2 players to start, and leave empty seats empty (never bots) (owner's choice). Mini Golf online works the same way.
 - **Accounts:** per-game stats in View account, and leaderboards (Gloop, Sudoku, Minesweeper, Mini Golf) via `/api/times` and `/api/leaderboard`.
@@ -82,7 +82,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 
 1. Write `tools/<game>_parts.py` and `tools/build_<game>.py`, then build it.
 2. In `index.html`, add:
-   - the game card (multiplayer list, before "Single player")
+   - the game card (multiplayer list; ask the owner where it goes in the order)
    - the side-menu link
    - the `dlg-<key>` info dialog
    - the How to play entry
