@@ -181,8 +181,8 @@ window.fetch=async(input,init)=>{
   return ofetch(input,init)};
 
 // ---------- friends: who's online, game invites, joining from an invite ----------
-const GAMES={gloop:['Gloop Gloop','/gloop/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Battleship','/battleship/'],man:['Mancala','/mancala/'],
-  c4:['Connect Four','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Ena','/cards/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],pool:['Pool','/pool/'],
+const GAMES={gloop:['Gloop Gloop','/gloop/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Sea Battle','/battleship/'],man:['Mancala','/mancala/'],
+  c4:['Four in a Row','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Ena','/cards/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],pool:['Pool','/pool/'],
   golf:['Mini Golf','/golf/'],ff:['Face Finder','/facefinder/'],carrom:['Carrom','/carrom/'],ws:['Wordsea','/wordsea/'],mj:['Mahjong','/mahjong/'],sudoku:['Sudoku','/sudoku/'],ms:['Minesweeper','/minesweeper/']};
 A.GAMES=GAMES;
 const here=(()=>{const seg=location.pathname.split('/')[1]||'';for(const k in GAMES)if(GAMES[k][1]==='/'+seg+'/')return k;return ''})();

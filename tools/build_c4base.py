@@ -1,5 +1,5 @@
 import os,sys;HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirname(HERE);sys.path.insert(0,HERE)
-# Builds a turn-based two-player game page from the Connect Four page (menu, bots, online play, rooms,
+# Builds a turn-based two-player game page from the Four in a Row page (folder connect4/) (menu, bots, online play, rooms,
 # rematches, accounts) by swapping in the game's own CSS, markup, how-to and game code.
 import os
 
@@ -18,11 +18,11 @@ def build(name, slug, api, title_html, desc, css, game_html, howto, game_js, ico
     between('  <!-- game -->', '</main>', game_html)
     between('<dialog id="howto"', '<script>', howto + '\n\n')
     between('// ---------- the game ----------', '// ---------- how to play ----------', game_js + '\n')
-    rep('<title>Connect Four · Games</title>', '<title>' + name + ' · Games</title>')
-    rep('content="Connect Four with drop-in pieces. Play a bot or challenge friends online."', 'content="' + desc + '"')
+    rep('<title>Four in a Row · Games</title>', '<title>' + name + ' · Games</title>')
+    rep('content="Four in a Row with drop-in pieces. Play a bot or challenge friends online."', 'content="' + desc + '"')
     rep('/connect4/icon.svg', '/' + slug + '/icon.svg')
-    rep('<span class="t">Connect Four</span>', '<span class="t">' + name + '</span>')
-    rep('<h1>Connect <span style="color:#e5484d">Fo</span><span style="color:#f5c542">ur</span></h1>', '<h1>' + title_html + '</h1>')
+    rep('<span class="t">Four in a Row</span>', '<span class="t">' + name + '</span>')
+    rep('<h1>Four in a <span style="color:#e5484d">Ro</span><span style="color:#f5c542">w</span></h1>', '<h1>' + title_html + '</h1>')
     rep("const API='/api/c4';", "const API='/api/" + api + "';")
     rep("localStorage.getItem('c4-bot')", "localStorage.getItem('" + api + "-bot')")
     rep("localStorage.setItem('c4-bot',k)", "localStorage.setItem('" + api + "-bot',k)")

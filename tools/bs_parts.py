@@ -1,5 +1,5 @@
-# Battleship's own parts, copied from battleship/index.html.
-# There is no build script for Battleship: the page itself is edited directly, and this file is kept in step with it.
+# Sea Battle's own parts (it was called Battleship), copied from battleship/index.html.
+# There is no build script for Sea Battle: the page itself is edited directly, and this file is kept in step with it.
 
 CSS = r'''/* game */
 .players{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:10px;margin:2px 0 12px}
