@@ -1129,4 +1129,8 @@ window.LANG_DICT={
 "<b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.":"<b>你已离线。</b>单人游戏和电脑对战仍然可以玩。重新联网后，在线游戏、好友和排行榜就会恢复。",
 "Work in progress":"制作中",
 "Sea Battle, classic or with classes and powers. Play a bot or challenge friends online.":"海战棋，经典模式或带职业和技能的模式。与电脑对战或在线挑战朋友。",
+"Favourites":"收藏",
+"No favourites yet. Tap the ☆ on a game to add it here.":"还没有收藏。点游戏上的 ☆ 就能把它加到这里。",
+"Add {0} to favourites":"把{0}加入收藏",
+"Remove {0} from favourites":"把{0}移出收藏",
 };

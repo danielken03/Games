@@ -102,6 +102,17 @@ main{max-width:640px;margin:0 auto;padding:12px 16px 48px}
 .drawer .item{display:flex;align-items:center;gap:12px;width:100%;padding:11px 12px;border:0;border-radius:12px;background:none;text-decoration:none;text-align:left;font-weight:500}
 .drawer .item:hover,.drawer .item:focus-visible{background:var(--surface2)}
 .drawer .item svg{width:20px;height:20px;color:var(--muted);flex:none}
+.fav{position:absolute;top:10px;left:46px;width:30px;height:30px;border-radius:50%;border:1px solid var(--line2);background:var(--bg);color:var(--muted);display:grid;place-items:center;padding:0;z-index:1;cursor:pointer}
+.fav svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.fav[aria-pressed=true]{color:#f5c542;border-color:rgba(245,197,66,.5)}
+.fav[aria-pressed=true] svg{fill:currentColor}
+.fav.pop{animation:favpop .3s ease}
+@keyframes favpop{50%{transform:scale(1.25)}}
+.dtabs{display:flex;gap:4px;margin:10px 4px 6px;padding:3px;border-radius:12px;background:var(--surface2)}
+.dtabs button{flex:1;display:flex;align-items:center;justify-content:center;gap:6px;padding:8px 6px;border:0;border-radius:9px;background:none;color:var(--muted);font:600 .85rem var(--body);cursor:pointer}
+.dtabs button[aria-selected=true]{background:var(--surface);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.dtabs svg{width:14px;height:14px;fill:#f5c542}
+.favempty{margin:6px 12px 10px;color:var(--muted);font-size:.88rem;line-height:1.45}
 .drawer .item .dot{width:20px;height:20px;border-radius:7px;flex:none}
 .toggle{margin-left:auto;width:42px;height:24px;border-radius:12px;background:var(--line2);position:relative;flex:none;transition:background .15s}
 .toggle::after{content:"";position:absolute;top:3px;left:3px;width:18px;height:18px;border-radius:50%;background:#fff;transition:transform .15s}
@@ -460,7 +471,11 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   </div>
   <nav>
     <a class="item" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
-    <div class="sec">Games</div>
+    <div class="dtabs" role="tablist" aria-label="Games">
+      <button type="button" role="tab" id="tab-all" aria-selected="true">All games</button>
+      <button type="button" role="tab" id="tab-fav" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>Favourites</button>
+    </div>
+    <p class="favempty" id="favempty" hidden>No favourites yet. Tap the ☆ on a game to add it here.</p>
     <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
     <a class="item" href="/battleship/"><span class="dot" style="background:#1f4166;box-shadow:inset 0 0 0 2px #93a7bc"></span>Sea Battle</a>
     <a class="item" href="/pool/"><span class="dot" style="background:#238553;box-shadow:inset 0 0 0 3px #5a3820"></span>Pool</a>
@@ -798,6 +813,28 @@ let lastFocus=null;
 
 // ---------- side drawer ----------
 const drawer=$('drawer'),scrim=$('scrim'),menubtn=$('menubtn');
+// ---------- favourites ----------
+// a star on each game card; the drawer's Favourites tab lists the starred games (kept on this device)
+const FAVK='hub-favs';
+const favs=new Set((()=>{try{return JSON.parse(localStorage.getItem(FAVK))||[]}catch(e){return []}})());
+const saveFavs=()=>{try{localStorage.setItem(FAVK,JSON.stringify([...favs]))}catch(e){}};
+let favTab=(()=>{try{return localStorage.getItem('hub-drawer-tab')==='fav'}catch(e){return false}})();
+function paintDrawerGames(){
+  $('tab-all').setAttribute('aria-selected',String(!favTab));$('tab-fav').setAttribute('aria-selected',String(favTab));
+  let shown=0;
+  for(const a of drawer.querySelectorAll('nav a.item')){const h=a.getAttribute('href');if(h==='/')continue;
+    const keep=!favTab||favs.has(h);a.hidden=!keep;if(keep)shown++}
+  $('favempty').hidden=!(favTab&&!shown)}
+$('tab-all').onclick=()=>{favTab=false;try{localStorage.setItem('hub-drawer-tab','all')}catch(e){}paintDrawerGames()};
+$('tab-fav').onclick=()=>{favTab=true;try{localStorage.setItem('hub-drawer-tab','fav')}catch(e){}paintDrawerGames()};
+for(const li of document.querySelectorAll('.games .game')){
+  const a=li.querySelector('a[href]');if(!a)continue;const h=a.getAttribute('href'),name=li.querySelector('h2').textContent;
+  const b=document.createElement('button');b.type='button';b.className='fav';
+  b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>';
+  const paint=()=>{const on=favs.has(h);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove '+name+' from favourites':'Add '+name+' to favourites'))};
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();favs.has(h)?favs.delete(h):favs.add(h);saveFavs();paint();paintDrawerGames();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
+  paint();li.querySelector('.info').after(b)}
+paintDrawerGames();
 function openDrawer(){lastFocus=document.activeElement;drawer.hidden=false;scrim.hidden=false;requestAnimationFrame(()=>{drawer.classList.add('on');scrim.classList.add('on')});
   menubtn.setAttribute('aria-expanded','true');setTimeout(()=>$('drawerclose').focus(),60)}
 function closeDrawer(back=true){drawer.classList.remove('on');scrim.classList.remove('on');menubtn.setAttribute('aria-expanded','false');
