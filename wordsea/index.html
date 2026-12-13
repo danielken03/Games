@@ -646,7 +646,10 @@ function placeAt(id,i,blankLetter){
   for(const [j,p] of pend)if(p.id===id)pend.delete(j);
   if(t.l==='?'&&!blankLetter){blankFor={id,i};$('blankpick').showModal();return}
   pend.set(i,{id,l:t.l==='?'?blankLetter:t.l,b:t.l==='?'});sel=null;blip(520,.04,'triangle',.04);render()}
-function unplace(i){if(!pend.has(i))return;pend.delete(i);blip(380,.04,'triangle',.03);render()}
+// tiles taken back by a tap or Recall go to the left end of the tray, in board order (dragging one back puts it where it is dropped)
+function toFront(ids){const set=new Set(ids),front=ids.map(id=>rackOrder.find(t=>t.id===id)).filter(Boolean);rackOrder=[...front,...rackOrder.filter(t=>!set.has(t.id))]}
+function returnAll(){const ids=[...pend.keys()].sort((a,b)=>a-b).map(i=>pend.get(i).id);pend.clear();toFront(ids)}
+function unplace(i){if(!pend.has(i))return;const id=pend.get(i).id;pend.delete(i);toFront([id]);blip(380,.04,'triangle',.03);render()}
 function moveRack(id,beforeId){const a=rackOrder.findIndex(t=>t.id===id);if(a<0)return;const [t]=rackOrder.splice(a,1);
   const b=beforeId==null?-1:rackOrder.findIndex(x=>x.id===beforeId);if(b<0)rackOrder.push(t);else rackOrder.splice(b,0,t);render()}
 let drag=null;
@@ -754,9 +757,9 @@ $('game').addEventListener('lostpointercapture',e=>{const d=drag;if(d&&d.pid===e
 // ---------- buttons ----------
 $('play').onclick=()=>{if(!G||!V||V.turn!==G.me||V.over)return;const prev=evalPreview();if(!prev||!prev.ok){if(prev)showErr(prev.err);return}
   act({a:'play',tiles:pendTiles()});zoomOut();blip(660,.08,'triangle',.06)};
-$('recall').onclick=()=>{pend.clear();sel=null;render()};
+$('recall').onclick=()=>{returnAll();sel=null;render()};
 $('shuffle').onclick=()=>{shuffle(rackOrder);render();blip(440,.04,'triangle',.03)};
-$('swap').onclick=()=>{pend.clear();sel=null;swapMode=true;swapSel.clear();render()};
+$('swap').onclick=()=>{returnAll();sel=null;swapMode=true;swapSel.clear();render()};
 $('swapcancel').onclick=()=>{swapMode=false;swapSel.clear();render()};
 $('swapgo').onclick=()=>{const tiles=rackOrder.filter(t=>swapSel.has(t.id)).map(t=>t.l);if(!tiles.length)return;swapMode=false;swapSel.clear();zoomOut();act({a:'swap',tiles})};
 let passArm=0;
