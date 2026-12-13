@@ -9,6 +9,7 @@ const H = {
   'chess': require('../lib/fn/chess.js'),
   'ck': require('../lib/fn/ck.js'),
   'dab': require('../lib/fn/dab.js'),
+  'define': require('../lib/fn/define.js'),
   'feedback': require('../lib/fn/feedback.js'),
   'golf': require('../lib/fn/golf.js'),
   'leaderboard': require('../lib/fn/leaderboard.js'),

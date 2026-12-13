@@ -169,6 +169,15 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .rt.sel{transform:translateY(-8px);box-shadow:0 0 0 3px var(--accent),0 6px 12px rgba(0,0,0,.4)}
 .rt.mark{transform:translateY(-8px);box-shadow:0 0 0 3px var(--danger),0 6px 12px rgba(0,0,0,.4)}
 .rt.gap{visibility:hidden}
+.wd{background:none;border:0;padding:0;margin:0;font:inherit;font-weight:800;color:var(--ink);text-decoration:underline dotted;text-decoration-thickness:2px;text-underline-offset:3px;cursor:pointer}
+#define .dlg{max-height:80vh;overflow:auto}
+.defw{margin:0 0 14px}.defw:last-child{margin-bottom:0}
+.defw h4{margin:0 0 6px;font-family:var(--display);font-size:1.15rem;letter-spacing:.02em}
+.defe{margin:0 0 8px}.defe .fl{color:var(--muted);font-style:italic;font-size:.85rem;margin-left:6px}
+.defe ol{margin:4px 0 0;padding-left:20px}.defe li{margin:2px 0;line-height:1.4}
+.defbase{margin-top:8px;padding-top:8px;border-top:1px solid var(--line)}
+.defsrc{color:var(--faint);font-size:.75rem;margin:6px 0 0}.defsrc a{color:var(--muted)}
+.defnone{color:var(--muted)}
 #game button{touch-action:manipulation}
 .rt,.tile{-webkit-touch-callout:none;-webkit-user-select:none;user-select:none}
 .dragghost{position:fixed;z-index:80;pointer-events:none;transform:translate(-50%,-70%) scale(1.15);opacity:.95}
@@ -272,6 +281,11 @@ main.wide{max-width:600px;padding:0 10px 16px}
   </section>
 </main>
 
+<dialog id="define" aria-labelledby="deftitle"><div class="dlg">
+  <button class="x" type="button" id="defclose" aria-label="Close">×</button>
+  <h3 id="deftitle">Definition</h3>
+  <div id="defbody" aria-live="polite"></div>
+</div></dialog>
 <dialog id="blankpick" aria-labelledby="bptitle"><div class="dlg">
   <h3 id="bptitle">Blank tile</h3>
   <p>Pick the letter it stands for. It scores 0 points.</p>
@@ -284,6 +298,7 @@ main.wide{max-width:600px;padding:0 10px 16px}
     <li>Everyone gets 7 letter tiles, always with at least one vowel to start. On your turn, place tiles in one straight line to make a word. The first word has to cover the star in the middle.</li>
     <li>After that, every word must join the tiles already on the board, and every new word you make (across and down) has to be a real word.</li>
     <li>Tap a tile, then tap a square, or drag it there. Tap a placed tile to take it back. Your score shows before you play.</li>
+    <li>Not sure a word is real? Tap it in the line under the scores, or tap any tile on the board, to see what it means.</li>
     <li>Bonus squares: <b>2L</b> and <b>3L</b> double or triple a letter, <b>2W</b> and <b>3W</b> double or triple the whole word. The star counts as 2W. Each bonus only counts the turn a tile lands on it.</li>
     <li>Use all 7 tiles in one turn for a <b>50-point bonus</b>. Blank tiles can be any letter but score 0.</li>
     <li>Instead of playing, you can swap tiles (when at least 7 are left in the bag) or pass.</li>
@@ -615,25 +630,56 @@ function render(){
   // status
   const st=$('status'),sub=$('substatus'),who=k=>k===me?'You':V.seats[k].name;
   if(V.over){zoomOut();const w=V.winner;st.textContent=w<0?"It's a tie!":w===me?'You win!':who(w)+' wins';st.className='status '+(w===me?'win':w<0?'':'lose');
-    sub.className='substatus';sub.textContent=V.last&&V.last.alone?'Everyone else left.':V.last&&V.last.stalled?'Nobody could play, so the game ended.':describe(V.last,me);
+    sub.className='substatus';sub.innerHTML=V.last&&V.last.alone?'Everyone else left.':V.last&&V.last.stalled?'Nobody could play, so the game ended.':describe(V.last,me);
     $('actions').hidden=false;$('again').hidden=G.mode==='guest';
     if(G.mode==='guest')sub.textContent='Waiting for the host to start a new game…';
     if(G.lastRecorded!==V.round){G.lastRecorded=V.round;recordResult(w)}}
   else{st.className='status';$('actions').hidden=true;
     st.textContent=myTurn?'Your turn':V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
-    if(errMsg&&Date.now()<errT){sub.className='substatus err';sub.textContent=errMsg}else{sub.className='substatus';sub.textContent=describe(V.last,me)}}}
+    if(errMsg&&Date.now()<errT){sub.className='substatus err';sub.textContent=errMsg}else{sub.className='substatus';sub.innerHTML=describe(V.last,me)}}}
 function evalPreview(){if(!pend.size||!V)return null;return evaluate(boardFor(),pendTiles(),!!T)}
-function describe(l,me){if(!l)return '';const who=k=>k===me?'You':V.seats[k].name;
-  if(l.a==='play')return `${who(l.k)} played ${l.words.join(', ')} for ${l.score}${l.bingo?', using all 7 tiles!':'.'}`;
+// returns HTML: the words of a play are buttons that open their definitions
+function describe(l,me){if(!l)return '';const who=k=>k===me?'You':esc(V.seats[k].name);
+  if(l.a==='play')return `${who(l.k)} played ${l.words.map(w=>`<button type="button" class="wd" data-w="${esc(w)}" aria-label="What does ${esc(w)} mean?">${esc(w)}</button>`).join(', ')} for ${l.score}${l.bingo?', using all 7 tiles!':'.'}`;
   if(l.a==='swap')return `${who(l.k)} swapped ${l.n} tile${l.n>1?'s':''}.`;
   if(l.a==='pass')return `${who(l.k)} passed.`;
-  if(l.a==='left')return `${V.seats[l.k].name} left the game.`;
+  if(l.a==='left')return `${esc(V.seats[l.k].name)} left the game.`;
   if(l.a==='start')return 'New game. The first word goes on the star.';return ''}
 function showErr(t){errMsg=t;errT=Date.now()+4000;blip(200,.12,'square',.04);render();setTimeout(render,4100)}
 function recordResult(w){const me=G.me,r=w<0?'d':w===me?'w':'l';
   if(window.Acct)Acct.record('ws',G.mode==='bots'?'bot_'+G.lvl:'online',r);
   if(G.mode!=='bots'&&w>=0&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:w,token:t})}).catch(()=>{})});
   if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}
+
+// ---------- definitions: tap a word in the play line, or a tile on the board ----------
+// /api/define asks Merriam-Webster's Collegiate Dictionary first, then the Wiktionary-based Free Dictionary API
+const defCache=new Map();
+function wordsThrough(i){const out=[];const L=j=>V.board[j]?V.board[j][0]:'';
+  for(const d of [1,15]){let s=i;for(let j=step(s,d,-1);j>=0&&L(j);j=step(s,d,-1))s=j;let w='';for(let j=s;j>=0&&L(j);j=step(j,d,1))w+=L(j);if(w.length>1)out.push(w)}
+  return out}
+function defineAt(i){const ws=wordsThrough(i);if(ws.length)defineWords(ws)}
+function srcLine(src,w){const lw=encodeURIComponent(w.toLowerCase());
+  return src==='mw'?`<p class="defsrc">From <a href="https://www.merriam-webster.com/dictionary/${lw}" target="_blank" rel="noopener">Merriam-Webster's Collegiate® Dictionary</a></p>`
+    :`<p class="defsrc">From <a href="https://en.wiktionary.org/wiki/${lw}" target="_blank" rel="noopener">Wiktionary</a> (CC BY-SA)</p>`}
+function entriesHTML(es){return es.map(e=>`<div class="defe"><b>${esc(e.hw)}</b>${e.fl?`<span class="fl">${esc(e.fl)}</span>`:''}<ol>${e.defs.map(d=>`<li>${esc(d)}</li>`).join('')}</ol></div>`).join('')}
+function defHTML(w,r){
+  if(!r)return `<p class="defnone">Looking it up…</p>`;
+  if(r.offline)return `<p class="defnone">Connect to the internet to look up words.</p>`;
+  if(!r.src){const lw=encodeURIComponent(w.toLowerCase());return `<p class="defnone">No definition found. It is still a valid word in this game's word list.</p><p class="defsrc">Try <a href="https://www.merriam-webster.com/dictionary/${lw}" target="_blank" rel="noopener">Merriam-Webster</a> or <a href="https://en.wiktionary.org/wiki/${lw}" target="_blank" rel="noopener">Wiktionary</a>.</p>`}
+  let h=entriesHTML(r.entries)+srcLine(r.src,w);
+  if(r.base)h+=`<div class="defbase"><div class="defe"><b>${esc(r.base.word.toUpperCase())}</b> means:</div>${entriesHTML(r.base.entries)}${srcLine(r.base.src,r.base.word)}</div>`;
+  return h}
+let defShown=[];
+function paintDefs(){$('deftitle').textContent=defShown.length>1?'Definitions':'Definition';
+  $('defbody').innerHTML=defShown.map(w=>`<section class="defw"><h4>${esc(w)}</h4>${defHTML(w,defCache.get(w))}</section>`).join('')}
+async function lookUp(w){if(defCache.has(w)&&!defCache.get(w).offline)return;defCache.delete(w);
+  try{const r=await fetch('/api/define?w='+encodeURIComponent(w.toLowerCase()));if(!r.ok)throw 0;defCache.set(w,await r.json())}
+  catch(e){defCache.set(w,{offline:true})}}
+function defineWords(ws){defShown=[...new Set(ws.map(w=>String(w).toUpperCase()))];paintDefs();if(!$('define').open)$('define').showModal();
+  for(const w of defShown)if(!defCache.has(w)||defCache.get(w).offline){defCache.delete(w);lookUp(w).then(()=>{if($('define').open)paintDefs()})}}
+$('substatus').addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)defineWords([b.dataset.w])});
+$('defclose').onclick=()=>$('define').close();
+$('define').addEventListener('click',e=>{if(e.target===$('define'))$('define').close()});
 
 // ---------- placing tiles: tap a tile then a square, or drag ----------
 let blankFor=null;
@@ -738,7 +784,8 @@ function drop(d,e){
       if(swapMode){swapSel.has(id)?swapSel.delete(id):swapSel.add(id);render();return}
       sel=sel===id?null:id;blip(440,.03,'triangle',.03);render()}
     else if(d.src.kind==='board')unplace(d.src.i);
-    else if(d.src.kind==='square'&&sel!=null)placeAt(sel,d.src.i);
+    else if(d.src.kind==='square'&&sel!=null&&!V.board[d.src.i])placeAt(sel,d.src.i);
+    else if(d.src.kind==='square'&&V.board[d.src.i])defineAt(d.src.i);
     return}
   const tg=document.elementFromPoint(e.clientX,e.clientY),sq=tg&&tg.closest('.sq');
   if(sq){const i=+sq.dataset.i;if(i===d.src.i){render();return}
@@ -853,7 +900,7 @@ $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('how
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
 if(window.Acct)Acct.on(()=>{if(G&&V)render()});
 // test hook (local only)
-if(/[?&]wstest=1/.test(location.search))window.__ws={refresh:()=>onEngine(true),evaluate,genMoves,botChoose,Engine,dictReady,isWord,get G(){return G},get V(){return V},get H(){return H},get Z(){return Z},tierOf,loadLevels,PREM,BAG};
+if(/[?&]wstest=1/.test(location.search))window.__ws={refresh:()=>onEngine(true),evaluate,genMoves,botChoose,Engine,dictReady,isWord,get G(){return G},get V(){return V},get H(){return H},get Z(){return Z},defineWords,tierOf,loadLevels,PREM,BAG};
 })();
 </script>
 </body>
