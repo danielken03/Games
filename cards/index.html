@@ -186,6 +186,7 @@ main.wide{padding-bottom:10px}
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
 <script src="/emote.js"></script>
+<script src="/rejoin.js"></script>
 </head>
 <body>
 <header class="top">
@@ -302,7 +303,7 @@ const store={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){retu
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 
 // ---------- who am I ----------
-const PID=(()=>{const mk=()=>Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{let p=sessionStorage.getItem('games-pid');if(!p||!/^[a-z0-9]{12}$/.test(p)){p=mk();sessionStorage.setItem('games-pid',p)}return p}catch(e){return mk()}})();
+let PID=(()=>{const mk=()=>Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{let p=sessionStorage.getItem('games-pid');if(!p||!/^[a-z0-9]{12}$/.test(p)){p=mk();sessionStorage.setItem('games-pid',p)}return p}catch(e){return mk()}})();
 addEventListener('pagehide',()=>{try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'bye',pid:PID})],{type:'application/json'}))}catch(e){}});
 let myName='';try{myName=localStorage.getItem('games-name')||''}catch(e){}
 if(!myName){myName='Guest '+(1000+Math.random()*9000|0);try{localStorage.setItem('games-name',myName)}catch(e){}}
@@ -607,9 +608,12 @@ $('again').onclick=()=>{if(!G||!G.E)return;G.E.newRound()};
 // ---------- screens ----------
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');prevTop=null;prevCounts=[];sel=null;sentId=null;if(myFly){clearTimeout(myFly.t);myFly.w.remove();myFly=null}if(G)G.pileRound=null}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
-function leaveGame(){if(G){clearTimeout(G.botTurn);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
+function leaveGame(){if(window.Rejoin&&G&&G.mode!=='bots'){Rejoin.end();Rejoin.away(null)}if(G){clearTimeout(G.botTurn);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
 $('leave2').onclick=leaveGame;
-$('backbtn').addEventListener('click',e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden)leaveLobby();else leaveGame()}});
+$('backbtn').addEventListener('click',async e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden){leaveLobby();return}
+  // an online game that's still going: ask first
+  if(G&&(G.mode==='host'||G.mode==='guest')&&!G.ended&&!(V&&V.over)&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
+  leaveGame()}});
 
 // ---------- online: lobby ----------
 let L=null;   // {tid, kind, timer, bots:[levels for empty seats]}
@@ -644,10 +648,14 @@ $('joinroom').onclick=async()=>{saveName();note('');const code=$('joincode').val
 $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
 
 // ---------- online: playing ----------
-function netLink(tid){const t={out:[],next:0,closed:false,busy:false,ages:[]};
+// t.cur is how far into the table's message log this page has handled; it's saved with the game so a
+// reloaded page picks up exactly where it stopped
+function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false,busy:false,ages:[]};
   t.send=m=>{if(!t.closed)t.out.push(m)};
   t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
-    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];if(!t.closed)for(const e of j.msgs||[])if(!(window.Emote&&Emote.take(e.m,V&&V.seats&&V.seats[e.from]&&V.seats[e.from].name,e.from===G.me,e.from)))onNet(e)}
+    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];
+      if(!t.closed)for(const e of j.msgs||[]){t.cur=e.n+1;if(!(window.Emote&&Emote.take(e.m,V&&V.seats&&V.seats[e.from]&&V.seats[e.from].name,e.from===G.me,e.from)))onNet(e)}
+      if(!t.closed){t.cur=j.next;enaSave()}}
     catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
     t.busy=false};
   t.timer=setInterval(t.tick,400);t.tick();if(window.Emote)Emote.link(t,e=>({m:{t:'emote',e}}));
@@ -655,6 +663,7 @@ function netLink(tid){const t={out:[],next:0,closed:false,busy:false,ages:[]};
   return t}
 function beginOnline(j,botLv){
   G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();
+  if(window.Rejoin)Rejoin.track({game:'cards',page:location.pathname,title:'Ena',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>p&&k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent='Dealing…';$('substatus').textContent='';$('opps').innerHTML='';$('hand').innerHTML='';
   if(j.host){
     const seats=[];for(let k=0;k<j.seats;k++){const p=j.players[k];
@@ -670,13 +679,38 @@ function onNet(e){if(!G)return;const m=e.m||{};
   else if(m.t==='left'&&e.from===0)hostGone()}
 // a player who leaves is replaced by a Normal bot so the game can go on
 function dropSeat(k){const s=G.E.seats[k];if(!s||s.bot)return;s.gone=true;s.bot='normal';onEngine()}
-function hostGone(){if(!G||G.ended)return;G.ended=true;$('status').textContent='The host left';$('status').className='status lose';$('substatus').textContent='This game has ended.';
+function hostGone(){if(!G||G.ended)return;G.ended=true;if(window.Rejoin){Rejoin.end();Rejoin.away(null)}$('status').textContent='The host left';$('status').className='status lose';$('substatus').textContent='This game has ended.';
   $('actions').hidden=false;$('again').hidden=true;$('sub').textContent=''}
+// a player who goes quiet gets the grace period to come back (a bot takes over after that); everyone sees a countdown
 setInterval(()=>{if(!G||!G.link)return;const a=G.link.ages||[];
-  if(G.mode==='host')a.forEach((ms,k)=>{if(k&&ms!=null&&ms>20000&&G.E.seats[k]&&!G.E.seats[k].bot)dropSeat(k)});
-  else if((a[0]!=null&&a[0]>20000)||G.link.gone)hostGone()},1000);
+  if(G.mode==='host')a.forEach((ms,k)=>{if(k&&ms!=null&&ms>GRACE&&G.E.seats[k]&&!G.E.seats[k].bot)dropSeat(k)});
+  else if((a[0]!=null&&a[0]>GRACE)||G.link.gone)hostGone();
+  if(!window.Rejoin)return;const seats=G.E?G.E.seats:V&&V.seats;let who=null;
+  if(seats&&!G.ended)a.forEach((ms,k)=>{if(who||k===G.me||ms==null||ms<=15000||!seats[k]||seats[k].gone||seats[k].bot)return;who={name:seats[k].name,left:GRACE-ms}});
+  Rejoin.away(who&&who.name,who&&who.left)},1000);
 // the host re-sends the table every few seconds so the timer stays honest and nothing gets lost
 setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
+
+// ---------- rejoin (see /rejoin.js) ----------
+// The host saves the whole engine with how far into the message log it has read; a guest saves its view.
+const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
+const ENG=['hands','deck','discard','color','dir','turn','called','catchable','wins','over','winner','pend','last','round','deadline'];
+function enaSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
+  if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
+  const st={mode:G.mode,me:G.me,tid:G.tid,cur:G.link.cur,lastRecorded:G.lastRecorded};
+  if(G.mode==='host'){st.seats=G.E.seats;st.E={};for(const k of ENG)st.E[k]=G.E[k]}else{st.V=V;st.H=H}
+  Rejoin.save(JSON.parse(JSON.stringify(st)))}
+setInterval(enaSave,2000);addEventListener('pagehide',enaSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)enaSave()});
+const _onEngine=onEngine;onEngine=function(r){_onEngine(r);enaSave()};
+$('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()},true);
+// local tests only
+if(location.hostname==='localhost'&&/[?&]enatest=1/.test(location.search))window.__ena={get G(){return G},get V(){return V},get H(){return H}};
+(()=>{if(!window.Rejoin)return;const R=Rejoin.load('cards');
+  if(!R){if(Rejoin.expired&&$('note'))$('note').textContent='Your last game ended while you were away.';return}
+  const S=R.state;PID=R.pid;try{sessionStorage.setItem('games-pid',PID)}catch(e){}if(R.myName)myName=R.myName;
+  G={mode:S.mode,me:S.me,tid:S.tid,lastRecorded:S.lastRecorded};showGame();Rejoin.track(R);
+  if(S.mode==='host'){G.E=Engine(S.seats,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];G.link=netLink(S.tid,S.cur);onEngine()}
+  else{V=S.V;H=S.H||{cards:[]};G.link=netLink(S.tid,S.cur);render()}})();
 
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
