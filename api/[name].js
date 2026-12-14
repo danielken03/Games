@@ -22,6 +22,7 @@ const H = {
   'carrom': require('../lib/fn/carrom.js'),
   'ws': require('../lib/fn/ws.js'),
   'mj': require('../lib/fn/mj.js'),
+  'wb': require('../lib/fn/wb.js'),
 };
 module.exports = async (req, res) => {
   const m = /^\/api\/([a-z0-9]+)/.exec(req.url || '');
