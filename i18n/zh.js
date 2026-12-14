@@ -1278,5 +1278,5 @@ window.LANG_DICT={
 "Points: 3 or 4 letters <b>1 point</b>, 5 letters <b>2</b>, 6 letters <b>3</b>, 7 letters <b>5</b>, 8 letters <b>11</b>, 9 or more <b>13</b>.":"得分：3 或 4 个字母 <b>1</b> 分，5 个字母 <b>2</b> 分，6 个字母 <b>3</b> 分，7 个字母 <b>5</b> 分，8 个字母 <b>11</b> 分，9 个或以上 <b>13</b> 分。",
 "Online, a word that more than one player found scores nothing for anyone. Highest total wins.":"在线对战时，多名玩家都找到的单词谁都不得分。总分最高的获胜。",
 "When time's up you can see every player's words, and every word that was on the board. Tap a word to see what it means.":"时间到后，可以看到每名玩家的单词，以及棋盘上所有的单词。点单词查看释义。",
-"<b>Disclaimer:</b> this game was made with the help of AI. It's an original take on classic letter-grid word games. Words come from the public-domain ENABLE word list.":"<b>声明：</b>本游戏在 AI 的帮助下制作。它是对经典字母方阵找词游戏的原创演绎。单词来自公有领域的 ENABLE 单词表。",
+"<b>Disclaimer:</b> this game was made with the help of AI. It's an original take on classic letter-grid word games. Words come from the public-domain ENABLE word list, cleaned up and brought up to date with newer words using SCOWL and Wiktionary.":"<b>声明：</b>本游戏在 AI 的帮助下制作。它是对经典字母方阵找词游戏的原创演绎。单词来自公有领域的 ENABLE 单词表，并参考 SCOWL 和 Wiktionary 做了清理，补充了较新的单词。",
 };

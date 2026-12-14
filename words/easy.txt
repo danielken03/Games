@@ -561,6 +561,7 @@ approve
 approved
 approximate
 approximately
+apps
 apt
 aquarium
 aquatic
@@ -1120,6 +1121,7 @@ bisexual
 bishop
 bishops
 bit
+bitcoin
 bite
 bites
 biting
@@ -1166,6 +1168,11 @@ blockade
 blocked
 blocking
 blocks
+blog
+blogger
+bloggers
+blogging
+blogs
 blond
 blonde
 blood
@@ -3511,6 +3518,7 @@ dudes
 due
 duel
 dug
+duh
 duke
 dull
 dumb
@@ -3518,8 +3526,10 @@ dummy
 dump
 dumped
 dumping
+dumpster
 dungeon
 dunk
+dunno
 duo
 duplicate
 durable
@@ -3666,6 +3676,9 @@ elite
 elites
 else
 elsewhere
+email
+emailed
+emails
 embarked
 embarrassed
 embarrassing
@@ -4234,6 +4247,7 @@ fencing
 ferry
 fertile
 fertility
+fest
 festival
 festivals
 festive
@@ -4816,12 +4830,15 @@ gold
 golden
 golf
 gone
+gonna
 good
 goodbye
 goodness
+goodnight
 goods
 goodwill
 goofy
+google
 goose
 gore
 gorgeous
@@ -4830,6 +4847,7 @@ gosh
 gospel
 gossip
 got
+gotta
 gotten
 govern
 governance
@@ -5064,6 +5082,7 @@ harvested
 harvesting
 has
 hash
+hashtag
 hassle
 hat
 hatch
@@ -5108,6 +5127,7 @@ heal
 healed
 healing
 health
+healthcare
 healthier
 healthy
 heap
@@ -5499,6 +5519,7 @@ inadequate
 inappropriate
 inaugural
 inauguration
+inbox
 incapable
 incentive
 incentives
@@ -5766,6 +5787,7 @@ internal
 internally
 international
 internationally
+internet
 internship
 interpret
 interpretation
@@ -5994,6 +6016,7 @@ kills
 kilometers
 kin
 kind
+kinda
 kindergarten
 kindle
 kindly
@@ -6502,6 +6525,7 @@ mandate
 mandated
 mandatory
 maneuver
+manga
 mango
 manifest
 manifesto
@@ -6672,6 +6696,7 @@ meet
 meeting
 meetings
 meets
+meg
 melody
 melt
 meltdown
@@ -6681,6 +6706,8 @@ member
 members
 membership
 membrane
+meme
+memes
 memo
 memoir
 memoirs
@@ -6961,6 +6988,7 @@ much
 mud
 muddy
 mug
+multi
 multimedia
 multinational
 multiplayer
@@ -7153,6 +7181,7 @@ nomination
 nominations
 nominee
 nominees
+non
 none
 nonetheless
 nonprofit
@@ -7330,6 +7359,7 @@ oneself
 ongoing
 onion
 onions
+online
 only
 onset
 onto
@@ -7971,6 +8001,7 @@ pneumonia
 pocket
 pockets
 pod
+podcast
 podium
 poem
 poems
@@ -9517,6 +9548,8 @@ screened
 screening
 screenplay
 screens
+screenshot
+screenshots
 screw
 screwed
 screws
@@ -9602,6 +9635,8 @@ selection
 selections
 selective
 self
+selfie
+selfies
 selfish
 sell
 seller
@@ -9992,6 +10027,8 @@ smaller
 smallest
 smart
 smarter
+smartphone
+smartphones
 smash
 smashed
 smashing
@@ -10126,6 +10163,7 @@ space
 spacecraft
 spaces
 spaghetti
+spam
 span
 spanning
 spare
@@ -10951,6 +10989,7 @@ text
 textbook
 textbooks
 textile
+texting
 texts
 texture
 than
@@ -11590,6 +11629,7 @@ used
 useful
 useless
 user
+username
 users
 uses
 usher
@@ -11846,6 +11886,7 @@ walnut
 wan
 wander
 wandering
+wanna
 want
 wanted
 wanting
@@ -11924,6 +11965,8 @@ weave
 weaver
 weaving
 web
+website
+websites
 wed
 wedding
 weddings
@@ -11952,6 +11995,7 @@ welcoming
 welding
 welfare
 well
+wellington
 wells
 welsh
 went
@@ -12013,6 +12057,7 @@ widow
 width
 wife
 wig
+wiki
 wild
 wilderness
 wildlife

@@ -1,6 +1,11 @@
 # Word lists
 
-- `enable.txt`: ENABLE word list (public domain). Every word a player may play.
+- `enable.txt`: every word a player may play (Wordsea, WordBox). Built by `tools/build_word_list.py` from the original
+  ENABLE list (public domain, kept as `src/enable-original.txt`), Dec 2026: ENABLE words that no reference has were removed
+  (no Wiktionary entry, not in any SCOWL list, and rare in real text per wordfreq), and modern everyday words ENABLE lacked
+  (BLOG, EMOJI, SELFIE...) were added from SCOWL size 60 when Wiktionary also has them.
+  - Wiktionary word lists: [@kitschpatrol/dict-en-wiktionary](https://github.com/kitschpatrol/dict-en-wiktionary) and
+    [@wordlist/english-wiktionary](https://github.com/xyfir/wordlist) (MIT; Wiktionary content is CC BY-SA). Used only to check which words exist.
 - `easy.txt`, `normal.txt`, `blocked.txt`: bot vocabulary levels, built by `tools/build_word_levels.py`.
   Easy bots play only `easy.txt`; Normal bots `easy.txt` + `normal.txt`; Hard bots anything in `enable.txt`
   except `blocked.txt`. Players can still play every word in `enable.txt`.
