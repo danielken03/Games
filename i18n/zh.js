@@ -1279,4 +1279,6 @@ window.LANG_DICT={
 "Online, a word that more than one player found scores nothing for anyone. Highest total wins.":"在线对战时，多名玩家都找到的单词谁都不得分。总分最高的获胜。",
 "When time's up you can see every player's words, and every word that was on the board. Tap a word to see what it means.":"时间到后，可以看到每名玩家的单词，以及棋盘上所有的单词。点单词查看释义。",
 "<b>Disclaimer:</b> this game was made with the help of AI. It's an original take on classic letter-grid word games. Words come from the public-domain ENABLE word list, cleaned up and brought up to date with newer words using SCOWL and Wiktionary.":"<b>声明：</b>本游戏在 AI 的帮助下制作。它是对经典字母方阵找词游戏的原创演绎。单词来自公有领域的 ENABLE 单词表，并参考 SCOWL 和 Wiktionary 做了清理，补充了较新的单词。",
+"See every word on the board":"查看棋盘上所有单词",
+"See all {0} words on the board":"查看棋盘上全部 {0} 个单词",
 };

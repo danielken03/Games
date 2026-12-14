@@ -165,6 +165,10 @@ button.chip{cursor:pointer}
 .chip.none{color:var(--muted);background:none;border-style:dashed}
 .chip.none i{color:var(--faint)}
 .results{margin-top:12px}
+.allbtn{margin:0 0 10px}
+#alldlg{width:min(480px,calc(100vw - 24px))}
+#alldlg .dlg{max-height:min(82vh,760px);padding-bottom:0}
+#alldlg .allbody{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -22px;padding:0 22px 22px;-webkit-overflow-scrolling:touch}
 .tabs{display:flex;background:var(--surface);border:1px solid var(--line);border-radius:999px;padding:3px;margin-bottom:10px}
 .tabs button{flex:1;border:0;background:none;padding:9px 10px;border-radius:999px;font-weight:700;color:var(--muted)}
 .tabs button[aria-selected="true"]{background:var(--ink);color:var(--bg)}
@@ -274,12 +278,8 @@ main.wide{max-width:520px}
     <div class="mine notr" id="mine"></div>
 
     <div class="results" id="results" hidden>
-      <div class="tabs" role="tablist">
-        <button type="button" role="tab" id="tabscores" aria-selected="true">Scores</button>
-        <button type="button" role="tab" id="taball" aria-selected="false">All words</button>
-      </div>
+      <button class="btn ghost allbtn" id="allbtn" type="button">See every word on the board</button>
       <div id="panescores"></div>
-      <div id="paneall" hidden></div>
       <p class="hint">Tap any word to see what it means.</p>
     </div>
     <div class="actions" id="actions" hidden>
@@ -289,6 +289,11 @@ main.wide{max-width:520px}
   </section>
 </main>
 
+<dialog id="alldlg" aria-labelledby="alltitle"><div class="dlg">
+  <button class="x" type="button" id="allclose" aria-label="Close">×</button>
+  <h3 id="alltitle">All words</h3>
+  <div class="allbody" id="paneall"></div>
+</div></dialog>
 <dialog id="define" aria-labelledby="deftitle"><div class="dlg">
   <button class="x" type="button" id="defclose" aria-label="Close">×</button>
   <h3 id="deftitle">Definition</h3>
@@ -450,11 +455,10 @@ function drop(k){if(!G||!G.E||!G.E.seats[k]||G.E.seats[k].gone)return;G.E.seats[
 function show(s){const fresh=!V||V.round!==s.round;V=s;
   if(G&&G.mode==='guest'){const now=Date.now(),st=now+s.wait,en=now+s.left;
     if(fresh||Math.abs(en-(G.end||0))>1500){G.start=st;G.end=en}}
-  if(fresh){mine=[];path=[];typed='';lastNew='';msg('');buildBoard();tab='scores'}
+  if(fresh){mine=[];path=[];typed='';lastNew='';msg('');buildBoard();allList=null;if($('alldlg').open)$('alldlg').close()}
   // the host may have missed a word list: send ours again
   if(G&&G.mode==='guest'&&V.phase!=='done'&&V.counts&&V.counts[G.me]<mine.length)sendMine();
   render()}
-let tab='scores';
 function buildBoard(){const sz=V.sz;$('grid').className='grid notr s'+sz;$('grid').style.gridTemplateColumns=`repeat(${sz},1fr)`;
   $('grid').innerHTML=V.board.map((c,i)=>`<div class="cell${c==='QU'?' qu':''}" data-i="${i}">${cellText(c)}</div>`).join('');
   $('trail').setAttribute('viewBox',`0 0 ${sz} ${sz}`);paintPath()}
@@ -503,29 +507,33 @@ setInterval(tickClock,200);
 
 // ---------- results: every player's words, and every word on the board ----------
 function chip(w,cls,extra){return `<button type="button" class="chip wd ${cls}" data-w="${esc(w)}">${esc(cellWord(w))}${extra||''}</button>`}
+// every word on the board (left out: words/blocked.txt), plus anything a player found
+let allList=null;
+function allWords(){if(allList||!T||!V||!V.res)return allList;const all=new Set(solve(V.board,V.sz).filter(w=>!BLOCKED.has(w)));
+  for(const ws of V.res.per||[])for(const x of ws)all.add(x.w);return allList=[...all].sort((a,b)=>b.length-a.length||(a<b?-1:1))}
 function paintResults(){const R=V.res;if(!R)return;
-  $('tabscores').setAttribute('aria-selected',tab==='scores'?'true':'false');$('taball').setAttribute('aria-selected',tab==='all'?'true':'false');
-  $('panescores').hidden=tab!=='scores';$('paneall').hidden=tab!=='all';
-  const key=V.round+':'+tab+':'+V.seats.map(s=>s.gone?1:0).join('')+(T?1:0);if(paintResults.key===key)return;paintResults.key=key;
-  if(tab==='scores'){const order=V.seats.map((s,k)=>k).sort((a,b)=>R.tot[b]-R.tot[a]);
-    $('panescores').innerHTML=order.map(k=>{const s=V.seats[k],ws=R.per[k]||[];
-      return `<div class="pcard${R.win===k?' win':''}${s.gone?' gone':''}"><h4><span class="av">${avHTML(s)}</span><span class="nm${G.mode==='solo'||k===G.me?'':' notr'}">${G.mode==='solo'||k===G.me?'You':esc(s.name)}</span><span class="tot">${R.tot[k]}</span></h4>`+
-        (ws.length?`<div class="ws notr">${ws.map(x=>chip(x.w,x.sh?'sh':'',x.sh?'':`<i>+${x.p}</i>`)).join('')}</div>`:'<p class="empty">No words</p>')+
-        (ws.some(x=>x.sh)?'<p class="empty" style="margin-top:8px">Crossed-out words were found by someone else too, so they score nothing.</p>':'')+'</div>'}).join('')}
-  else{if(!T){$('paneall').innerHTML='<p class="hint">Loading words…</p>';return}
-    const who=new Map();(R.per||[]).forEach((ws,k)=>{for(const x of ws){if(!who.has(x.w))who.set(x.w,[]);who.get(x.w).push(k)}});
-    const all=new Set(solve(V.board,V.sz).filter(w=>!BLOCKED.has(w)));for(const w of who.keys())all.add(w);
-    const list=[...all].sort((a,b)=>b.length-a.length||(a<b?-1:1)),groups=new Map();
-    for(const w of list){const n=w.length;if(!groups.has(n))groups.set(n,[]);groups.get(n).push(w)}
-    const myN=list.filter(w=>(who.get(w)||[]).includes(G.me)).length,anyN=list.filter(w=>who.has(w)).length;
-    let h=`<p class="found">You found ${myN} of ${list.length} words</p>`;
-    if(G.mode!=='solo')h+=`<p class="hint" style="margin-bottom:8px">Everyone together found ${anyN}</p>`;
-    h+=`<div class="legend"><span class="chip you">Found by you</span>${G.mode!=='solo'?'<span class="chip them">Found by others</span>':''}<span class="chip none">Missed</span></div>`;
-    for(const [n,ws] of groups)h+=`<div class="grp"><h5>${n>=9?n+' letters · 13 points each':n+' letters · '+PTS(n)+(PTS(n)===1?' point each':' points each')}</h5><div class="ws notr">${ws.map(w=>{const f=who.get(w)||[];
-      return chip(w,f.includes(G.me)?'you':f.length?'them':'none',f.length&&!f.includes(G.me)&&G.mode!=='solo'?`<i>${esc(f.map(k=>V.seats[k].name).join(', '))}</i>`:'')}).join('')}</div></div>`;
-    $('paneall').innerHTML=h}}
-$('tabscores').onclick=()=>{tab='scores';paintResults()};
-$('taball').onclick=()=>{tab='all';dictReady.then(()=>{paintResults.key='';paintResults()});paintResults()};
+  const n=allWords();$('allbtn').textContent=n?`See all ${n.length} words on the board`:'See every word on the board';
+  const key=V.round+':'+V.seats.map(s=>s.gone?1:0).join('');if(paintResults.key===key)return;paintResults.key=key;
+  const order=V.seats.map((s,k)=>k).sort((a,b)=>R.tot[b]-R.tot[a]);
+  $('panescores').innerHTML=order.map(k=>{const s=V.seats[k],ws=R.per[k]||[];
+    return `<div class="pcard${R.win===k?' win':''}${s.gone?' gone':''}"><h4><span class="av">${avHTML(s)}</span><span class="nm${G.mode==='solo'||k===G.me?'':' notr'}">${G.mode==='solo'||k===G.me?'You':esc(s.name)}</span><span class="tot">${R.tot[k]}</span></h4>`+
+      (ws.length?`<div class="ws notr">${ws.map(x=>chip(x.w,x.sh?'sh':'',x.sh?'':`<i>+${x.p}</i>`)).join('')}</div>`:'<p class="empty">No words</p>')+
+      (ws.some(x=>x.sh)?'<p class="empty" style="margin-top:8px">Crossed-out words were found by someone else too, so they score nothing.</p>':'')+'</div>'}).join('')}
+// the All words pop-up scrolls on its own
+function paintAll(){const R=V&&V.res;if(!R)return;const list=allWords();if(!list){$('paneall').innerHTML='<p class="hint">Loading words…</p>';return}
+  const who=new Map();(R.per||[]).forEach((ws,k)=>{for(const x of ws){if(!who.has(x.w))who.set(x.w,[]);who.get(x.w).push(k)}});
+  const groups=new Map();for(const w of list){const n=w.length;if(!groups.has(n))groups.set(n,[]);groups.get(n).push(w)}
+  const myN=list.filter(w=>(who.get(w)||[]).includes(G.me)).length,anyN=list.filter(w=>who.has(w)).length;
+  let h=`<p class="found">You found ${myN} of ${list.length} words</p>`;
+  if(G.mode!=='solo')h+=`<p class="hint" style="margin-bottom:8px">Everyone together found ${anyN}</p>`;
+  h+=`<div class="legend"><span class="chip you">Found by you</span>${G.mode!=='solo'?'<span class="chip them">Found by others</span>':''}<span class="chip none">Missed</span></div>`;
+  for(const [n,ws] of groups)h+=`<div class="grp"><h5>${n>=9?n+' letters · 13 points each':n+' letters · '+PTS(n)+(PTS(n)===1?' point each':' points each')}</h5><div class="ws notr">${ws.map(w=>{const f=who.get(w)||[];
+    return chip(w,f.includes(G.me)?'you':f.length?'them':'none',f.length&&!f.includes(G.me)&&G.mode!=='solo'?`<i>${esc(f.map(k=>V.seats[k].name).join(', '))}</i>`:'')}).join('')}</div></div>`;
+  h+='<p class="hint" style="margin-top:4px">Tap any word to see what it means.</p>';
+  $('paneall').innerHTML=h}
+$('allbtn').onclick=()=>{paintAll();$('alldlg').showModal();$('paneall').scrollTop=0;dictReady.then(()=>{if($('alldlg').open&&!allList){paintAll();paintResults.key='';paintResults()}})};
+$('allclose').onclick=()=>$('alldlg').close();
+$('alldlg').addEventListener('click',e=>{if(e.target===$('alldlg')){$('alldlg').close();return}const b=e.target.closest('.wd');if(b)defineWords([b.dataset.w])});
 $('results').addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)defineWords([b.dataset.w])});
 function recordResult(){const R=V.res,me=G.me;
   if(G.mode==='solo'){const k=bestKey(V.sz),b=store.get(k)||0,t=R.tot[0];if(t>b){store.set(k,t);if(b)G.newBest=V.round}
@@ -609,7 +617,7 @@ function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidde
   V=null;mine=[];path=[];typed='';$('scores').innerHTML='';$('grid').innerHTML='';$('mine').innerHTML='';$('results').hidden=true;$('actions').hidden=true;
   $('status').textContent='';$('again').hidden=false;$('again').disabled=false;$('again').textContent='Play again';paintResults.key=''}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');paintMenu();hello()}
-function leaveGame(){if(window.Rejoin){Rejoin.botEnd('wb');if(G&&G.mode!=='solo'){Rejoin.end();Rejoin.away(null)}}
+function leaveGame(){if($('alldlg').open)$('alldlg').close();if(window.Rejoin){Rejoin.botEnd('wb');if(G&&G.mode!=='solo'){Rejoin.end();Rejoin.away(null)}}
   if(G){if(G.link)G.link.close();if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
 $('leave2').onclick=leaveGame;
 $('backbtn').addEventListener('click',async e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden){leaveLobby();return}
