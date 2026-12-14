@@ -3,10 +3,10 @@
 // TimesLB.submit(game, mode, seconds)      post a finished time (signed-in players only) -> {best, rank} or null
 // TimesLB.fmt(game, seconds)               how times are written for that game
 (function(){
-const MODES={sudoku:[['easy','Easy'],['normal','Normal'],['hard','Hard']],ms:[['easy','Easy'],['normal','Normal'],['hard','Hard']],golf:[['h9','9 holes'],['h18','18 holes']]};
-const TITLE={sudoku:'Sudoku',ms:'Minesweeper',golf:'Mini Golf'};
+const MODES={sudoku:[['easy','Easy'],['normal','Normal'],['hard','Hard']],ms:[['easy','Easy'],['normal','Normal'],['hard','Hard']],golf:[['h9','9 holes'],['h18','18 holes']],sol:[['spider','Spider']]};
+const TITLE={sudoku:'Sudoku',ms:'Minesweeper',golf:'Mini Golf',sol:'Solitaire'};
 const fmt=(game,t)=>{t=+t;if(game==='golf')return t+' strokes';const m=Math.floor(t/60),s=t-m*60;
-  return game==='ms'?m+':'+(s<10?'0':'')+s.toFixed(1):m+':'+String(Math.round(s)).padStart(2,'0')};
+  return game==='ms'||game==='sol'?m+':'+(s<10?'0':'')+s.toFixed(1):m+':'+String(Math.round(s)).padStart(2,'0')};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=document.createElement('style');css.textContent=`
 .tlb .tabs{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
