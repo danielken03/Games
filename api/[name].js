@@ -6,6 +6,7 @@ const H = {
   'bs': require('../lib/fn/bs.js'),
   'c4': require('../lib/fn/c4.js'),
   'cards': require('../lib/fn/cards.js'),
+  'gf': require('../lib/fn/gf.js'),
   'chess': require('../lib/fn/chess.js'),
   'ck': require('../lib/fn/ck.js'),
   'dab': require('../lib/fn/dab.js'),

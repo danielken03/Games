@@ -331,6 +331,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
       </a>
     </li>
     <li class="game">
+      <button class="info" type="button" data-dialog="dlg-gf" aria-label="About Go Fish">?</button>
+      <a href="/gofish/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><ellipse cx="32" cy="46" rx="26" ry="11" fill="#2f7fc4"/><ellipse cx="32" cy="46" rx="18" ry="6" fill="none" stroke="#fff" stroke-opacity=".18" stroke-width="1.5"/><g transform="rotate(-12 24 28)"><rect x="12" y="8" width="22" height="31" rx="4" fill="#f7f4ec"/><text x="16" y="19" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#222">7</text><text x="23" y="34" font-family="Arial,sans-serif" font-size="12" text-anchor="middle" fill="#222">&#9824;&#xFE0E;</text></g><g transform="rotate(10 38 26)"><rect x="27" y="6" width="22" height="31" rx="4" fill="#f7f4ec"/><text x="31" y="17" font-family="Arial,sans-serif" font-weight="900" font-size="9" fill="#d8392f">7</text><text x="38" y="32" font-family="Arial,sans-serif" font-size="12" text-anchor="middle" fill="#d8392f">&#9829;&#xFE0E;</text></g><g transform="translate(36 40)"><path d="M0 7c4-7 13-8 18-2.5l4-4v13l-4-4c-5 5.5-14 4.5-18-2.5z" fill="#ffd166"/><circle cx="5" cy="6" r="1.4" fill="#191919"/></g></svg></div>
+        <div>
+          <h2>Go Fish</h2>
+          <p class="desc">Ask for cards, go fish, and collect the most books. 2 to 6 players.</p>
+          <span class="online off" id="online-gf"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
+    <li class="game">
       <button class="info" type="button" data-dialog="dlg-man" aria-label="About Mancala">?</button>
       <a href="/mancala/">
         <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="6" y="16" width="52" height="32" rx="12" fill="#9a6235"/><ellipse cx="13" cy="32" rx="4.5" ry="11" fill="#3a2110"/><ellipse cx="51" cy="32" rx="4.5" ry="11" fill="#3a2110"/><g fill="#3a2110"><circle cx="24" cy="25" r="4.5"/><circle cx="34" cy="25" r="4.5"/><circle cx="44" cy="25" r="4.5" transform="translate(-2 0)"/><circle cx="24" cy="39" r="4.5"/><circle cx="34" cy="39" r="4.5"/><circle cx="42" cy="39" r="4.5"/></g><circle cx="23" cy="24" r="1.8" fill="#7fd1c4"/><circle cx="25.5" cy="26" r="1.8" fill="#f2a65a"/><circle cx="34" cy="39" r="1.8" fill="#e56b8b"/><circle cx="51" cy="30" r="1.8" fill="#8fb4ff"/><circle cx="51" cy="35" r="1.8" fill="#c4e17f"/></svg></div>
@@ -524,6 +536,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/wordbox/"><span class="dot" style="background:#ffd166;box-shadow:inset 0 0 0 3px #1f3a5f"></span>WordBox</a>
     <a class="item" href="/wordsea/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #6b4426"></span>Wordsea</a>
     <a class="item" href="/cards/"><span class="dot" style="background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)"></span>Ena</a>
+    <a class="item" href="/gofish/"><span class="dot" style="background:#2f7fc4;box-shadow:inset 0 0 0 3px #f7f4ec"></span>Go Fish</a>
     <a class="item" href="/mancala/"><span class="dot" style="background:#9a6235"></span>Mancala</a>
     <a class="item" href="/facefinder/"><span class="dot" style="background:#ece6da;box-shadow:inset 0 0 0 3px #ffd166"></span>Face Finder</a>
     <a class="item" href="/dots/"><span class="dot" style="background:#5ac8ff"></span>Dots and Boxes</a>
@@ -650,6 +663,15 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="row"><a class="btn" href="/cards/">Play Ena</a></div>
 </div></dialog>
 
+<dialog id="dlg-gf" aria-labelledby="t-gf"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-gf">Go Fish</h3>
+  <p>The classic card game. Ask another player for a rank you hold. If they have any, they hand them all over and you go again. If not, go fish from the pond. Collect all four of a rank to make a book. Most books wins.</p>
+  <ul><li>Bots at Easy, Normal or Hard, 2 to 6 seats</li><li>Find a match (up to 4 players), or make a private room for 2 to 6 where empty seats become bots</li></ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+  <div class="row"><a class="btn" href="/gofish/">Play Go Fish</a></div>
+</div></dialog>
+
 <dialog id="dlg-ck" aria-labelledby="t-ck"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-ck">Checkers</h3>
@@ -751,6 +773,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>WordBox</b><span>Swipe across touching letters (diagonals too) to make a word, then lift your finger. Or tap letters one by one and tap the last one again. Longer words score more, and words someone else also found score nothing.</span></div>
     <div><b>Wordsea</b><span>Tap a tile in your rack, then a square (or drag it there). Your word must join the tiles already down. Tap Play to score it, or tap a placed tile to take it back. Use all 7 tiles in one turn for a 50-point bonus.</span></div>
     <div><b>Ena</b><span>Tap a card to pick it, then tap it again or tap the pile to play it. It has to match the top card's color, number or symbol, or be a Wild. Can't play? Tap the deck. Down to one card? Tap Last card! before someone catches you.</span></div>
+    <div><b>Go Fish</b><span>Tap a card in your hand, then tap a player, then Ask. If they have that rank, you get them all and go again. If not, you go fish from the pond. Four of a rank make a book.</span></div>
     <div><b>Mancala</b><span>Tap one of your pits to sow its stones counterclockwise. End in your store to go again. End in an empty pit on your side to capture the stones across from it.</span></div>
     <div><b>Face Finder</b><span>Tap a category, then a choice, to ask a question. Then tap the faces the answer rules out to flip them down. When you know, tap Make a guess, pick a face and confirm. A wrong guess loses.</span></div>
     <div><b>Dots and Boxes</b><span>Draw one line per turn. Close the fourth side of a box to claim it and go again. Try not to draw a box's third side, or your opponent gets it.</span></div>
@@ -1032,6 +1055,7 @@ const STATS=[
   ['wb','WordBox',[['online','Online']],[['p4','Best 4×4 practice','points'],['p5','Best 5×5 practice','points']],'score'],
   ['ws','Wordsea',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['cards','Ena',[['bots','vs bots'],['online','Online']]],
+  ['gf','Go Fish',[['bots','vs bots'],['online','Online']]],
   ['man','Mancala',[['bot_easy','vs Easy bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['ff','Face Finder',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['dab','Dots and Boxes',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
@@ -1102,7 +1126,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',ck:'/api/ck',chess:'/api/chess',cc:'/api/cc',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws',mj:'/api/mj',wb:'/api/wb'};
+const ONLINE={gloop:'/api/mp',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',gf:'/api/gf',ck:'/api/ck',chess:'/api/chess',cc:'/api/cc',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws',mj:'/api/mj',wb:'/api/wb'};
 // a match still waiting after a refresh, app switch or closed tab (see /rejoin.js): offer to go back
 function paintRejoin(){const r=window.Rejoin&&Rejoin.pending()[0];$('rjbar').hidden=!r;if(!r)return;
   $('rjtext').textContent='Your '+r.title+' game with '+r.oppName+' is still on.';$('rjgo').href=r.page}
