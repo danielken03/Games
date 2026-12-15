@@ -134,9 +134,19 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .mini .fl .tile{--w:11px}
 .claimtag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:.66rem;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;white-space:nowrap;animation:pop .25s ease-out}
 @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
+/* the wall: face-down stacks of two around the edge of the table, drawn from the front, replacements from the back */
+.wall{position:absolute;display:flex;gap:1px;pointer-events:none}
+.wall.w0{top:6px;left:6px;right:6px;height:var(--wb)}
+.wall.w2{bottom:7px;left:6px;right:6px;height:var(--wb);flex-direction:row-reverse}
+.wall.w1{right:6px;top:calc(var(--wb) + 9px);bottom:calc(var(--wb) + 10px);width:var(--wb);flex-direction:column}
+.wall.w3{left:6px;top:calc(var(--wb) + 9px);bottom:calc(var(--wb) + 10px);width:var(--wb);flex-direction:column-reverse}
+.wall i{flex:1;min-width:0;min-height:0;border-radius:2px;background:linear-gradient(#3a9a6d,#22734f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 2px 0 #175a3d,0 3px 0 #e9e1cc;transition:opacity .3s}
+.wall i.one{background:#22734f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 1px 0 #e9e1cc;opacity:.8}
+.wall i.gone{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
+.wall i.next{box-shadow:inset 0 0 0 1px rgba(255,209,102,.7),0 2px 0 #175a3d,0 3px 0 #e9e1cc}
 /* the table: each player's discards in front of them */
 .board{--pw:clamp(15px,4.1vw,22px);display:grid;grid-template-columns:calc(var(--pw)*3 + 10px) 1fr calc(var(--pw)*3 + 10px);grid-template-rows:minmax(calc(var(--pw)*2.9),auto) 1fr minmax(calc(var(--pw)*2.9),auto);gap:5px;
-  padding:7px;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#2c5f46,#173b2b 75%);box-shadow:inset 0 0 0 5px #10291e,0 10px 30px rgba(0,0,0,.35);min-height:clamp(230px,62vw,330px);flex:1}
+  position:relative;--wb:clamp(9px,2.6vw,13px);padding:calc(var(--wb) + 10px) calc(var(--wb) + 9px);border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#2c5f46,#173b2b 75%);box-shadow:inset 0 0 0 5px #10291e,0 10px 30px rgba(0,0,0,.35);min-height:clamp(230px,62vw,330px);flex:1}
 .pool{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;--w:var(--pw);border-radius:8px;padding:2px;transition:background .2s}
 .pool.turn{background:rgba(255,209,102,.08)}
 .pool.p2{grid-column:2;grid-row:1;flex-direction:row-reverse;flex-wrap:wrap-reverse;align-content:flex-end}
@@ -262,6 +272,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
     <div class="info"><span id="inforound"></span><span id="infowall"></span></div>
     <div class="opps" id="opps"></div>
     <div class="board" id="board">
+      <div class="wall w0" id="wall0"></div><div class="wall w1" id="wall1"></div><div class="wall w2" id="wall2"></div><div class="wall w3" id="wall3"></div>
       <div class="pool p2" id="pool2"></div>
       <div class="pool p3" id="pool3"></div>
       <div class="mid"><div class="rw" id="rw"></div><div class="last" id="lastd"></div></div>
@@ -368,19 +379,20 @@ function Engine(seats,opt,emit){
   E.newHand=()=>{
     if(E.gameOver)return;
     if(E.next){E.dealer=E.next.dealer;E.roundWind=E.next.rw;E.next=null}
-    E.handNo++;E.result=null;E.wall=MJ.wall(opt.flowers);
+    E.handNo++;E.result=null;E.wall=MJ.wall(opt.flowers);E.wallTotal=E.wall.length;E.wallBack=0;E.wallBreak=2+(Math.random()*11|0);
     E.hands=[[],[],[],[]];E.melds=[[],[],[],[]];E.flowers=[[],[],[],[]];E.discards=[[],[],[],[]];
     for(let i=0;i<13;i++)for(let j=0;j<4;j++)E.hands[(E.dealer+j)%4].push(E.wall.shift());
     E.hands[E.dealer].push(E.wall.shift());
     for(let j=0;j<4;j++)replaceFlowers((E.dealer+j)%4);
     E.turn=E.dealer;E.drawn=E.hands[E.dealer][E.hands[E.dealer].length-1];E.justDrew=true;
     E.phase='discard';E.dCount=0;E.claims=0;E.kongDraw=false;E.claim=null;E.pendKong=null;E.last={a:'deal'};E.deadline=later(25000);fire()};
-  function replaceFlowers(k){const h=E.hands[k];for(let i=0;i<h.length;i++)if(h[i]>=34){E.flowers[k].push(h[i]);h.splice(i,1);i--;if(E.wall.length)h.push(E.wall.pop())}}
+  const popBack=()=>{E.wallBack=(E.wallBack||0)+1;return E.wall.pop()};
+  function replaceFlowers(k){const h=E.hands[k];for(let i=0;i<h.length;i++)if(h[i]>=34){E.flowers[k].push(h[i]);h.splice(i,1);i--;if(E.wall.length)h.push(popBack())}}
   // draw a tile (from the back of the wall after a kong); flowers are set aside and replaced
   function draw(k,why){
     if(!E.wall.length){drawGame();return}
-    let t=why==='kong'?E.wall.pop():E.wall.shift(),fl=0;
-    while(t>=34){E.flowers[k].push(t);fl++;if(!E.wall.length){drawGame();return}t=E.wall.pop()}
+    let t=why==='kong'?popBack():E.wall.shift(),fl=0;
+    while(t>=34){E.flowers[k].push(t);fl++;if(!E.wall.length){drawGame();return}t=popBack()}
     E.hands[k].push(t);E.drawn=t;E.justDrew=true;E.turn=k;E.phase='discard';E.kongDraw=why==='kong';
     E.last={a:why==='kong'?'kongdraw':'draw',k,fl};E.deadline=later(20000)}
   // what a hand would be worth if it won now (null if it isn't a winning hand)
@@ -474,7 +486,7 @@ function Engine(seats,opt,emit){
     seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,gone:!!s.gone,count:E.hands[k].length,
       melds:E.melds[k].map(m=>m.concealed&&!over?{t:'kong',k:-1,concealed:true}:{t:m.t,k:m.k,concealed:!!m.concealed,took:m.took,from:m.from}),
       flowers:E.flowers[k],disc:E.discards[k].map(d=>d.taken?-1-d.t:d.t),score:E.scores[k],wind:sw(k),hand:over?MJ.sort(E.hands[k]):null})),
-    dealer:E.dealer,roundWind:E.roundWind,handNo:E.handNo,gameNo:E.gameNo,wall:E.wall.length,turn:E.turn,phase:E.phase,
+    dealer:E.dealer,roundWind:E.roundWind,handNo:E.handNo,gameNo:E.gameNo,wall:E.wall.length,wallTotal:E.wallTotal||(opt.flowers?144:136),wallBack:E.wallBack||0,wallBreak:E.wallBreak||0,turn:E.turn,phase:E.phase,
     claim:E.claim?{tile:E.claim.tile,from:E.claim.from,kind:E.claim.kind}:null,last:E.last,result:E.result,gameOver:E.gameOver,seq:E.seq,
     left:Math.max(0,E.deadline-Date.now()),opt:{len:opt.len,flowers:opt.flowers,minFaan:opt.minFaan,style:opt.style}}};
   // what one player holds and may do
@@ -567,10 +579,10 @@ function later(fn,ms){const gg=G;botTimers.push(setTimeout(()=>{if(G===gg)fn()},
 function runBots(){if(!G||!G.E)return;const E=G.E;
   if(E.phase==='discard'){const k=E.turn,s=E.seats[k];if(!s.bot)return;
     const key=E.seq+':'+k;if(G.botKey===key)return;G.botKey=key;const seq=E.seq;
-    later(()=>{if(E.seq!==seq||E.phase!=='discard'||E.turn!==k)return;botTurn(E,k,s.bot)},650+Math.random()*650)}
+    later(()=>{if(E.seq!==seq||E.phase!=='discard'||E.turn!==k)return;botTurn(E,k,s.bot)},1500+Math.random()*900)}
   else if(E.phase==='claim'&&E.claim){const C=E.claim;
     for(const kk in C.opts){const k=+kk,s=E.seats[k];if(!s.bot||C.resp[k]!=null)continue;const key=C.id+':'+k;G.claimDone=G.claimDone||new Set();if(G.claimDone.has(key))continue;G.claimDone.add(key);
-      later(()=>{if(E.claim!==C||C.resp[k]!=null)return;E.act(k,botClaim(E,k,s.bot,C.opts[k]))},350+Math.random()*450)}}}
+      later(()=>{if(E.claim!==C||C.resp[k]!=null)return;E.act(k,botClaim(E,k,s.bot,C.opts[k]))},700+Math.random()*600)}}}
 // online: a player who runs out of time throws the tile they drew (or passes on a claim)
 setInterval(()=>{if(!G||!G.E||G.mode==='bots')return;const E=G.E;if(!E.deadline||Date.now()<E.deadline)return;
   if(E.phase==='claim')E.timeUp();
@@ -603,6 +615,7 @@ function render(){
     return `<div class="opp${V.turn===k&&!over&&V.phase!=='claim'?' turn':''}${s.gone?' out':''}" data-k="${k}">${tag}<div class="r1"><span class="av"${lvc}>${av}</span><span class="nm">${esc(s.name)}</span></div>
       <div class="r2"><span class="wind${s.wind===0?' dealer':''}" title="${MJ.WIND[s.wind]}${s.wind===0?' (dealer)':''}">${WZ[s.wind]}</span><span class="score${s.score<0?' neg':''}">${s.score}</span><span class="ct"><i></i>${s.count}</span></div>
       <div class="mini">${s.melds.map(m=>meldHTML(m)).join('')}${flowersHTML(s.flowers)}</div></div>`}).join('');
+  renderWall();
   // discards
   const hot=V.claim?V.claim.from:(V.last&&V.last.a==='discard'?V.last.k:-1);
   for(let k=0;k<4;k++){const el=$('pool'+pos(k)),d=V.seats[k].disc.filter(x=>x>=0);
@@ -620,6 +633,17 @@ function render(){
   $('board').hidden=over;$('result').hidden=!over;
   if(over)renderResult();
   renderHand();renderBar();renderStatus()}
+// which stacks are still there: the wall starts at the dealer's side, at the dice break, and goes clockwise
+let wallKey='';
+function renderWall(){
+  const total=V.wallTotal||144,S=total/2,per=S/4,back=V.wallBack||0,front=Math.max(0,total-V.wall-back);
+  const key=[total,front,back,V.wallBreak,V.dealer,G.me,V.handNo,V.phase==='over'].join(':');if(key===wallKey)return;wallKey=key;
+  const rem=new Array(S).fill(2);let f=front;for(let j=0;f>0&&j<S;j++){const t=Math.min(2,f);rem[j]-=t;f-=t}
+  let b=back;for(let j=S-1;b>0&&j>=0;j--){const t=Math.min(rem[j],b);rem[j]-=t;b-=t}
+  const side={0:2,1:1,2:0,3:3}[pos(V.dealer)],r0=side*per+(V.wallBreak||0);
+  const ring=new Array(S);for(let j=0;j<S;j++)ring[(r0+j)%S]=j;
+  const nextJ=rem.findIndex(x=>x>0);
+  for(let sd=0;sd<4;sd++){let h='';for(let i=0;i<per;i++){const j=ring[sd*per+i],n=rem[j];h+=`<i class="${n===0?'gone':n===1?'one':''}${j===nextJ&&V.phase!=='over'?' next':''}"></i>`}$('wall'+sd).innerHTML=h}}
 const nameOf=k=>k===G.me?'you':V.seats[k].name;
 function renderHand(){
   const me=G.me,myTurn=V.phase==='discard'&&V.turn===me,el=$('hand');
@@ -794,7 +818,7 @@ setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||300000;
-const ENG=['scores','roundWind','dealer','firstDealer','handNo','gameNo','hands','melds','flowers','discards','wall','turn','phase','drawn','justDrew',
+const ENG=['scores','roundWind','dealer','firstDealer','handNo','gameNo','hands','melds','flowers','discards','wall','wallTotal','wallBack','wallBreak','turn','phase','drawn','justDrew',
   'claim','claimId','last','result','next','gameOver','deadline','seq','dCount','claims','kongDraw','pendKong'];
 function mjSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
