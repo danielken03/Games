@@ -609,7 +609,7 @@ function show(pub,hand){V=pub;if(hand)H=hand;reconcile();render()}
 function reconcile(){
   const avail=H.rack.slice();
   for(const [i,t] of [...pend]){const need=t.b?'?':t.l,p=avail.indexOf(need);if(p<0||V&&V.board[i]){pend.delete(i);continue}avail.splice(p,1)}
-  const keep=[];for(const t of rackOrder){if([...pend.values()].some(x=>x.id===t.id))continue;const p=avail.indexOf(t.l);if(p>=0){avail.splice(p,1);keep.push(t)}}
+  const keep=[];for(const t of rackOrder){if([...pend.values()].some(x=>x.id===t.id)){keep.push(t);continue}const p=avail.indexOf(t.l);if(p>=0){avail.splice(p,1);keep.push(t)}}
   for(const l of avail)keep.push({id:tid++,l});
   rackOrder=keep;
   if(sel!=null&&!rackOrder.some(t=>t.id===sel))sel=null;
