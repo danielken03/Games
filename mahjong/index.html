@@ -134,19 +134,30 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .mini .fl .tile{--w:11px}
 .claimtag{position:absolute;top:-9px;left:50%;transform:translateX(-50%);font-size:.66rem;font-weight:800;background:var(--accent);color:var(--accent-ink);border-radius:999px;padding:2px 8px;white-space:nowrap;animation:pop .25s ease-out}
 @keyframes pop{from{transform:translateX(-50%) scale(.6);opacity:0}to{transform:translateX(-50%) scale(1);opacity:1}}
-/* the wall: face-down stacks of two around the edge of the table, drawn from the front, replacements from the back */
+/* the wall: a square of face-down stacks of two in the middle of the table, as at a real table.
+   Drawn from the front, replacements from the back. The dice sit inside it. */
+.mid{grid-column:2;grid-row:2;position:relative;width:100%;max-width:min(100%,44dvh);aspect-ratio:1;justify-self:center;align-self:center;--wb:clamp(9px,2.7vw,13px)}
 .wall{position:absolute;display:flex;gap:1px;pointer-events:none}
-.wall.w0{top:6px;left:6px;right:6px;height:var(--wb)}
-.wall.w2{bottom:7px;left:6px;right:6px;height:var(--wb);flex-direction:row-reverse}
-.wall.w1{right:6px;top:calc(var(--wb) + 9px);bottom:calc(var(--wb) + 10px);width:var(--wb);flex-direction:column}
-.wall.w3{left:6px;top:calc(var(--wb) + 9px);bottom:calc(var(--wb) + 10px);width:var(--wb);flex-direction:column-reverse}
+.wall.w0{top:0;left:0;right:0;height:var(--wb)}
+.wall.w2{bottom:3px;left:0;right:0;height:var(--wb);flex-direction:row-reverse}
+.wall.w1{right:0;top:calc(var(--wb) + 4px);bottom:calc(var(--wb) + 6px);width:var(--wb);flex-direction:column}
+.wall.w3{left:0;top:calc(var(--wb) + 4px);bottom:calc(var(--wb) + 6px);width:var(--wb);flex-direction:column-reverse}
 .wall i{flex:1;min-width:0;min-height:0;border-radius:2px;background:linear-gradient(#3a9a6d,#22734f);box-shadow:inset 0 0 0 1px rgba(255,255,255,.12),0 2px 0 #175a3d,0 3px 0 #e9e1cc;transition:opacity .3s}
 .wall i.one{background:#22734f;box-shadow:inset 0 0 0 1px rgba(255,255,255,.08),0 1px 0 #e9e1cc;opacity:.8}
 .wall i.gone{background:none;box-shadow:inset 0 0 0 1px rgba(255,255,255,.05)}
-.wall i.next{box-shadow:inset 0 0 0 1px rgba(255,209,102,.7),0 2px 0 #175a3d,0 3px 0 #e9e1cc}
+.wall i.next{box-shadow:inset 0 0 0 1px rgba(255,209,102,.8),0 2px 0 #175a3d,0 3px 0 #e9e1cc}
+.mid .in{position:absolute;inset:calc(var(--wb) + 8px);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;text-align:center}
+.dice{display:flex;gap:5px;align-items:center;min-height:22px}
+.die{width:clamp(17px,4.8vw,23px);aspect-ratio:1;border-radius:22%;background:linear-gradient(#fffdf6,#e6dcc4);display:grid;grid-template:repeat(3,1fr)/repeat(3,1fr);padding:3px;box-shadow:0 2px 0 #b5a888,0 3px 6px rgba(0,0,0,.45)}
+.die i{border-radius:50%;background:#1b1b1b;width:78%;height:78%;place-self:center}
+.die i.r{background:#c8202a}
+.dice.rolling .die{animation:shake .14s linear infinite}
+.dice.rolling .die:nth-child(2){animation-delay:-.05s}.dice.rolling .die:nth-child(3){animation-delay:-.09s}
+@keyframes shake{0%{transform:rotate(-16deg) translateY(-3px)}50%{transform:rotate(14deg) translateY(1px)}100%{transform:rotate(-16deg) translateY(-3px)}}
+.dcap{font-size:.66rem;font-weight:700;color:rgba(243,241,236,.7);line-height:1.2;min-height:1.2em}
 /* the table: each player's discards in front of them */
-.board{--pw:clamp(15px,4.1vw,22px);display:grid;grid-template-columns:calc(var(--pw)*3 + 10px) 1fr calc(var(--pw)*3 + 10px);grid-template-rows:minmax(calc(var(--pw)*2.9),auto) 1fr minmax(calc(var(--pw)*2.9),auto);gap:5px;
-  position:relative;--wb:clamp(9px,2.6vw,13px);padding:calc(var(--wb) + 10px) calc(var(--wb) + 9px);border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#2c5f46,#173b2b 75%);box-shadow:inset 0 0 0 5px #10291e,0 10px 30px rgba(0,0,0,.35);min-height:clamp(230px,62vw,330px);flex:1}
+.board{--pw:clamp(15px,4.1vw,22px);display:grid;grid-template-columns:calc(var(--pw)*3 + 10px) 1fr calc(var(--pw)*3 + 10px);grid-template-rows:minmax(calc(var(--pw)*2.7),1fr) auto minmax(calc(var(--pw)*2.7),1fr);gap:5px;
+  padding:7px;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#2c5f46,#173b2b 75%);box-shadow:inset 0 0 0 5px #10291e,0 10px 30px rgba(0,0,0,.35);min-height:clamp(230px,62vw,330px);flex:1}
 .pool{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;--w:var(--pw);border-radius:8px;padding:2px;transition:background .2s}
 .pool.turn{background:rgba(255,209,102,.08)}
 .pool.p2{grid-column:2;grid-row:1;flex-direction:row-reverse;flex-wrap:wrap-reverse;align-content:flex-end}
@@ -156,9 +167,8 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .pool .tile.hot{outline:2px solid var(--accent);outline-offset:1px}
 .pool .tile.new{animation:drop .3s cubic-bezier(.2,.8,.3,1.2)}
 @keyframes drop{from{transform:scale(1.8);opacity:0}to{transform:none;opacity:1}}
-.mid{grid-column:2;grid-row:2;display:flex;align-items:center;justify-content:center;gap:12px;min-height:60px}
-.mid .rw{display:flex;flex-direction:column;align-items:center;gap:2px;font-size:.68rem;font-weight:700;color:rgba(243,241,236,.55)}
-.mid .rw b{font-family:var(--cj);font-weight:900;font-size:1.5rem;color:rgba(243,241,236,.85);line-height:1}
+.mid .rw{display:flex;align-items:center;gap:5px;font-size:.68rem;font-weight:700;color:rgba(243,241,236,.55)}
+.mid .rw b{font-family:var(--cj);font-weight:900;font-size:1.05rem;color:rgba(243,241,236,.85);line-height:1}
 .mid .last{--w:clamp(30px,9vw,40px);display:flex;flex-direction:column;align-items:center;gap:3px;font-size:.66rem;font-weight:700;color:rgba(243,241,236,.6);min-width:50px}
 .status{text-align:center;font-family:var(--display);font-weight:800;font-size:1.15rem;margin:2px 0 0;min-height:1.3em}
 .status.win{color:var(--online)}.status.lose{color:var(--danger)}
@@ -200,7 +210,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .scores .d.pos{color:#7fe39b}.scores .d.neg{color:#ff9a9a}
 .scores .s{font-family:var(--display);font-weight:800;text-align:right;min-width:3.5em}
 .scores .me{color:var(--accent)}
-@media (prefers-reduced-motion:reduce){.pool .tile.new,.hand .tile.fresh,.claimtag{animation:none}.hand .tile{transition:none}}
+@media (prefers-reduced-motion:reduce){.dice.rolling .die{animation:none}.pool .tile.new,.hand .tile.fresh,.claimtag{animation:none}.hand .tile{transition:none}}
 @media (min-width:600px){.opp .nm{font-size:.82rem}.mini{--w:15px}}
 </style>
 <script src="/firebase-config.js"></script>
@@ -272,10 +282,12 @@ main.wide{max-width:620px;padding:0 10px 10px}
     <div class="info"><span id="inforound"></span><span id="infowall"></span></div>
     <div class="opps" id="opps"></div>
     <div class="board" id="board">
-      <div class="wall w0" id="wall0"></div><div class="wall w1" id="wall1"></div><div class="wall w2" id="wall2"></div><div class="wall w3" id="wall3"></div>
       <div class="pool p2" id="pool2"></div>
       <div class="pool p3" id="pool3"></div>
-      <div class="mid"><div class="rw" id="rw"></div><div class="last" id="lastd"></div></div>
+      <div class="mid" id="mid">
+        <div class="wall w0" id="wall0"></div><div class="wall w1" id="wall1"></div><div class="wall w2" id="wall2"></div><div class="wall w3" id="wall3"></div>
+        <div class="in"><div class="rw" id="rw"></div><div class="dice" id="dice" aria-hidden="true"></div><div class="dcap" id="dcap"></div><div class="last" id="lastd"></div></div>
+      </div>
       <div class="pool p1" id="pool1"></div>
       <div class="pool p0" id="pool0"></div>
     </div>
@@ -375,11 +387,13 @@ function Engine(seats,opt,emit){
   const cnt=(k,t)=>{let n=0;for(const x of E.hands[k])if(x===t)n++;return n};
   const fire=()=>{E.seq++;emit()};
   const later=ms=>opt.timed?Date.now()+ms:0;
-  E.newGame=()=>{E.scores=[0,0,0,0];E.roundWind=0;E.dealer=E.firstDealer=Math.random()*4|0;E.handNo=0;E.gameNo++;E.result=null;E.next=null;E.gameOver=false;E.newHand()};
+  const roll3=()=>[0,0,0].map(()=>1+(Math.random()*6|0)),sum=d=>d[0]+d[1]+d[2];
+  // three dice: count the total round the table from seat 0 (1 = seat 0, 2 = the next player, ...) to find East
+  E.newGame=()=>{E.scores=[0,0,0,0];E.roundWind=0;E.gameDice=roll3();E.dealer=E.firstDealer=(sum(E.gameDice)-1)%4;E.handNo=0;E.gameNo++;E.result=null;E.next=null;E.gameOver=false;E.newHand()};
   E.newHand=()=>{
     if(E.gameOver)return;
     if(E.next){E.dealer=E.next.dealer;E.roundWind=E.next.rw;E.next=null}
-    E.handNo++;E.result=null;E.wall=MJ.wall(opt.flowers);E.wallTotal=E.wall.length;E.wallBack=0;E.wallBreak=2+(Math.random()*11|0);
+    E.handNo++;E.result=null;E.wall=MJ.wall(opt.flowers);E.wallTotal=E.wall.length;E.wallBack=0;E.dice=E.handNo===1&&E.gameDice?E.gameDice:roll3();E.wallBreak=sum(E.dice);
     E.hands=[[],[],[],[]];E.melds=[[],[],[],[]];E.flowers=[[],[],[],[]];E.discards=[[],[],[],[]];
     for(let i=0;i<13;i++)for(let j=0;j<4;j++)E.hands[(E.dealer+j)%4].push(E.wall.shift());
     E.hands[E.dealer].push(E.wall.shift());
@@ -486,7 +500,7 @@ function Engine(seats,opt,emit){
     seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,gone:!!s.gone,count:E.hands[k].length,
       melds:E.melds[k].map(m=>m.concealed&&!over?{t:'kong',k:-1,concealed:true}:{t:m.t,k:m.k,concealed:!!m.concealed,took:m.took,from:m.from}),
       flowers:E.flowers[k],disc:E.discards[k].map(d=>d.taken?-1-d.t:d.t),score:E.scores[k],wind:sw(k),hand:over?MJ.sort(E.hands[k]):null})),
-    dealer:E.dealer,roundWind:E.roundWind,handNo:E.handNo,gameNo:E.gameNo,wall:E.wall.length,wallTotal:E.wallTotal||(opt.flowers?144:136),wallBack:E.wallBack||0,wallBreak:E.wallBreak||0,turn:E.turn,phase:E.phase,
+    dealer:E.dealer,roundWind:E.roundWind,handNo:E.handNo,gameNo:E.gameNo,wall:E.wall.length,wallTotal:E.wallTotal||(opt.flowers?144:136),wallBack:E.wallBack||0,wallBreak:E.wallBreak||0,dice:E.dice||null,firstHand:E.handNo===1,turn:E.turn,phase:E.phase,
     claim:E.claim?{tile:E.claim.tile,from:E.claim.from,kind:E.claim.kind}:null,last:E.last,result:E.result,gameOver:E.gameOver,seq:E.seq,
     left:Math.max(0,E.deadline-Date.now()),opt:{len:opt.len,flowers:opt.flowers,minFaan:opt.minFaan,style:opt.style}}};
   // what one player holds and may do
@@ -579,10 +593,10 @@ function later(fn,ms){const gg=G;botTimers.push(setTimeout(()=>{if(G===gg)fn()},
 function runBots(){if(!G||!G.E)return;const E=G.E;
   if(E.phase==='discard'){const k=E.turn,s=E.seats[k];if(!s.bot)return;
     const key=E.seq+':'+k;if(G.botKey===key)return;G.botKey=key;const seq=E.seq;
-    later(()=>{if(E.seq!==seq||E.phase!=='discard'||E.turn!==k)return;botTurn(E,k,s.bot)},1500+Math.random()*900)}
+    later(()=>{if(E.seq!==seq||E.phase!=='discard'||E.turn!==k)return;botTurn(E,k,s.bot)},2300+Math.random()*1000+(E.last&&E.last.a==='deal'?1400:0))}
   else if(E.phase==='claim'&&E.claim){const C=E.claim;
     for(const kk in C.opts){const k=+kk,s=E.seats[k];if(!s.bot||C.resp[k]!=null)continue;const key=C.id+':'+k;G.claimDone=G.claimDone||new Set();if(G.claimDone.has(key))continue;G.claimDone.add(key);
-      later(()=>{if(E.claim!==C||C.resp[k]!=null)return;E.act(k,botClaim(E,k,s.bot,C.opts[k]))},700+Math.random()*600)}}}
+      later(()=>{if(E.claim!==C||C.resp[k]!=null)return;E.act(k,botClaim(E,k,s.bot,C.opts[k]))},1000+Math.random()*700)}}}
 // online: a player who runs out of time throws the tile they drew (or passes on a claim)
 setInterval(()=>{if(!G||!G.E||G.mode==='bots')return;const E=G.E;if(!E.deadline||Date.now()<E.deadline)return;
   if(E.phase==='claim')E.timeUp();
@@ -624,7 +638,8 @@ function render(){
     el.classList.toggle('turn',V.turn===k&&!over);prevDisc[k]=d.length}
   if(fresh&&V.last&&V.last.a==='discard')clack();
   // middle: round wind and the tile up for grabs
-  $('rw').innerHTML=`<b>${WZ[V.roundWind%4]}</b>${MJ.WIND[V.roundWind%4]}`;
+  $('rw').innerHTML=`<b>${WZ[V.roundWind%4]}</b>${MJ.WIND[V.roundWind%4]} round`;
+  renderDice();
   const lt=V.claim?V.claim.tile:(V.last&&V.last.a==='discard'&&V.phase!=='discard'?V.last.tile:null);
   $('lastd').innerHTML=lt!=null?T(lt)+`<span>${V.claim&&V.claim.kind==='rob'?'Added to kong':'From '+esc(V.claim?nameOf(V.claim.from):nameOf(V.last.k))}</span>`:'';
   // my sets and flowers
@@ -644,6 +659,21 @@ function renderWall(){
   const ring=new Array(S);for(let j=0;j<S;j++)ring[(r0+j)%S]=j;
   const nextJ=rem.findIndex(x=>x>0);
   for(let sd=0;sd<4;sd++){let h='';for(let i=0;i<per;i++){const j=ring[sd*per+i],n=rem[j];h+=`<i class="${n===0?'gone':n===1?'one':''}${j===nextJ&&V.phase!=='over'?' next':''}"></i>`}$('wall'+sd).innerHTML=h}}
+// dice: they tumble for a moment at the start of every hand, then show the roll
+const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
+const dieHTML=n=>`<span class="die">${PIPS[n].map(c=>`<i class="${n===1||n===4?'r':''}" style="grid-area:${(c-1)/3+1|0}/${(c-1)%3+1}"></i>`).join('')}</span>`;
+let diceKey='',diceTimer=null;
+function renderDice(){
+  const d=V.dice,el=$('dice'),cap=$('dcap');if(!d){el.innerHTML='';cap.textContent='';return}
+  const key=V.gameNo+':'+V.handNo;
+  const total=d[0]+d[1]+d[2],east=V.dealer===G.me?"You're East":V.seats[V.dealer].name+' is East';
+  const done=()=>{el.classList.remove('rolling');el.innerHTML=d.map(dieHTML).join('');cap.textContent=V.firstHand?`${total}: ${east}`:`Rolled ${total}`};
+  if(key===diceKey){if(!diceTimer)done();return}
+  diceKey=key;clearInterval(diceTimer);
+  if(V.phase==='over'||matchMedia('(prefers-reduced-motion: reduce)').matches){diceTimer=null;done();return}
+  el.classList.add('rolling');cap.textContent='Rolling the dice…';let n=0;
+  const spin=()=>{el.innerHTML=[0,0,0].map(()=>dieHTML(1+(Math.random()*6|0))).join('');blip(700+Math.random()*500,.03,'square',.02)};spin();
+  diceTimer=setInterval(()=>{if(++n>=9){clearInterval(diceTimer);diceTimer=null;done();return}spin()},100)}
 const nameOf=k=>k===G.me?'you':V.seats[k].name;
 function renderHand(){
   const me=G.me,myTurn=V.phase==='discard'&&V.turn===me,el=$('hand');
@@ -684,7 +714,8 @@ function renderBar(){
 function describe(l){if(!l)return '';const who=k=>k===G.me?'You':V.seats[k].name,me=l.k===G.me;
   const from=l.from!=null?` from ${l.from===G.me?'you':V.seats[l.from].name}`:'';
   switch(l.a){
-    case 'deal':return `${who(V.dealer)} ${V.dealer===G.me?'are':'is'} East and starts.`;
+    case 'deal':{const t=V.dice?V.dice[0]+V.dice[1]+V.dice[2]:0;if(!V.firstHand||!t)return V.dealer===G.me?"You're East and start.":`${who(V.dealer)} is East and starts.`;
+      return V.dealer===G.me?`Dice: ${t}. You're East and start.`:`Dice: ${t}. ${who(V.dealer)} is East and starts.`}
     case 'discard':return `${who(l.k)} threw ${MJ.name(l.tile)}.`;
     case 'draw':return l.fl?`${who(l.k)} drew ${l.fl>1?l.fl+' flowers':'a flower'} and a replacement.`:'';
     case 'pung':return `${who(l.k)} took ${MJ.name(l.tile)}${from} for a pung.`;
@@ -818,7 +849,7 @@ setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||300000;
-const ENG=['scores','roundWind','dealer','firstDealer','handNo','gameNo','hands','melds','flowers','discards','wall','wallTotal','wallBack','wallBreak','turn','phase','drawn','justDrew',
+const ENG=['scores','roundWind','dealer','firstDealer','handNo','gameNo','hands','melds','flowers','discards','wall','wallTotal','wallBack','wallBreak','dice','gameDice','turn','phase','drawn','justDrew',
   'claim','claimId','last','result','next','gameOver','deadline','seq','dCount','claims','kongDraw','pendKong'];
 function mjSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
