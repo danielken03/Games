@@ -208,7 +208,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="ctl" id="ctl">
       <button class="btn ghost" id="passbtn" type="button" hidden>Pass</button>
       <button class="btn" id="knockbtn" type="button" hidden>Knock</button>
-      <button class="btn ghost" id="sortbtn" type="button">Sort: melds</button>
+      <button class="btn ghost" id="sortbtn" type="button">Sort: ranks</button>
     </div>
     <div class="res" id="res" hidden><div id="reslines"></div><button class="btn" id="nextbtn" type="button">Next hand</button></div>
     <div class="actions" id="actions" hidden>
@@ -479,8 +479,8 @@ const KEY='gin',GOAL=100,oth=s=>s==='a'?'b':'a';
 const TBL=$('tbl'),els=[];
 for(let id=0;id<52;id++){const e=document.createElement('div');e.className='gc notr '+(cs(id)===1||cs(id)===2?'r':'k');e.dataset.id=id;
   e.innerHTML=`<span class="c">${RKS[cr(id)]}<i>${SUITS[cs(id)]}</i></span><span class="m">${SUITS[cs(id)]}</span>`;TBL.appendChild(e);els.push(e)}
-let sortMode='melds';try{sortMode=localStorage.getItem('gin-sort')||'melds'}catch(e){}
-const SORTN={melds:'Sort: melds',suit:'Sort: suits',rank:'Sort: ranks'};
+let sortMode='rank';try{sortMode=localStorage.getItem('gin-sort')==='suit'?'suit':'rank'}catch(e){}
+const SORTN={suit:'Sort: suits',rank:'Sort: ranks'};
 const bySR=(x,y)=>cr(x)-cr(y)||cs(x)-cs(y);
 // During play the table fills the screen down to the buttons: the other hand at the top, your hand at the bottom
 // and the deck in the middle. At the end of a hand it stays compact so the results box fits below it.
@@ -493,10 +493,10 @@ function rowX(sizes,W,w){const n=sizes.reduce((a,b)=>a+b,0);if(!n)return [];let 
   let step=n>1?Math.min(w*.62,(W-w-gaps*gw)/(n-1)):0;if(step<w*.22){gw=0;step=n>1?Math.min(w*.62,(W-w)/(n-1)):0}
   const tot=w+step*(n-1)+gaps*gw;let x=(W-tot)/2;const out=[];
   sizes.forEach((k,gi)=>{for(let i=0;i<k;i++){out.push(x);x+=step}x+=gw});return out}
-function myGroups(h){
-  if(sortMode==='suit'){const by=[[],[],[],[]];for(const c of h)by[cs(c)].push(c);return by.filter(a=>a.length).map(a=>a.sort(bySR))}
-  if(sortMode==='rank')return [h.slice().sort(bySR)];
-  const A=arrange(h);return A.melds.map(m=>m.slice().sort(bySR)).concat(A.dead.length?[A.dead.slice().sort(bySR)]:[])}
+// melds always sit on the left, in their tint order; Sort only changes how the leftover cards are laid out
+function myGroups(h){const A=arrange(h),out=A.melds.map(m=>m.slice().sort(bySR));
+  if(sortMode==='suit'){const by=[[],[],[],[]];for(const c of A.dead)by[cs(c)].push(c);return out.concat(by.filter(a=>a.length).map(a=>a.sort(bySR)))}
+  return out.concat(A.dead.length?[A.dead.slice().sort(bySR)]:[])}
 // the cards laid out at the end of a hand: melds, then laid-off cards, then deadwood
 function endGroups(s){const R=g.res,gs=[],mk=[];
   if(R.void){const A=arrange(g.hands[s]);A.melds.forEach((m,i)=>{gs.push(m.slice().sort(bySR));mk.push('h'+i)});if(A.dead.length){gs.push(A.dead.slice().sort(bySR));mk.push('dw')}return [gs,mk]}
@@ -627,7 +627,7 @@ TBL.addEventListener('click',e=>{if(!g||!g.hands||g.over||g.turn!==g.me||g.phase
     g.sel=id;$('substatus').textContent=id===g.drew?"You can't throw back the card you just took.":'Tap it again or tap the pile to discard it.';blip(560,.03,'triangle',.03);layout();render()}});
 $('passbtn').onclick=()=>{if(g&&g.turn===g.me&&(g.phase==='first1'||g.phase==='first2'))commit({k:'pass'})};
 $('knockbtn').onclick=()=>{if(g&&g.kc!=null&&g.turn===g.me&&g.phase==='disc')commit({k:'knock',c:g.kc})};
-$('sortbtn').onclick=()=>{const o=['melds','suit','rank'];sortMode=o[(o.indexOf(sortMode)+1)%3];try{localStorage.setItem('gin-sort',sortMode)}catch(e){}if(g&&g.hands){layout();render()}};
+$('sortbtn').onclick=()=>{sortMode=sortMode==='suit'?'rank':'suit';try{localStorage.setItem('gin-sort',sortMode)}catch(e){}if(g&&g.hands){layout();render()}};
 $('nextbtn').onclick=()=>{if(g&&g.phase==='end'&&!g.matchOver&&!g.rdy[g.me])commit({k:'next',h:g.dealNo})};
 function commit(m){if(g.mode==='net')g.link.send({t:'move',r:g.round,m});act(m,g.me)}
 function theirMove(m){if(!g||!m||typeof m.k!=='string')return;act(m,oth(g.me))}
