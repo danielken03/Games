@@ -330,6 +330,7 @@ window.LANG_DICT={
 "Board style":"棋盘样式",
 "Wood":"木纹",
 "Midnight":"午夜",
+"Colors":"配色",
 "Backgammon board":"双陆棋棋盘",
 "Die":"骰子",
 "Roll dice":"掷骰子",
