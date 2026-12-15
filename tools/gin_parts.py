@@ -1,0 +1,235 @@
+import os
+import board_common as C
+HERE = os.path.dirname(os.path.abspath(__file__))
+CORE = open(os.path.join(HERE, 'gin_core.js')).read()
+
+CSS = C.CSS + r'''
+.tbl{position:relative;width:100%;margin:6px auto 0;user-select:none;-webkit-user-select:none;touch-action:manipulation;--cw:56px;--ch:78px}
+.gc{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.12);background:#f7f4ec;box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.18);transform-origin:0 0;transition:transform .32s cubic-bezier(.2,.7,.3,1),box-shadow .2s;will-change:transform;cursor:pointer;overflow:hidden}
+.gc[hidden]{display:none}
+.gc.flat{box-shadow:none}
+.tbl.noanim .gc{transition:none!important}
+.gc .c{position:absolute;left:calc(var(--cw)*.08);top:calc(var(--cw)*.04);font-family:var(--display);font-weight:800;font-size:calc(var(--cw)*.34);line-height:1;letter-spacing:-.04em;white-space:nowrap}
+.gc .c i{font-style:normal;font-family:system-ui,sans-serif;font-size:.85em;margin-left:.06em}
+.gc .m{position:absolute;left:0;right:0;bottom:calc(var(--ch)*.12);text-align:center;font-family:system-ui,sans-serif;font-size:calc(var(--cw)*.58);line-height:1}
+.gc.r{color:#d8392f}.gc.k{color:#222}
+.gc.down{background-color:#a51f2a;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 1.5px,transparent 1.5px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.16) 0 1.5px,transparent 1.5px 6px);box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 calc(var(--cw)*.07) #f4efe4;cursor:default}
+.gc.down .c,.gc.down .m{display:none}
+.gc.sel{box-shadow:0 0 0 3px var(--accent),0 6px 14px rgba(0,0,0,.5)}
+.gc.new:not(.sel){box-shadow:0 0 0 2px #7cc4ff,0 1px 2px rgba(0,0,0,.45)}
+.gc.tk{box-shadow:0 0 0 3px var(--accent),0 0 16px rgba(255,209,102,.55);cursor:pointer}
+.gc.mld::before{content:'';position:absolute;left:14%;right:14%;bottom:4%;height:4.5%;border-radius:3px;background:#3fa45a}
+.gc.dw::after{content:'';position:absolute;inset:0;background:rgba(25,25,25,.38)}
+.gc.lo{box-shadow:0 0 0 3px #3fa45a,0 1px 2px rgba(0,0,0,.45)}
+.slot{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.12);border:2px dashed var(--line2);box-sizing:border-box}
+.lbl{position:absolute;left:0;top:0;width:var(--cw);text-align:center;font-size:.74rem;font-weight:700;color:var(--faint)}
+.ctl{display:flex;gap:8px;justify-content:center;margin-top:10px;flex-wrap:wrap}
+.ctl .btn{width:auto;padding:10px 16px;font-size:.92rem}
+.ctl[hidden],.ctl .btn[hidden]{display:none}
+.res{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 14px;margin-top:12px;display:flex;flex-direction:column;gap:10px}
+.res[hidden]{display:none}
+.res p{margin:0;color:var(--muted);font-size:.9rem;line-height:1.35}
+.res p.big{color:var(--ink);font-weight:700;font-size:1rem}
+.res table{border-collapse:collapse;width:100%;font-size:.9rem}
+.res td{padding:3px 0;color:var(--muted)}.res td:last-child{text-align:right;font-family:var(--display);font-weight:800;color:var(--ink)}
+.res .key{display:flex;gap:14px;font-size:.75rem;color:var(--faint)}
+.res .key i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:5px;vertical-align:-1px}
+@media (prefers-reduced-motion:reduce){.gc{transition:none}}
+'''
+
+GAME_HTML = C.GAME_TOP + r'''    <div class="tbl" id="tbl"><div class="slot" id="slots"></div><div class="slot" id="slotp"></div><div class="lbl" id="stockn"></div></div>
+    <div class="ctl" id="ctl">
+      <button class="btn ghost" id="passbtn" type="button" hidden>Pass</button>
+      <button class="btn" id="knockbtn" type="button" hidden>Knock</button>
+      <button class="btn ghost" id="sortbtn" type="button">Sort: melds</button>
+    </div>
+    <div class="res" id="res" hidden><div id="reslines"></div><button class="btn" id="nextbtn" type="button">Next hand</button></div>
+''' + C.GAME_BOTTOM
+
+HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
+  <button class="x" type="button" id="howclose" aria-label="Close">×</button>
+  <h3 id="howtitle">How to play</h3>
+  <ul>
+    <li>Make melds: 3 or 4 cards of the same rank, or 3 or more cards in a row in one suit. Aces are low (A-2-3, never Q-K-A).</li>
+    <li>On your turn, draw from the stock or take the top card of the discard pile, then discard a card. You can't throw back the card you just took from the pile.</li>
+    <li>To open each hand, the player who didn't deal may take the up card or pass, then the dealer may. If both pass, the first player draws from the stock.</li>
+    <li>Deadwood is every card outside your melds: Aces count 1, number cards their number, and J, Q and K count 10.</li>
+    <li>Once your deadwood is 10 or less after your discard, you can <b>Knock</b> to end the hand. With no deadwood at all you go <b>Gin</b>.</li>
+    <li>After a knock, the other player lays off what they can onto the knocker's melds (not after Gin). Melds and layoffs are worked out for you, the best way.</li>
+    <li>The knocker scores the difference in deadwood. If the other player has the same or less, it's an <b>undercut</b>: they score the difference plus 25. Gin scores 25 plus the other player's deadwood.</li>
+    <li>If the stock is down to 2 cards and nobody has knocked, the hand is void and dealt again.</li>
+    <li>The first to 100 wins the game and gets 100 more, plus 25 for every hand they won. A game won without the loser taking a single hand scores double.</li>
+    <li>Tap a card to pick it, then tap it again to discard it. Green bars mark your melds.</li>
+  </ul>
+  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
+</div></dialog>'''
+
+GAME_JS = r'''// ---------- the game ----------
+''' + CORE + r'''
+// ---------- the table ----------
+// Seats are 'a' and 'b' (against a bot you are 'a'). g.hands[seat] are card ids; g.stock and g.pile end with their top card.
+// Phases: first1 (the non-dealer may take the up card or pass), first2 (the dealer may), draw, disc, end.
+// Online, both pages deal from the same seeded shuffle and apply the same moves, so they always agree.
+const KEY='gin',GOAL=100,oth=s=>s==='a'?'b':'a';
+const TBL=$('tbl'),els=[];
+for(let id=0;id<52;id++){const e=document.createElement('div');e.className='gc notr '+(cs(id)===1||cs(id)===2?'r':'k');e.dataset.id=id;
+  e.innerHTML=`<span class="c">${RKS[cr(id)]}<i>${SUITS[cs(id)]}</i></span><span class="m">${SUITS[cs(id)]}</span>`;TBL.appendChild(e);els.push(e)}
+let sortMode='melds';try{sortMode=localStorage.getItem('gin-sort')||'melds'}catch(e){}
+const SORTN={melds:'Sort: melds',suit:'Sort: suits',rank:'Sort: ranks'};
+const bySR=(x,y)=>cr(x)-cr(y)||cs(x)-cs(y);
+function geo(){const W=TBL.clientWidth||360,cw=Math.max(40,Math.min(78,W/6.2)),ch=cw*1.4,so=.7,yM=ch*so+ch*.32,yH=yM+ch+ch*.4;
+  return {W,cw,ch,so,yM,yH,H:yH+ch+6,sx:W/2-cw*1.18,px:W/2+cw*.18}}
+// x of each card in a row made of groups, overlapped to fit, with a small gap between groups
+function rowX(sizes,W,w){const n=sizes.reduce((a,b)=>a+b,0);if(!n)return [];let gaps=sizes.length-1,gw=w*.3;
+  let step=n>1?Math.min(w*.62,(W-w-gaps*gw)/(n-1)):0;if(step<w*.22){gw=0;step=n>1?Math.min(w*.62,(W-w)/(n-1)):0}
+  const tot=w+step*(n-1)+gaps*gw;let x=(W-tot)/2;const out=[];
+  sizes.forEach((k,gi)=>{for(let i=0;i<k;i++){out.push(x);x+=step}x+=gw});return out}
+function myGroups(h){
+  if(sortMode==='suit'){const by=[[],[],[],[]];for(const c of h)by[cs(c)].push(c);return by.filter(a=>a.length).map(a=>a.sort(bySR))}
+  if(sortMode==='rank')return [h.slice().sort(bySR)];
+  const A=arrange(h);return A.melds.map(m=>m.slice().sort(bySR)).concat(A.dead.length?[A.dead.slice().sort(bySR)]:[])}
+// the cards laid out at the end of a hand: melds, then laid-off cards, then deadwood
+function endGroups(s){const R=g.res,gs=[],mk=[];
+  if(R.void){const A=arrange(g.hands[s]);for(const m of A.melds){gs.push(m.slice().sort(bySR));mk.push('')}if(A.dead.length){gs.push(A.dead.slice().sort(bySR));mk.push('dw')}return [gs,mk]}
+  const k=s===R.k,melds=k?R.kMelds:R.dMelds,dead=k?R.kDead:R.dDead;
+  for(const m of melds){gs.push(m.slice().sort(bySR));mk.push('')}
+  if(!k&&R.lay.length){gs.push(R.lay.slice().sort(bySR));mk.push('lo')}
+  if(dead.length){gs.push(dead.slice().sort(bySR));mk.push('dw')}return [gs,mk]}
+function layout(noanim,dealing){if(!g||!g.hands)return;const q=geo(),me=g.me,op=oth(me),end=g.phase==='end';
+  TBL.style.height=q.H+'px';TBL.style.setProperty('--cw',q.cw+'px');TBL.style.setProperty('--ch',q.ch+'px');
+  if(noanim)TBL.classList.add('noanim');
+  const pos={},cls={};
+  g.stock.forEach((c,i)=>pos[c]={x:q.sx,y:q.yM,s:1,z:10+i,down:true,flat:i<g.stock.length-2});
+  g.pile.forEach((c,i)=>pos[c]={x:q.px,y:q.yM,s:1,z:100+i,down:c===g.knockC&&!end,flat:i<g.pile.length-2});
+  const place=(seat,groups,marks,y,s,down)=>{const xs=rowX(groups.map(a=>a.length),q.W,q.cw*s);let k=0;
+    groups.forEach((gr,gi)=>gr.forEach(c=>{pos[c]={x:xs[k],y,s,z:(seat===me?300:200)+k,down,o:k};if(marks&&marks[gi])cls[c]=marks[gi];k++}))};
+  if(end){const [go,mo]=endGroups(op),[gm,mm]=endGroups(me);place(op,go,mo,0,q.so,false);place(me,gm,mm,q.yH,1,false)}
+  else{place(op,[g.hands[op]],null,0,q.so,true);place(me,myGroups(g.hands[me]),null,q.yH,1,false);if(g.sel!=null&&pos[g.sel])pos[g.sel].y-=q.ch*.2}
+  const my=!end&&!g.over&&g.turn===me,top=g.pile[g.pile.length-1],P=g.phase;
+  const canTake=my&&top!=null&&(P==='first1'||P==='first2'||(P==='draw'&&!g.stockOnly)),canDraw=my&&P==='draw'&&g.stock.length;
+  const melded=new Set(!end&&sortMode==='melds'?arrange(g.hands[me]).melds.flat():[]);
+  for(let id=0;id<52;id++){const e=els[id],p=pos[id];if(!p){e.hidden=true;continue}e.hidden=false;
+    e.style.transitionDelay=dealing&&p.o!=null?(p.o*45+(p.z<300?20:0))+'ms':'';
+    e.style.transform=`translate(${p.x}px,${p.y}px) scale(${p.s})`;e.style.zIndex=p.z;e.classList.toggle('down',!!p.down);
+    e.classList.toggle('sel',!end&&id===g.sel);e.classList.toggle('new',!end&&id===g.newc&&g.hands[me].includes(id));
+    e.classList.toggle('tk',(canTake&&id===top)||(canDraw&&id===g.stock[g.stock.length-1]));
+    e.classList.toggle('mld',melded.has(id));e.classList.toggle('flat',!!p.flat);e.classList.toggle('dw',cls[id]==='dw');e.classList.toggle('lo',cls[id]==='lo');
+    e.setAttribute('aria-label',p.down?'Face-down card':cname(id))}
+  if(dealing)setTimeout(()=>{for(const e of els)e.style.transitionDelay=''},1400);
+  for(const [id,x] of [['slots',q.sx],['slotp',q.px]]){const s=$(id);s.style.transform=`translate(${x}px,${q.yM}px)`;s.hidden=end}
+  const n=$('stockn');n.style.transform=`translate(${q.sx}px,${q.yM+q.ch+4}px)`;n.textContent=end?'':g.stock.length;
+  if(noanim){TBL.getBoundingClientRect();TBL.classList.remove('noanim')}}
+addEventListener('resize',()=>{if(g&&g.hands)layout(true)});
+// every card back on the stock, without moving, ready to be dealt out
+function gather(){const q=geo();TBL.classList.add('noanim');TBL.style.setProperty('--cw',q.cw+'px');TBL.style.setProperty('--ch',q.ch+'px');
+  for(const e of els){e.hidden=false;e.classList.add('down');e.style.transform=`translate(${q.sx}px,${q.yM}px) scale(1)`}
+  TBL.getBoundingClientRect();TBL.classList.remove('noanim')}
+
+// ---------- rounds (a round is a whole game to 100) ----------
+function newRound(){
+  g.me=g.mode==='bot'?'a':g.seat;
+  Object.assign(g,{over:false,myRe:false,oppRe:false,score:{a:0,b:0},won:{a:0,b:0},dealNo:1,dealer:g.round%2?'b':'a',matchOver:false});
+  $('mkme').innerHTML='<rect x="22" y="8" width="56" height="84" rx="9" fill="#f7f4ec"/><text x="50" y="66" text-anchor="middle" font-size="48" fill="#d8392f">♥︎</text>';
+  $('mkopp').innerHTML='<rect x="22" y="8" width="56" height="84" rx="9" fill="#a51f2a" stroke="#f4efe4" stroke-width="6"/>';
+  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
+  deal();gather();requestAnimationFrame(()=>after(true))}
+function deal(){const d=g.mode==='net'?shuffled(seedOf(g.mid+'|'+g.round+'|'+g.dealNo)):shuffled(Math.random()*4294967296>>>0);
+  const nd=oth(g.dealer);g.hands={a:[],b:[]};for(let i=0;i<10;i++){g.hands[nd].push(d.pop());g.hands[g.dealer].push(d.pop())}
+  g.pile=[d.pop()];g.stock=d;g.turn=nd;g.phase='first1';
+  Object.assign(g,{drew:null,newc:null,sel:null,stockOnly:false,knockC:null,res:null,pick:{a:[],b:[]},dis:{a:[],b:[]},rdy:{a:false,b:false}})}
+function nextHand(){g.dealNo++;if(!g.res.void)g.dealer=oth(g.dealer);$('sub').textContent='';deal();gather();requestAnimationFrame(()=>after(true))}
+function after(dealing){layout(false,dealing);render();if(g.mode==='bot'&&!g.over&&g.phase!=='end'&&g.turn!==g.me)botMove()}
+// one move by either seat; false if it isn't allowed right now
+function act(m,who){if(!g||!g.hands||!m)return false;const P=g.phase,h=g.hands[who];
+  if(m.k==='next'){if(P!=='end'||g.matchOver||g.rdy[who]||m.h!==g.dealNo)return false;g.rdy[who]=true;if(g.rdy.a&&g.rdy.b)nextHand();else render();return true}
+  if(g.over||P==='end'||g.turn!==who)return false;
+  if(m.k==='pass'){if(P==='first1'){g.phase='first2';g.turn=oth(who)}else if(P==='first2'){g.phase='draw';g.turn=oth(who);g.stockOnly=true}else return false;blip(330,.05,'triangle',.04)}
+  else if(m.k==='take'){if(!(P==='first1'||P==='first2'||(P==='draw'&&!g.stockOnly))||!g.pile.length)return false;
+    const c=g.pile.pop();h.push(c);g.drew=c;g.newc=c;g.pick[who].push(c);g.phase='disc';g.stockOnly=false;blip(520,.05,'triangle',.05)}
+  else if(m.k==='stock'){if(P!=='draw'||!g.stock.length)return false;const c=g.stock.pop();h.push(c);g.drew=null;g.newc=c;g.phase='disc';g.stockOnly=false;blip(460,.05,'triangle',.05)}
+  else if(m.k==='disc'||m.k==='knock'){if(P!=='disc'||!h.includes(m.c)||m.c===g.drew)return false;const rest=h.filter(x=>x!==m.c);
+    if(m.k==='knock'&&deadwood(rest)>10)return false;
+    g.hands[who]=rest;g.pile.push(m.c);g.dis[who].push(m.c);g.sel=null;g.drew=null;g.newc=null;blip(380,.05,'triangle',.05);
+    if(m.k==='knock'){g.knockC=m.c;endHand(who);return true}
+    if(g.stock.length<=2){g.res={void:true};finishHand();return true}
+    g.turn=oth(who);g.phase='draw'}
+  else return false;
+  after();return true}
+function endHand(k){const d=oth(k),R=settle(g.hands[k],g.hands[d]);R.k=k;R.w=R.win==='k'?k:d;delete R.win;
+  g.score[R.w]+=R.pts;g.won[R.w]++;g.res=R;finishHand()}
+function finishHand(){g.phase='end';g.sel=null;g.rdy={a:false,b:false};
+  const w=['a','b'].find(s=>g.score[s]>=GOAL);
+  if(w){const l=oth(w),F={w,won:{a:g.won.a,b:g.won.b},shut:g.won[l]===0,tot:{}};F.tot[w]=g.score[w]+100+25*g.won[w];F.tot[l]=g.score[l]+25*g.won[l];if(F.shut)F.tot[w]*=2;g.res.fin=F;g.matchOver=true}
+  if(g.mode==='bot')g.rdy[oth(g.me)]=true;
+  layout();render();
+  if(!g.res.void){const mine=g.res.w===g.me;blip(mine?660:240,.18,'triangle',.07);if(mine)setTimeout(()=>blip(880,.2,'triangle',.07),120)}
+  if(w)endRound(w,'')}
+// ---------- what you see ----------
+function render(){if(!g||!g.hands)return;const me=g.me,op=oth(me),end=g.phase==='end',P=g.phase;
+  $('scme').textContent=g.score[me];$('scopp').textContent=g.score[op];
+  const dw=deadwood(g.hands[me]);
+  $('smme').textContent=end?'':'Deadwood '+dw;
+  $('smopp').textContent=end?'':g.dealer===op?'Dealer':'';
+  const myT=!g.over&&!end&&g.turn===me;
+  $('plme').classList.toggle('turn',myT);$('plopp').classList.toggle('turn',!g.over&&!end&&g.turn!==me);
+  if(!g.over){const st=$('status');st.className='status';
+    if(end){const R=g.res;st.textContent=R.void?'No score':R.gin?'Gin!':R.under?'Undercut!':'Knock!';if(!R.void)st.className='status '+(R.w===me?'win':'lose')}
+    else if(myT)st.textContent=P==='first1'||P==='first2'?'Take the up card or pass':P==='draw'?(g.stockOnly?'Draw from the stock':'Draw a card'):'Discard a card';
+    else st.textContent=g.oppName+"'s turn";
+    if(!myT||P!=='disc')$('substatus').textContent=''}
+  $('ctl').hidden=end;$('passbtn').hidden=!(myT&&(P==='first1'||P==='first2'));
+  let kc=null;if(myT&&P==='disc'){const h=g.hands[me];if(g.sel!=null&&g.sel!==g.drew&&deadwood(h.filter(x=>x!==g.sel))<=10)kc=g.sel;else{const b=bestDiscard(h,g.drew);if(b&&b.dw<=10)kc=b.c}}
+  g.kc=kc;const kb=$('knockbtn');kb.hidden=kc==null;if(kc!=null)kb.textContent=(deadwood(g.hands[me].filter(x=>x!==kc))?'Knock: discard ':'Gin: discard ')+cname(kc);
+  $('sortbtn').textContent=SORTN[sortMode];
+  $('res').hidden=!end;if(end){$('reslines').innerHTML=resHTML();const nb=$('nextbtn');nb.hidden=g.matchOver;nb.disabled=g.rdy[me];
+    if(!g.matchOver&&g.mode==='net')$('sub').textContent=g.rdy[me]&&!g.rdy[op]?'Waiting for '+g.oppName+'…':!g.rdy[me]&&g.rdy[op]?g.oppName+' is ready for the next hand.':''}}
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+function resHTML(){const R=g.res,me=g.me,op=oth(me),on=esc(g.oppName),L=[],line=(s,yours,theirs,cls)=>L.push(`<p${cls?' class="'+cls+'"':''}>${s===me?yours:theirs}</p>`);
+  if(R.void)L.push('<p class="big">The stock ran out. No one scores this hand.</p>');
+  else{const k=R.k,d=oth(k);
+    if(R.gin)line(k,'You went gin!',on+' went gin!','big');else line(k,'You knocked with '+R.kdw+' deadwood.',on+' knocked with '+R.kdw+' deadwood.','big');
+    const n=R.lay.length;if(n)line(d,n===1?'You laid off 1 card.':'You laid off '+n+' cards.',n===1?on+' laid off 1 card.':on+' laid off '+n+' cards.');
+    line(d,'You had '+R.ddw+' deadwood.',on+' had '+R.ddw+' deadwood.');
+    if(R.gin)L.push('<p>Gin bonus: +25</p>');if(R.under)L.push('<p>Undercut bonus: +25</p>');
+    line(R.w,'You score '+R.pts+'.',on+' scores '+R.pts+'.','big');
+    L.push('<p class="key"><span><i style="background:#3fa45a"></i>Laid off</span><span><i style="background:#8a8780"></i>Deadwood</span></p>')}
+  if(R.fin){const F=R.fin,w=F.w,l=oth(w);line(w,'You reached 100.',on+' reached 100.','big');
+    const rows=[['Game bonus',`+100`]];
+    for(const s of [w,l])if(F.won[s])rows.push([s===me?(F.won[s]===1?'You won 1 hand':'You won '+F.won[s]+' hands'):(F.won[s]===1?on+' won 1 hand':on+' won '+F.won[s]+' hands'),'+'+F.won[s]*25]);
+    if(F.shut)rows.push(['Shutout: score doubled','×2']);
+    rows.push(['<b>Final score</b>','']);rows.push(['You',F.tot[me]]);rows.push([on,F.tot[op]]);
+    L.push('<table>'+rows.map(r=>`<tr><td>${r[0]}</td><td>${r[1]}</td></tr>`).join('')+'</table>')}
+  return L.join('')}
+// ---------- your moves ----------
+TBL.addEventListener('click',e=>{const el=e.target.closest('.gc');if(!el||!g||!g.hands||g.over||g.turn!==g.me||g.phase==='end')return;
+  const id=+el.dataset.id,P=g.phase,top=g.pile[g.pile.length-1];
+  if(id===top&&(P==='first1'||P==='first2'||(P==='draw'&&!g.stockOnly))){commit({k:'take'});return}
+  if(P==='draw'&&g.stock.includes(id)){commit({k:'stock'});return}
+  if(P==='draw'&&g.stockOnly&&id===top){$('substatus').textContent='You both passed, so draw from the stock.';return}
+  if((P==='first1'||P==='first2')&&g.stock.includes(id)){$('substatus').textContent='Take the up card or pass.';return}
+  if(P==='disc'&&g.hands[g.me].includes(id)){
+    if(g.sel===id){if(id===g.drew){$('substatus').textContent="You can't throw back the card you just took.";blip(180,.1,'square',.03);return}commit({k:'disc',c:id});return}
+    g.sel=id;$('substatus').textContent='Tap it again to discard it.';blip(560,.03,'triangle',.03);layout();render()}});
+$('passbtn').onclick=()=>{if(g&&g.turn===g.me&&(g.phase==='first1'||g.phase==='first2'))commit({k:'pass'})};
+$('knockbtn').onclick=()=>{if(g&&g.kc!=null&&g.turn===g.me&&g.phase==='disc')commit({k:'knock',c:g.kc})};
+$('sortbtn').onclick=()=>{const o=['melds','suit','rank'];sortMode=o[(o.indexOf(sortMode)+1)%3];try{localStorage.setItem('gin-sort',sortMode)}catch(e){}if(g&&g.hands){layout();render()}};
+$('nextbtn').onclick=()=>{if(g&&g.phase==='end'&&!g.matchOver&&!g.rdy[g.me])commit({k:'next',h:g.dealNo})};
+function commit(m){if(g.mode==='net')g.link.send({t:'move',r:g.round,m});act(m,g.me)}
+function theirMove(m){if(!g||!m||typeof m.k!=='string')return;act(m,oth(g.me))}
+// rejoin: everything is in g; redraw it without moving cards, and redo your own moves
+function restoreView(){layout(true);render()}
+function replayOwn(m){if(m&&typeof m.k==='string')act(m,g.me)}
+function botKick(){if(!g.over&&g.phase!=='end'&&g.turn!==g.me)botMove()}
+// ---------- bots (see the rules section) ----------
+function botInfo(s){const o=oth(s);return {hand:g.hands[s],top:g.pile.length?g.pile[g.pile.length-1]:null,pile:g.pile,oppPick:g.pick[o].filter(c=>g.hands[o].includes(c)),oppDis:g.dis[o],stock:g.stock.length,level:g.level}}
+function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if(g!==gg||g.over||g.phase==='end'||g.turn===g.me)return;
+  const s=g.turn,I=botInfo(s),P=g.phase;let m;
+  if(P==='first1'||P==='first2')m=botTakes(I)?{k:'take'}:{k:'pass'};
+  else if(P==='draw')m=!g.stockOnly&&botTakes(I)?{k:'take'}:{k:'stock'};
+  else{const kc=botKnock(I,g.drew);m=kc!=null?{k:'knock',c:kc}:{k:'disc',c:botDiscard(I,g.drew)}}
+  act(m,s)},g.phase==='disc'?550+Math.random()*350:650+Math.random()*450)}
+// local tests: a look at the game
+if(location.hostname==='localhost'&&/[?&]gintest/.test(location.search))window.__gin={g:()=>g,act,arrange,settle};
+'''
+
+ICON = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#191919"/><g transform="rotate(-14 32 40)"><rect x="12" y="12" width="26" height="38" rx="4" fill="#a51f2a" stroke="#f4efe4" stroke-width="2.4"/></g><g transform="rotate(10 32 40)"><rect x="26" y="12" width="26" height="38" rx="4" fill="#f7f4ec"/><text x="30" y="25" font-family="Arial,sans-serif" font-weight="800" font-size="11" fill="#d8392f">A</text><text x="39" y="44" text-anchor="middle" font-family="Arial,sans-serif" font-size="15" fill="#d8392f">♥</text></g></svg>'''
