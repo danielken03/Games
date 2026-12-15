@@ -82,7 +82,11 @@
     for (const [re, order, out] of P) {
       const m = k.match(re);
       // the changing parts get translated too when they can be ("Sudoku", "3 solved"...)
-      if (m) return out.replace(/\{(\d)(?::(\w+))?\}/g, (x, n, c) => { const i = order.indexOf(+n); const v = i < 0 ? '' : m[i + 1]; const t = v.length < k.length ? tr(v, c || ctx) : null; return t != null ? t : v; });
+      if (!m) continue;
+      const r = out.replace(/\{(\d)(?::(\w+))?\}/g, (x, n, c) => { const i = order.indexOf(+n); const v = i < 0 ? '' : m[i + 1]; const t = v.length < k.length ? tr(v, c || ctx) : null; return t != null ? t : v; });
+      // a loose pattern (like "{0} · {1}") can split a line in the wrong place and change nothing; then keep looking,
+      // so the line's own parts still get translated one by one
+      if (r !== k) return r;
     }
     if (L.harvest) L.harvest.add(k);
     return null;
