@@ -346,13 +346,13 @@ function buildBoard(n,me){const key=n+':'+me;if(built===key)return;built=key;if(
     const pts=[tip,a,b],cx=(PX(tip)+PX(a)+PX(b))/3,cy=(PY(tip)+PY(a)+PY(b))/3;
     return pts.map(i=>{const dx=PX(i)-cx,dy=PY(i)-cy,l=Math.hypot(dx,dy),f=(l+S*.95)/l;return (cx+dx*f).toFixed(1)+','+(cy+dy*f).toFixed(1)}).join(' ')};
   const used=CC.LAYOUT[n];
-  svg.innerHTML=`<defs>${grads}<radialGradient id="wood" cx="45%" cy="38%" r="70%"><stop offset="0" stop-color="#c99a63"/><stop offset=".7" stop-color="#a8733f"/><stop offset="1" stop-color="#83552b"/></radialGradient>
+  svg.innerHTML=`<defs>${grads}<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd3a1"/><stop offset="1" stop-color="#dcb87d"/></linearGradient>
     <radialGradient id="hole" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a2412"/><stop offset="1" stop-color="#5a3a1e"/></radialGradient>
     <clipPath id="hexclip"><polygon points="${hex}"/></clipPath><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000" flood-opacity=".45"/></filter></defs>
     <g transform="rotate(${rot})">
     <polygon points="${hex}" fill="#5c3a1f" stroke="#4a2e18" stroke-width="10" stroke-linejoin="round"/>
     <polygon points="${hex}" fill="url(#wood)" transform="scale(.965)"/>
-    <g fill="none" stroke="#6e4522" stroke-opacity=".22" stroke-width="2" clip-path="url(#hexclip)">${grain}</g>
+    <g fill="none" stroke="#78502a" stroke-opacity=".14" stroke-width="2" clip-path="url(#hexclip)">${grain}</g>
     ${used.map((c,k)=>`<polygon points="${tri(c)}" fill="${MC[c]}" fill-opacity=".26" stroke="${MC[c]}" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>`).join('')}
     <g>${CC.HOLES.map((h,i)=>`<circle cx="${PX(i).toFixed(1)}" cy="${PY(i).toFixed(1)}" r="${S*.24}" fill="url(#hole)"/>`).join('')}</g>
     <g id="trail"></g><g id="marbles"></g><g id="marks"></g>
