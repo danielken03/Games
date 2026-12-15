@@ -117,7 +117,7 @@ main.wide{max-width:560px;padding-bottom:10px}
 .mbook::before,.mbook::after{content:"";position:absolute;width:11px;height:15px;border-radius:2.5px;background:var(--face);box-shadow:0 0 0 1px rgba(0,0,0,.35)}
 .mbook::before{left:0;top:2px;transform:rotate(-10deg)}.mbook::after{left:2px;top:0;transform:rotate(8deg)}
 .opp .w{position:absolute;top:4px;right:6px;font-size:.66rem;color:var(--faint);font-weight:700}
-.bub{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:.7rem;font-weight:800;background:var(--ink);color:var(--bg);border-radius:999px;padding:3px 9px;white-space:nowrap;z-index:3;pointer-events:none;animation:bub 2.6s ease-out both}
+.bub{position:absolute;top:-12px;left:50%;transform:translateX(-50%);font-size:.7rem;font-weight:800;background:var(--ink);color:var(--bg);border-radius:999px;padding:3px 9px;white-space:nowrap;z-index:3;pointer-events:none;animation:bub 3.4s ease-out both}
 .bub.fish{background:var(--sea);color:#fff}
 .bub.got{background:var(--online);color:#0b2a14}
 @keyframes bub{0%{opacity:0;transform:translate(-50%,6px) scale(.7)}8%{opacity:1;transform:translate(-50%,0) scale(1.05)}14%{transform:translate(-50%,0) scale(1)}85%{opacity:1}100%{opacity:0}}
@@ -447,7 +447,7 @@ function later(fn,ms){const gg=G;botTimers.push(setTimeout(()=>{if(G===gg)fn()},
 function runBots(){if(!G||!G.E)return;const E=G.E;if(E.phase!=='ask')return;
   const k=E.turn,s=E.seats[k];if(!s.bot)return;
   const key=E.seq+':'+k;if(G.botKey===key)return;G.botKey=key;const seq=E.seq;
-  later(()=>{if(E.seq!==seq||E.phase!=='ask'||E.turn!==k)return;E.act(k,botAsk(E,k,s.bot))},1300+Math.random()*700)}
+  later(()=>{if(E.seq!==seq||E.phase!=='ask'||E.turn!==k)return;E.act(k,botAsk(E,k,s.bot))},2800+Math.random()*800)}
 // bot games restored after a reload: the bot moves if it's its turn
 function botKick(){if(G)G.botKey=null;runBots()}
 // online: a player who runs out of time asks at random
@@ -484,7 +484,7 @@ function render(){
   const L=[...news].reverse().find(ev=>ev.a==='got'||ev.a==='fish'||ev.a==='lucky');
   // the asker says what they asked for; the one asked says "Go fish!" or hands them over
   if(L)bubbles={at:Date.now(),list:[[L.k,`Any ${RPL[L.r]}?`,''],[L.to,L.a==='got'?'Here you go!':'Go fish!',L.a==='got'?'got':'fish']]};
-  const bubOn=bubbles&&Date.now()-bubbles.at<2600?bubbles:null,bubAt=bubOn?Date.now()-bubOn.at:0;
+  const bubOn=bubbles&&Date.now()-bubbles.at<3400?bubbles:null,bubAt=bubOn?Date.now()-bubOn.at:0;
   // the others, in turn order after you
   const order=[];for(let i=1;i<n;i++)order.push((me+i)%n);
   const can=myTurn&&!pend&&!over;
@@ -679,7 +679,7 @@ setInterval(()=>{if(!G||!G.link)return;const a=G.link.ages||[];
 // the host re-sends the table every few seconds so the timer stays honest and nothing gets lost
 setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // speech bubbles fade on their own; redraw once they're done so they don't come back
-setInterval(()=>{if(bubbles&&Date.now()-bubbles.at>2700){bubbles=null;if(G&&V)render()}},500);
+setInterval(()=>{if(bubbles&&Date.now()-bubbles.at>3500){bubbles=null;if(G&&V)render()}},500);
 
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
