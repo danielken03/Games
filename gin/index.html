@@ -480,8 +480,12 @@ for(let id=0;id<52;id++){const e=document.createElement('div');e.className='gc n
 let sortMode='melds';try{sortMode=localStorage.getItem('gin-sort')||'melds'}catch(e){}
 const SORTN={melds:'Sort: melds',suit:'Sort: suits',rank:'Sort: ranks'};
 const bySR=(x,y)=>cr(x)-cr(y)||cs(x)-cs(y);
-function geo(){const W=TBL.clientWidth||360,cw=Math.max(40,Math.min(78,W/6.2)),ch=cw*1.4,so=.7,yM=ch*so+ch*.32,yH=yM+ch+ch*.4;
-  return {W,cw,ch,so,yM,yH,H:yH+ch+6,sx:W/2-cw*1.18,px:W/2+cw*.18}}
+// During play the table fills the screen down to the buttons: the other hand at the top, your hand at the bottom
+// and the deck in the middle. At the end of a hand it stays compact so the results box fits below it.
+function geo(){const W=TBL.clientWidth||360,cw=Math.max(40,Math.min(78,W/6.2)),ch=cw*1.4,so=.7,min=ch*so+ch*.32+ch+ch*.4+ch+6;
+  let H=min;if(g&&g.phase!=='end'){const top=TBL.getBoundingClientRect().top+scrollY;H=Math.max(min,innerHeight-top-$('ctl').offsetHeight-44)}
+  const yH=H-ch-6,yM=(ch*so+yH)/2-ch/2;
+  return {W,cw,ch,so,yM,yH,H,sx:W/2-cw*1.18,px:W/2+cw*.18}}
 // x of each card in a row made of groups, overlapped to fit, with a small gap between groups
 function rowX(sizes,W,w){const n=sizes.reduce((a,b)=>a+b,0);if(!n)return [];let gaps=sizes.length-1,gw=w*.3;
   let step=n>1?Math.min(w*.62,(W-w-gaps*gw)/(n-1)):0;if(step<w*.22){gw=0;step=n>1?Math.min(w*.62,(W-w)/(n-1)):0}
