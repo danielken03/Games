@@ -580,14 +580,14 @@ async function startBot(){
 $('playbot').onclick=startBot;
 function onEngine(resend){
   if(!G||!G.E)return;
-  if(G.mode==='host'){G.link.send({m:{t:'pub',s:G.E.pub()}});G.E.seats.forEach((s,k)=>{if(k&&!s.gone)G.link.send({to:k,m:{t:'hand',h:G.E.handOf(k)}})})}
+  if(G.mode==='host'){G.link.send({m:{t:'pub',s:G.E.pub()}},resend);G.E.seats.forEach((s,k)=>{if(k&&!s.gone)G.link.send({to:k,m:{t:'hand',h:G.E.handOf(k)}},resend)})}
   show(G.E.pub(),G.E.handOf(G.me));if(!resend)runBot()}
 function runBot(){if(!G||!G.E)return;const E=G.E;if(E.over)return;const k=E.turn,s=E.seats[k];if(!s.bot)return;
   clearTimeout(G.botTurn);const gg=G,rd=E.round,tk=E.turn;
   G.botTurn=setTimeout(()=>{if(G!==gg||E.over||E.turn!==tk||E.round!==rd)return;
     const ch=botChoose(E,k,s.bot);const r=E.act(k,ch);if(!r.ok)E.act(k,{a:'pass'})},900+Math.random()*900)}
 // my own moves: straight into the engine, or sent to the host
-function act(a){if(!G)return;if(G.E){const r=G.E.act(G.me,a);if(r&&r.err)showErr(r.err)}else G.link.send({to:0,m:{t:'act',a}})}
+function act(a){if(!G)return;if(G.E){const r=G.E.act(G.me,a);if(r&&r.err)showErr(r.err)}else{G.link.send({to:0,m:{t:'act',a}});G.link.burst(4000)}}
 
 // ---------- drawing ----------
 let V=null,H={rack:[]};
@@ -899,16 +899,20 @@ $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').cl
 // ---------- online: playing ----------
 // t.cur is how far into the table's message log this page has handled; it's saved with the game so a
 // reloaded page picks up exactly where it stopped (the log is kept on the server for 3 hours)
-function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false,busy:false,ages:[]};
-  t.send=m=>{if(!t.closed)t.out.push(m)};
+// messages go out the moment they are queued (not on the next 0.4 s check), and after your own move the page checks
+// every 0.12 s for a few seconds so the host's reply (your new tiles) shows up quickly. Background checks stay at 0.4 s.
+function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false,busy:false,ages:[],fastUntil:0};
+  t.send=(m,quiet)=>{if(t.closed)return;t.out.push(m);if(!quiet)t.soon()};
+  t.soon=()=>{if(t.closed)return;if(t.busy)t.again=true;else t.tick()};
+  t.burst=ms=>{t.fastUntil=Math.max(t.fastUntil,Date.now()+ms);t.soon()};
   t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
     try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];
       if(!t.closed)for(const e of j.msgs||[]){t.cur=e.n+1;if(!(window.Emote&&Emote.take(e.m,V&&V.seats&&V.seats[e.from]&&V.seats[e.from].name,e.from===G.me,e.from)))onNet(e)}
       if(!t.closed){t.cur=j.next;wsSave()}}
     catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
-    t.busy=false};
-  t.timer=setInterval(t.tick,400);t.tick();if(window.Emote)Emote.link(t,e=>({m:{t:'emote',e}}));
-  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
+    t.busy=false;if(t.again&&!t.closed){t.again=false;setTimeout(t.tick,0)}};
+  t.timer=setInterval(t.tick,400);t.fast=setInterval(()=>{if(Date.now()<t.fastUntil)t.tick()},120);t.tick();if(window.Emote)Emote.link(t,e=>({m:{t:'emote',e}}));
+  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer);clearInterval(t.fast)};
   return t}
 async function beginOnline(j){
   G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();
