@@ -1403,7 +1403,7 @@ window.LANG_DICT={
 "The knocker scores the difference in deadwood. If the other player has the same or less, it's an <b>undercut</b>: they score the difference plus 25. Gin scores 25 plus the other player's deadwood.":"敲牌者得到双方散牌点数之差。如果另一方的散牌相同或更少，就是<b>反超</b>：对方得到差值再加 25 分。金牌得 25 分加上对方的散牌点数。",
 "If the stock is down to 2 cards and nobody has knocked, the hand is void and dealt again.":"如果牌堆只剩 2 张牌还没人敲牌，这一手作废并重新发牌。",
 "The first to 100 wins the game and gets 100 more, plus 25 for every hand they won. A game won without the loser taking a single hand scores double.":"先到 100 分的玩家赢得整局，额外加 100 分，每赢一手再加 25 分。如果输家一手都没赢，赢家得分翻倍。",
-"Tap a card to pick it, then tap it again or tap the discard pile to discard it. Green bars mark your melds.":"点一张牌选中它，再点一次或点弃牌堆就弃掉。绿色横条标出你的牌组。",
+"Tap a card to pick it, then tap it again or tap the discard pile to discard it. Your melds are tinted: the first blue, the second red and the third yellow.":"点一张牌选中它，再点一次或点弃牌堆就弃掉。你的牌组会染上颜色：第一组蓝色，第二组红色，第三组黄色。",
 "Sort: melds":"排序：牌组",
 "Sort: suits":"排序：花色",
 "Sort: ranks":"排序：点数",

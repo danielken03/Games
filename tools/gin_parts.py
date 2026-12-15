@@ -18,7 +18,8 @@ CSS = C.CSS + r'''
 .gc.sel{box-shadow:0 0 0 3px var(--accent),0 6px 14px rgba(0,0,0,.5)}
 .gc.new:not(.sel){box-shadow:0 0 0 2px #7cc4ff,0 1px 2px rgba(0,0,0,.45)}
 .gc.tk{box-shadow:0 0 0 3px var(--accent),0 0 16px rgba(255,209,102,.55);cursor:pointer}
-.gc.mld::before{content:'';position:absolute;left:14%;right:14%;bottom:4%;height:4.5%;border-radius:3px;background:#3fa45a}
+.gc.h0::before,.gc.h1::before,.gc.h2::before{content:'';position:absolute;inset:0;pointer-events:none}
+.gc.h0::before{background:rgba(59,130,246,.30)}.gc.h1::before{background:rgba(229,57,53,.26)}.gc.h2::before{background:rgba(250,204,21,.36)}
 .gc.dw::after{content:'';position:absolute;inset:0;background:rgba(25,25,25,.38)}
 .gc.lo{box-shadow:0 0 0 3px #3fa45a,0 1px 2px rgba(0,0,0,.45)}
 .slot{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.12);border:2px dashed var(--line2);box-sizing:border-box}
@@ -60,7 +61,7 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>The knocker scores the difference in deadwood. If the other player has the same or less, it's an <b>undercut</b>: they score the difference plus 25. Gin scores 25 plus the other player's deadwood.</li>
     <li>If the stock is down to 2 cards and nobody has knocked, the hand is void and dealt again.</li>
     <li>The first to 100 wins the game and gets 100 more, plus 25 for every hand they won. A game won without the loser taking a single hand scores double.</li>
-    <li>Tap a card to pick it, then tap it again or tap the discard pile to discard it. Green bars mark your melds.</li>
+    <li>Tap a card to pick it, then tap it again or tap the discard pile to discard it. Your melds are tinted: the first blue, the second red and the third yellow.</li>
   </ul>
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
@@ -95,9 +96,9 @@ function myGroups(h){
   const A=arrange(h);return A.melds.map(m=>m.slice().sort(bySR)).concat(A.dead.length?[A.dead.slice().sort(bySR)]:[])}
 // the cards laid out at the end of a hand: melds, then laid-off cards, then deadwood
 function endGroups(s){const R=g.res,gs=[],mk=[];
-  if(R.void){const A=arrange(g.hands[s]);for(const m of A.melds){gs.push(m.slice().sort(bySR));mk.push('')}if(A.dead.length){gs.push(A.dead.slice().sort(bySR));mk.push('dw')}return [gs,mk]}
+  if(R.void){const A=arrange(g.hands[s]);A.melds.forEach((m,i)=>{gs.push(m.slice().sort(bySR));mk.push('h'+i)});if(A.dead.length){gs.push(A.dead.slice().sort(bySR));mk.push('dw')}return [gs,mk]}
   const k=s===R.k,melds=k?R.kMelds:R.dMelds,dead=k?R.kDead:R.dDead;
-  for(const m of melds){gs.push(m.slice().sort(bySR));mk.push('')}
+  melds.forEach((m,i)=>{gs.push(m.slice().sort(bySR));mk.push('h'+i)})
   if(!k&&R.lay.length){gs.push(R.lay.slice().sort(bySR));mk.push('lo')}
   if(dead.length){gs.push(dead.slice().sort(bySR));mk.push('dw')}return [gs,mk]}
 function layout(noanim,dealing){if(!g||!g.hands)return;const q=geo(),me=g.me,op=oth(me),end=g.phase==='end';
@@ -112,13 +113,14 @@ function layout(noanim,dealing){if(!g||!g.hands)return;const q=geo(),me=g.me,op=
   else{place(op,[g.hands[op]],null,0,q.so,true);place(me,myGroups(g.hands[me]),null,q.yH,1,false);if(g.sel!=null&&pos[g.sel])pos[g.sel].y-=q.ch*.2}
   const my=!end&&!g.over&&g.turn===me,top=g.pile[g.pile.length-1],P=g.phase;
   const canTake=my&&top!=null&&(P==='first1'||P==='first2'||(P==='draw'&&!g.stockOnly)),canDraw=my&&P==='draw'&&g.stock.length,canDrop=my&&P==='disc'&&g.sel!=null&&g.sel!==g.drew;
-  const melded=new Set(!end&&sortMode==='melds'?arrange(g.hands[me]).melds.flat():[]);
+  // melds are tinted: the first blue, the second red, the third yellow
+  const hue={};if(!end)arrange(g.hands[me]).melds.forEach((m,i)=>m.forEach(c=>hue[c]=i));else for(const c in cls)if(/^h\d$/.test(cls[c]))hue[c]=+cls[c][1];
   for(let id=0;id<52;id++){const e=els[id],p=pos[id];if(!p){e.hidden=true;continue}e.hidden=false;
     e.style.transitionDelay=dealing&&p.o!=null?(p.o*45+(p.z<300?20:0))+'ms':'';
     e.style.transform=`translate(${p.x}px,${p.y}px) scale(${p.s})`;e.style.zIndex=p.z;e.classList.toggle('down',!!p.down);
     e.classList.toggle('sel',!end&&id===g.sel);e.classList.toggle('new',!end&&id===g.newc&&g.hands[me].includes(id));
     e.classList.toggle('tk',((canTake||canDrop)&&id===top)||(canDraw&&id===g.stock[g.stock.length-1]));
-    e.classList.toggle('mld',melded.has(id));e.classList.toggle('flat',!!p.flat);e.classList.toggle('dw',cls[id]==='dw');e.classList.toggle('lo',cls[id]==='lo');
+    for(let i=0;i<3;i++)e.classList.toggle('h'+i,hue[id]===i);e.classList.toggle('flat',!!p.flat);e.classList.toggle('dw',cls[id]==='dw');e.classList.toggle('lo',cls[id]==='lo');
     e.setAttribute('aria-label',p.down?'Face-down card':cname(id))}
   if(dealing)setTimeout(()=>{for(const e of els)e.style.transitionDelay=''},1400);
   for(const [id,x] of [['slots',q.sx],['slotp',q.px]]){const s=$(id);s.style.transform=`translate(${x}px,${q.yM}px)`;s.hidden=end;if(id==='slotp')s.classList.toggle('drop',canDrop&&top==null)}
@@ -237,7 +239,7 @@ function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if
   if(P==='first1'||P==='first2')m=botTakes(I)?{k:'take'}:{k:'pass'};
   else if(P==='draw')m=!g.stockOnly&&botTakes(I)?{k:'take'}:{k:'stock'};
   else{const kc=botKnock(I,g.drew);m=kc!=null?{k:'knock',c:kc}:{k:'disc',c:botDiscard(I,g.drew)}}
-  act(m,s)},g.phase==='disc'?550+Math.random()*350:650+Math.random()*450)}
+  act(m,s)},g.phase==='disc'?1200+Math.random()*500:1400+Math.random()*700)}
 // local tests: a look at the game
 if(location.hostname==='localhost'&&/[?&]gintest/.test(location.search))window.__gin={g:()=>g,act,arrange,settle};
 '''
