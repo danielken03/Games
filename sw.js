@@ -43,7 +43,7 @@ self.addEventListener('fetch', e => {
   if (req.method !== 'GET') return;
   const url = new URL(req.url);
   if (url.origin === location.origin) {
-    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/__/')) return;   // live only
+    if (url.pathname.startsWith('/api/') || url.pathname.startsWith('/__/') || url.pathname.startsWith('/_vercel/')) return;   // live only (/_vercel/ is Vercel Analytics)
     const key = url.pathname.endsWith('/index.html') ? url.pathname.slice(0, -10) : url.pathname;
     e.respondWith(netFirst(req, key));
   } else if (CDN.test(req.url)) {
