@@ -1160,6 +1160,7 @@ window.LANG_DICT={
 "Remove {0} from favourites":"把{0}移出收藏",
 "{0} is reconnecting… {1}":"{0} 正在重新连接… {1}",
 "Leave this game?":"离开这局游戏吗？",
+"Your game will be lost.":"这局游戏将会丢失。",
 "Leaving ends the match, and the other player wins.":"离开会结束本局，对方获胜。",
 "Stay":"留下",
 "You were away too long. {0} wins.":"你离开太久了。{0} 获胜。",
