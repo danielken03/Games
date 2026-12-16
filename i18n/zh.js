@@ -1002,6 +1002,7 @@ window.LANG_DICT={
 "{0}: {1} is East":"{0}：{1} 是东家",
 "Rolled {0}":"掷出 {0}",
 "Rolling the dice…":"正在掷骰子…",
+"Dealing the tiles…":"正在发牌…",
 "{0} are East and start.":"{0} 是东家，先出牌。",
 "You are East and start.":"你是东家，先出牌。",
 "{0} threw {1}.":"{0} 打出了 {1}。",

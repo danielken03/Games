@@ -194,6 +194,9 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .hand .tile.sel,.hand .tile.sel:hover{translate:0 -14px;outline:3px solid var(--accent);outline-offset:1px}
 .hand .tile.mark{translate:0 -6px;box-shadow:0 0 0 2px var(--accent),0 calc(var(--w)*.07) 0 #2b7a55}
 .hand .tile.fresh{animation:fresh .35s cubic-bezier(.2,.8,.3,1)}
+.hand .tile.flip{animation:flip .4s ease-out both}
+@keyframes flip{from{transform:rotateY(90deg);filter:brightness(.6)}to{transform:none}}
+.flyer{position:fixed;left:0;top:0;z-index:60;display:flex;gap:1px;pointer-events:none;--w:14px}
 @keyframes fresh{from{transform:translateY(-30px);opacity:0}to{transform:none;opacity:1}}
 .bar{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:46px;align-items:center}
 .bar .btn{width:auto;padding:11px 16px;flex:0 1 auto}
@@ -218,7 +221,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .scores .d.pos{color:#7fe39b}.scores .d.neg{color:#ff9a9a}
 .scores .s{font-family:var(--display);font-weight:800;text-align:right;min-width:3.5em}
 .scores .me{color:var(--accent)}
-@media (prefers-reduced-motion:reduce){.dice.rolling .die{animation:none}.pool .tile.new,.hand .tile.fresh,.claimtag{animation:none}.hand .tile{transition:none}}
+@media (prefers-reduced-motion:reduce){.hand .tile.flip{animation:none}.dice.rolling .die{animation:none}.pool .tile.new,.hand .tile.fresh,.claimtag{animation:none}.hand .tile{transition:none}}
 @media (min-width:600px){.opp .nm{font-size:.82rem}.mini{--w:15px}}
 </style>
 <script src="/firebase-config.js"></script>
@@ -602,7 +605,7 @@ function later(fn,ms){const gg=G;botTimers.push(setTimeout(()=>{if(G===gg)fn()},
 function runBots(){if(!G||!G.E)return;const E=G.E;
   if(E.phase==='discard'){const k=E.turn,s=E.seats[k];if(!s.bot)return;
     const key=E.seq+':'+k;if(G.botKey===key)return;G.botKey=key;const seq=E.seq;
-    later(()=>{if(E.seq!==seq||E.phase!=='discard'||E.turn!==k)return;botTurn(E,k,s.bot)},2300+Math.random()*1000+(E.last&&E.last.a==='deal'?1400:0))}
+    later(()=>{if(E.seq!==seq||E.phase!=='discard'||E.turn!==k)return;botTurn(E,k,s.bot)},2300+Math.random()*1000+(E.last&&E.last.a==='deal'?5200:0))}
   else if(E.phase==='claim'&&E.claim){const C=E.claim;
     for(const kk in C.opts){const k=+kk,s=E.seats[k];if(!s.bot||C.resp[k]!=null)continue;const key=C.id+':'+k;G.claimDone=G.claimDone||new Set();if(G.claimDone.has(key))continue;G.claimDone.add(key);
       later(()=>{if(E.claim!==C||C.resp[k]!=null)return;E.act(k,botClaim(E,k,s.bot,C.opts[k]))},1000+Math.random()*700)}}}
@@ -624,11 +627,11 @@ function meldHTML(m,won){if(m.k<0||m.concealed&&m.k<0)return `<span class="grp">
 const flowersHTML=f=>f.length?`<span class="grp fl">${f.map(x=>T(x)).join('')}</span>`:'';
 function show(pub,hand){V=pub;if(hand)H=hand;render()}
 function render(){
-  if(!G||!V)return;const me=G.me,mySeat=V.seats[me],over=V.phase==='over';
+  if(!G||!V)return;introCheck();const me=G.me,mySeat=V.seats[me],over=V.phase==='over';
   const fresh=V.seq!==prevSeq;prevSeq=V.seq;
   // top line
   $('inforound').innerHTML=`<b>${MJ.WIND[V.roundWind%4]} round</b> · Hand ${V.handNo}`;
-  $('infowall').innerHTML=`Wall <b>${V.wall}</b>`;
+  $('infowall').innerHTML=`Wall <b>${IN?(V.wallTotal||144)-IN.front:V.wall}</b>`;
   // opponents: left, across, right
   const claimer=V.last&&['pung','kong','chow'].includes(V.last.a)?V.last.k:-1;
   $('opps').innerHTML=[3,2,1].map(p=>{const k=(me+p)%4,s=V.seats[k];
@@ -636,8 +639,8 @@ function render(){
     const tag=fresh&&claimer===k?`<span class="claimtag">${V.last.a[0].toUpperCase()+V.last.a.slice(1)}!</span>`:'';
     const lvc=s.bot&&!s.gone?` data-lvl="${s.bot}" title="${LV[s.bot]} bot"`:'';
     return `<div class="opp${V.turn===k&&!over&&V.phase!=='claim'?' turn':''}${s.gone?' out':''}" data-k="${k}">${tag}<div class="r1"><span class="av"${lvc}>${av}</span><span class="nm">${esc(s.name)}</span></div>
-      <div class="r2"><span class="wind${s.wind===0?' dealer':''}" title="${MJ.WIND[s.wind]}${s.wind===0?' (dealer)':''}">${WZ[s.wind]}</span><span class="score${s.score<0?' neg':''}">${s.score}</span><span class="ct"><i></i>${s.count}</span></div>
-      <div class="mini">${s.melds.map(m=>meldHTML(m)).join('')}${flowersHTML(s.flowers)}</div></div>`}).join('');
+      <div class="r2"><span class="wind${s.wind===0?' dealer':''}" title="${MJ.WIND[s.wind]}${s.wind===0?' (dealer)':''}">${WZ[s.wind]}</span><span class="score${s.score<0?' neg':''}">${s.score}</span><span class="ct"><i></i>${IN?IN.counts[k]:s.count}</span></div>
+      <div class="mini">${s.melds.map(m=>meldHTML(m)).join('')}${IN?'':flowersHTML(s.flowers)}</div></div>`}).join('');
   renderWall();
   // discards
   const hot=V.claim?V.claim.from:(V.last&&V.last.a==='discard'?V.last.k:-1);
@@ -652,7 +655,7 @@ function render(){
   const lt=V.claim?V.claim.tile:(V.last&&V.last.a==='discard'&&V.phase!=='discard'?V.last.tile:null);
   $('lastd').innerHTML=lt!=null?T(lt)+`<span>${V.claim&&V.claim.kind==='rob'?'Added to kong':'From '+esc(V.claim?nameOf(V.claim.from):nameOf(V.last.k))}</span>`:'';
   // my sets and flowers
-  $('mine').innerHTML=`<span class="wind${mySeat.wind===0?' dealer':''}" title="${MJ.WIND[mySeat.wind]}">${WZ[mySeat.wind]}</span><span class="score${mySeat.score<0?' neg':''}">${mySeat.score}</span><div class="mini">${mySeat.melds.map(m=>meldHTML(m)).join('')}${flowersHTML(mySeat.flowers)}</div>`;
+  $('mine').innerHTML=`<span class="wind${mySeat.wind===0?' dealer':''}" title="${MJ.WIND[mySeat.wind]}">${WZ[mySeat.wind]}</span><span class="score${mySeat.score<0?' neg':''}">${mySeat.score}</span><div class="mini">${mySeat.melds.map(m=>meldHTML(m)).join('')}${IN?'':flowersHTML(mySeat.flowers)}</div>`;
   // result
   $('board').hidden=over;$('result').hidden=!over;
   if(over)renderResult();
@@ -660,7 +663,7 @@ function render(){
 // which stacks are still there: the wall starts at the dealer's side, at the dice break, and goes clockwise
 let wallKey='';
 function renderWall(){
-  const total=V.wallTotal||144,S=total/2,per=S/4,back=V.wallBack||0,front=Math.max(0,total-V.wall-back);
+  const total=V.wallTotal||144,S=total/2,per=S/4,back=IN?0:V.wallBack||0,front=IN?IN.front:Math.max(0,total-V.wall-back);
   const key=[total,front,back,V.wallBreak,V.dealer,G.me,V.handNo,V.phase==='over'].join(':');if(key===wallKey)return;wallKey=key;
   const rem=new Array(S).fill(2);let f=front;for(let j=0;f>0&&j<S;j++){const t=Math.min(2,f);rem[j]-=t;f-=t}
   let b=back;for(let j=S-1;b>0&&j>=0;j--){const t=Math.min(rem[j],b);rem[j]-=t;b-=t}
@@ -683,10 +686,35 @@ function renderDice(){
   el.classList.add('rolling');cap.textContent='Rolling the dice…';let n=0;
   const spin=()=>{el.innerHTML=[0,0,0].map(()=>dieHTML(1+(Math.random()*6|0))).join('');blip(700+Math.random()*500,.03,'square',.02)};spin();
   diceTimer=setInterval(()=>{if(++n>=9){clearInterval(diceTimer);diceTimer=null;done();return}spin()},100)}
+// ---------- the deal: full wall, dice, then tiles fly out four at a time (three times round), one each, and one more for East ----------
+let IN=null,introDone='',flipNext=false;
+function introCheck(){
+  const key=V.gameNo+':'+V.handNo;
+  if(IN&&IN.key!==key){clearTimeout(IN.timer);IN=null}
+  if(IN||introDone===key)return;
+  if(!(V.last&&V.last.a==='deal'&&V.phase==='discard')){introDone=key;return}
+  const steps=[];for(let r=0;r<3;r++)for(let j=0;j<4;j++)steps.push({k:(V.dealer+j)%4,n:4});
+  for(let j=0;j<4;j++)steps.push({k:(V.dealer+j)%4,n:1});steps.push({k:V.dealer,n:1});
+  const quick=matchMedia('(prefers-reduced-motion: reduce)').matches,lead=quick?400:1350,gap=quick?40:170;
+  IN={key,i:0,front:0,counts:[0,0,0,0]};wallKey='';
+  const step=()=>{if(!IN||IN.key!==key)return;const s=steps[IN.i++];if(!quick)flyTiles(s.k,s.n);IN.front+=s.n;IN.counts[s.k]+=s.n;blip(1200+Math.random()*300,.025,'square',.02);render();
+    if(IN.i<steps.length)IN.timer=setTimeout(step,gap);
+    else IN.timer=setTimeout(()=>{if(!IN||IN.key!==key)return;IN=null;introDone=key;flipNext=true;wallKey='';prevHandKey='';render()},quick?100:500)};
+  IN.timer=setTimeout(step,lead)}
+function flyTiles(k,n){
+  const src=document.querySelector('.wall i.next')||$('mid');
+  const dst=k===G.me?$('hand'):document.querySelector(`.opp[data-k="${k}"] .ct`);
+  if(!src||!dst)return;const a=src.getBoundingClientRect(),b=dst.getBoundingClientRect();
+  const f=document.createElement('div');f.className='flyer';f.innerHTML=Array(n).fill(T(-1)).join('');document.body.appendChild(f);
+  const w=f.getBoundingClientRect();const x0=a.left+a.width/2-w.width/2,y0=a.top+a.height/2-w.height/2,x1=b.left+b.width/2-w.width/2,y1=b.top+b.height/2-w.height/2;
+  const an=f.animate([{transform:`translate(${x0}px,${y0}px) scale(.7)`,opacity:.9},{transform:`translate(${x1}px,${y1}px) scale(${k===G.me?1.4:.8})`,opacity:1}],{duration:360,easing:'cubic-bezier(.3,.7,.3,1)',fill:'forwards'});
+  an.onfinish=()=>f.remove();setTimeout(()=>f.remove(),900)}
 const nameOf=k=>k===G.me?'you':V.seats[k].name;
 function renderHand(){
   const me=G.me,myTurn=V.phase==='discard'&&V.turn===me,el=$('hand');
   if(V.phase==='over'){el.innerHTML='';el.classList.remove('go');return}
+  if(IN){el.classList.remove('go');el.innerHTML=Array(IN.counts[me]).fill(T(-1)).join('');return}
+  const reveal=flipNext;flipNext=false;
   let tiles=H.tiles.slice();const drawn=H.drawn;
   if(pend!=null){tiles=without(tiles,pend.k)}
   let rest=tiles;if(drawn!=null&&tiles.includes(drawn))rest=without(tiles,drawn);
@@ -695,17 +723,17 @@ function renderHand(){
   const key=tiles.join(',');const changed=key!==prevHandKey;prevHandKey=key;
   const can=myTurn&&pend==null;el.classList.toggle('go',can);
   const mark=H.claim?H.claim.tile:-9;
-  el.innerHTML=rest.map((t,i)=>T(t,(t===sel&&can?'sel':'')+(t===mark?' mark':''),`data-i="${i}"`)).join('')+(drawn!=null&&tiles.includes(drawn)?T(drawn,'drawn'+(drawn===sel&&can?' sel':'')+(changed?' fresh':''),'data-d="1"'):'');
+  el.innerHTML=rest.map((t,i)=>T(t,(t===sel&&can?'sel':'')+(t===mark?' mark':'')+(reveal?' flip':''),`data-i="${i}" style="${reveal?`animation-delay:${i*35}ms`:''}"`)).join('')+(drawn!=null&&tiles.includes(drawn)?T(drawn,'drawn'+(drawn===sel&&can?' sel':'')+(changed?' fresh':''),'data-d="1"'):'');
   // one selected copy only
   let seenSel=false;for(const t of el.querySelectorAll('.tile.sel')){if(seenSel)t.classList.remove('sel');seenSel=true}
   for(const t of el.querySelectorAll('.tile'))t.onclick=()=>tapTile(+t.dataset.k)}
-function tapTile(k){if(!G||!V||V.phase!=='discard'||V.turn!==G.me||pend!=null)return;
+function tapTile(k){if(!G||!V||IN||V.phase!=='discard'||V.turn!==G.me||pend!=null)return;
   if(sel===k){throwTile(k);return}sel=k;renderHand();blip(440,.03,'triangle',.03)}
 function throwTile(k){sel=null;if(G.E){act({a:'discard',tile:k});return}
   const p={k,n:H.tiles.length};pend=p;setTimeout(()=>{if(pend===p){pend=null;render()}},4000);act({a:'discard',tile:k});render()}
 function renderBar(){
   const bar=$('bar'),me=G.me,out=[];
-  if(V.phase==='over'){bar.innerHTML='';return}
+  if(V.phase==='over'||IN){bar.innerHTML='';return}
   const C=H.claim;
   if(C&&V.phase==='claim'){
     out.push(`<div class="lbl">${T(C.tile)}<span>${C.kind==='rob'?esc(nameOf(C.from))+' is adding it to a kong':'From '+esc(nameOf(C.from))}</span></div>`);
@@ -738,6 +766,7 @@ function describe(l){if(!l)return '';const who=k=>k===G.me?'You':V.seats[k].name
 function renderStatus(){
   const st=$('status'),sub=$('substatus'),me=G.me;st.className='status';
   if(V.phase==='over'){st.textContent='';sub.textContent='';$('timer').hidden=true;return}
+  if(IN){st.textContent=IN.front?'Dealing the tiles…':'Rolling the dice…';sub.textContent=IN.front?describe(V.last):'';$('timer').hidden=true;return}
   if(V.phase==='claim'){const mine=H.claim;st.textContent=mine?'Take it?':'Waiting on the others…';sub.textContent=describe(V.last)}
   else if(V.turn===me){st.textContent=pend!=null?'…':'Your turn';
     const S=H.self;sub.textContent=S&&S.low!=null?`Your hand is complete, but only ${S.low} faan. You need ${V.opt.minFaan}.`:(sel!=null?'Tap it again to throw it.':'Pick a tile to throw away.')}
