@@ -454,7 +454,7 @@ function Engine(seats,opt,emit){
     E.claim={tile,from,kind,opts:{},resp:{},id:++E.claimId};
     let any=false;
     for(let i=1;i<4;i++){const k=(from+i)%4,o={};
-      const w=E.winInfo(k,tile,kind==='rob'?'rob':'discard');if(w&&w.ok)o.win=w.faan;
+      const w=E.winInfo(k,tile,kind==='rob'?'rob':'discard');if(w&&w.ok)o.win=w.faan;else if(w)o.low=w.faan;
       if(kind==='discard'&&E.wall.length){const c=cnt(k,tile);if(c>=2)o.pung=true;if(c>=3)o.kong=true;
         if(i===1&&tile<27){const ch=[];for(const s of [tile-2,tile-1,tile]){if(s<0||(s/9|0)!==(tile/9|0)||s%9>6)continue;
           if([s,s+1,s+2].filter(x=>x!==tile).every(x=>E.hands[k].includes(x)))ch.push(s)}if(ch.length)o.chow=ch}}
@@ -709,6 +709,7 @@ function renderBar(){
   if(C&&V.phase==='claim'){
     out.push(`<div class="lbl">${T(C.tile)}<span>${C.kind==='rob'?esc(nameOf(C.from))+' is adding it to a kong':'From '+esc(nameOf(C.from))}</span></div>`);
     if(C.win!=null)out.push(`<button class="btn win" data-c="win" type="button">Win · ${C.win} faan</button>`);
+    else if(C.low!=null)out.push(`<div class="lbl">That tile finishes your hand, but it's only worth ${C.low} faan. You need ${V.opt.minFaan} to win.</div>`);
     if(C.kong)out.push(`<button class="btn" data-c="kong" type="button">Kong</button>`);
     if(C.pung)out.push(`<button class="btn" data-c="pung" type="button">Pung</button>`);
     if(C.chow)for(const s of C.chow)out.push(`<button class="btn" data-c="chow" data-s="${s}" type="button">Chow ${[s,s+1,s+2].map(x=>T(x)).join('')}</button>`);

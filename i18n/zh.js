@@ -1009,6 +1009,7 @@ window.LANG_DICT={
 "Take it?":"要拿吗？",
 "Waiting on the others…":"等待其他玩家…",
 "Your hand is complete, but only {0} faan. You need {1}.":"你的牌已经成型，但只有 {0} 番。需要 {1} 番。",
+"That tile finishes your hand, but it's only worth {0} faan. You need {1} to win.":"这张牌能让你的牌成型，但只有 {0} 番。需要 {1} 番才能胡。",
 "Tap it again to throw it.":"再点一次把它打出。",
 "Pick a tile to throw away.":"选一张牌打出。",
 "Drawn hand":"流局",
