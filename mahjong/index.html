@@ -258,7 +258,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
         <div class="seg" role="radiogroup" id="optlen"><button type="button" role="radio" data-v="east">East round</button><button type="button" role="radio" data-v="full">Full game</button></div></div>
       <div class="optrow"><span>Flower tiles</span>
         <div class="seg" role="radiogroup" id="optflowers"><button type="button" role="radio" data-v="1">With flowers</button><button type="button" role="radio" data-v="0">No flowers</button></div></div>
-      <p class="hint">Used for bot games and rooms you make. 3 faan minimum to win.</p>
+      <p class="hint">Used for bot games and rooms you make. First to finish a hand wins.</p>
     </div>
     <div class="panel">
       <h2>Play online</h2>
@@ -386,6 +386,7 @@ paintBotTable();if(window.Acct)Acct.on(paintBotTable);
 // Everyone else sees only the public table plus their own tiles.
 function Engine(seats,opt,emit){
   const R=MJ.styles[opt.style]||MJ.styles.hk;
+  opt.minFaan=R.minFaan||0; // the style decides (Hong Kong here: no minimum, first to finish wins)
   const E={seats,opt,R,scores:[0,0,0,0],roundWind:0,dealer:0,firstDealer:0,handNo:0,gameNo:0,
     hands:[[],[],[],[]],melds:[[],[],[],[]],flowers:[[],[],[],[]],discards:[[],[],[],[]],wall:[],turn:0,phase:'idle',drawn:null,justDrew:false,
     claim:null,claimId:0,last:null,result:null,next:null,gameOver:false,deadline:0,seq:0,dCount:0,claims:0,kongDraw:false,pendKong:null};

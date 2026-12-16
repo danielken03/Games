@@ -82,7 +82,7 @@
   }
 
   const HK = {
-    id: 'hk', name: 'Hong Kong', minFaan: 3, limit: LIMIT,
+    id: 'hk', name: 'Hong Kong', minFaan: 0, limit: LIMIT,
     score(ctx) {
       const tiles = ctx.concealed;
       if (!MJ.isComplete(tiles, ctx.melds.length)) return null;
@@ -104,11 +104,12 @@
       return d;
     },
     rules: [
-      'You need at least 3 faan to win a hand.',
+      'Any complete hand wins, even one with no faan (a chicken hand). First to finish takes the hand; faan only decide how much the winner is paid.',
       'Off a discard, the player who threw it pays in full and the other two pay half. Self-drawn, all three pay half.',
       'Limit hands are worth 13 faan.',
     ],
     table: [
+      ['Chicken hand (nothing below)', 0],
       ['Self-drawn', 1], ['Concealed hand', 1], ['All chows', 1], ['Dragon pung', '1 each'], ['Seat wind pung', 1], ['Round wind pung', 1],
       ['Seat flower or season', '1 each'], ['No flowers', 1], ['Win on a kong tile', 1], ['Robbing a kong', 1], ['Last tile or last discard', 1],
       ['Terminals and honours', 1], ['All four flowers or seasons', 2], ['All pungs', 3], ['Half flush (one suit + honours)', 3],
