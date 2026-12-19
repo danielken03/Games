@@ -114,6 +114,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .info{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;font-weight:600;color:var(--muted);padding:0 2px}
 .info b{color:var(--ink)}
 .opps{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.opps.three{grid-template-columns:repeat(2,1fr)}
 .opp{position:relative;display:flex;flex-direction:column;gap:4px;padding:6px 7px;border-radius:12px;background:var(--surface);border:2px solid var(--line);min-width:0;transition:border-color .2s,background .2s}
 .opp.turn{border-color:var(--accent);background:var(--surface2)}
 .opp.out{opacity:.5}
@@ -247,22 +248,24 @@ main.wide{max-width:620px;padding:0 10px 10px}
       <div class="tiles" id="herotiles"></div>
       <h1>Mahjong</h1>
       <div class="zh">麻雀</div>
-      <p class="hint" style="margin-top:4px">Hong Kong style · 4 players</p>
+      <p class="hint" style="margin-top:4px">Hong Kong style · 3 or 4 players</p>
       <span class="online off" id="online"><i></i><span>Connecting…</span></span>
+    </div>
+    <div class="panel">
+      <h2>Table rules</h2>
+      <div class="optrow"><span>Players</span>
+        <div class="seg" role="radiogroup" id="optplayers"><button type="button" role="radio" data-v="3">3 players</button><button type="button" role="radio" data-v="4">4 players</button></div></div>
+      <div class="optrow"><span>Game length</span>
+        <div class="seg" role="radiogroup" id="optlen"><button type="button" role="radio" data-v="east">East round</button><button type="button" role="radio" data-v="full">Full game</button></div></div>
+      <div class="optrow"><span>Flower tiles</span>
+        <div class="seg" role="radiogroup" id="optflowers"><button type="button" role="radio" data-v="1">With flowers</button><button type="button" role="radio" data-v="0">No flowers</button></div></div>
+      <p class="hint">Used for bot games and rooms you make, and Players for Find a match too. First to finish a hand wins.</p>
     </div>
     <div class="panel">
       <h2>Play bots</h2>
       <div class="table" id="bottable"></div>
       <p class="hint">Tap a bot to change how good it is.</p>
       <button class="btn" id="playbots" type="button">Play</button>
-    </div>
-    <div class="panel">
-      <h2>Table rules</h2>
-      <div class="optrow"><span>Game length</span>
-        <div class="seg" role="radiogroup" id="optlen"><button type="button" role="radio" data-v="east">East round</button><button type="button" role="radio" data-v="full">Full game</button></div></div>
-      <div class="optrow"><span>Flower tiles</span>
-        <div class="seg" role="radiogroup" id="optflowers"><button type="button" role="radio" data-v="1">With flowers</button><button type="button" role="radio" data-v="0">No flowers</button></div></div>
-      <p class="hint">Used for bot games and rooms you make. First to finish a hand wins.</p>
     </div>
     <div class="panel">
       <h2>Play online</h2>
@@ -368,22 +371,24 @@ $('herotiles').innerHTML=[31,32,33,27,9].map(k=>T(k)).join('');
 // ---------- options ----------
 const LV={easy:'Easy',normal:'Normal',hard:'Hard'},NEXT={easy:'normal',normal:'hard',hard:'easy'};
 let botCfg=store.get('mj-bots');if(!Array.isArray(botCfg)||botCfg.length!==3||!botCfg.every(l=>LV[l]))botCfg=['normal','normal','normal'];
-let rules=store.get('mj-rules');if(!rules||typeof rules!=='object')rules={};rules={len:rules.len==='full'?'full':'east',flowers:rules.flowers!==false};
+let rules=store.get('mj-rules');if(!rules||typeof rules!=='object')rules={};rules={len:rules.len==='full'?'full':'east',flowers:rules.flowers!==false,players:rules.players===4?4:3};
 function paintSeg(id,v){for(const b of $(id).querySelectorAll('button'))b.setAttribute('aria-checked',String(b.dataset.v===String(v)))}
-function paintRules(){paintSeg('optlen',rules.len);paintSeg('optflowers',rules.flowers?1:0)}
+function paintRules(){paintSeg('optlen',rules.len);paintSeg('optflowers',rules.flowers?1:0);paintSeg('optplayers',rules.players)}
 for(const b of $('optlen').querySelectorAll('button'))b.onclick=()=>{rules.len=b.dataset.v;store.set('mj-rules',rules);paintRules()};
 for(const b of $('optflowers').querySelectorAll('button'))b.onclick=()=>{rules.flowers=b.dataset.v==='1';store.set('mj-rules',rules);paintRules()};
+for(const b of $('optplayers').querySelectorAll('button'))b.onclick=()=>{rules.players=+b.dataset.v;store.set('mj-rules',rules);paintRules();paintBotTable()};
 paintRules();
 // seat 0 at the bottom; play goes to the right (counter-clockwise, as at a real table)
 function seatPos(p){const a=Math.PI/2-p*Math.PI/2;return [50+Math.cos(a)*41,50+Math.sin(a)*40]}
+const spot=(r,n)=>n===3?[0,1,3][r]:r;  // seat r places to your right -> table position (3 players: no seat across)
 function drawTable(el,seats,onTap,rot=0){
-  el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const [x,y]=seatPos((k-rot+4)%4);
+  el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const n=seats.length,[x,y]=seatPos(spot((k-rot+n)%n,n));
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,40):esc((s.label||s.name||'?').slice(0,1).toUpperCase());
     return `<button class="seat ${s.cls||''}${s.tap?' tap':''}" type="button" data-k="${k}" ${s.lvl?`data-lvl="${s.lvl}"`:''} style="left:${x}%;top:${y}%" ${s.tap?'':'tabindex="-1"'}><span class="av">${av}</span><small>${esc(s.name)}</small></button>`}).join('');
   for(const b of el.querySelectorAll('.seat'))b.onclick=()=>{const k=+b.dataset.k;if(onTap&&seats[k].tap)onTap(k)};
   for(const b of el.querySelectorAll('.seat.bot .av'))b.textContent=b.parentNode.dataset.lvl[0].toUpperCase()}
 function paintBotTable(){const p=window.Acct&&Acct.profile;
-  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,label:myName},...botCfg.map(l=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('mj-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)})}
+  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,label:myName},...botCfg.slice(0,rules.players-1).map(l=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('mj-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)})}
 paintBotTable();if(window.Acct)Acct.on(paintBotTable);
 
 // ---------- the rules engine: runs on the host (you, against bots; the first player, online) ----------
@@ -391,10 +396,11 @@ paintBotTable();if(window.Acct)Acct.on(paintBotTable);
 function Engine(seats,opt,emit){
   const R=MJ.styles[opt.style]||MJ.styles.hk;
   opt.minFaan=R.minFaan||0; // the style decides (Hong Kong here: no minimum, first to finish wins)
-  const E={seats,opt,R,scores:[0,0,0,0],roundWind:0,dealer:0,firstDealer:0,handNo:0,gameNo:0,
-    hands:[[],[],[],[]],melds:[[],[],[],[]],flowers:[[],[],[],[]],discards:[[],[],[],[]],wall:[],turn:0,phase:'idle',drawn:null,justDrew:false,
+  const N=seats.length,blank=()=>seats.map(()=>[]);
+  const E={seats,opt,R,N,scores:seats.map(()=>0),roundWind:0,dealer:0,firstDealer:0,handNo:0,gameNo:0,
+    hands:blank(),melds:blank(),flowers:blank(),discards:blank(),wall:[],turn:0,phase:'idle',drawn:null,justDrew:false,
     claim:null,claimId:0,last:null,result:null,next:null,gameOver:false,deadline:0,seq:0,dCount:0,claims:0,kongDraw:false,pendKong:null};
-  const nxt=k=>(k+1)%4,sw=k=>(k-E.dealer+4)%4;
+  const nxt=k=>(k+1)%N,sw=k=>(k-E.dealer+N)%N;
   E.seatWind=sw;
   const rm=(k,t,n=1)=>{for(let i=0;i<n;i++){const j=E.hands[k].indexOf(t);if(j<0)return false;E.hands[k].splice(j,1)}return true};
   const cnt=(k,t)=>{let n=0;for(const x of E.hands[k])if(x===t)n++;return n};
@@ -402,15 +408,15 @@ function Engine(seats,opt,emit){
   const later=ms=>opt.timed?Date.now()+ms:0;
   const roll3=()=>[0,0,0].map(()=>1+(Math.random()*6|0)),sum=d=>d[0]+d[1]+d[2];
   // three dice: count the total round the table from seat 0 (1 = seat 0, 2 = the next player, ...) to find East
-  E.newGame=()=>{E.scores=[0,0,0,0];E.roundWind=0;E.gameDice=roll3();E.dealer=E.firstDealer=(sum(E.gameDice)-1)%4;E.handNo=0;E.gameNo++;E.result=null;E.next=null;E.gameOver=false;E.newHand()};
+  E.newGame=()=>{E.scores=seats.map(()=>0);E.roundWind=0;E.gameDice=roll3();E.dealer=E.firstDealer=(sum(E.gameDice)-1)%N;E.handNo=0;E.gameNo++;E.result=null;E.next=null;E.gameOver=false;E.newHand()};
   E.newHand=()=>{
     if(E.gameOver)return;
     if(E.next){E.dealer=E.next.dealer;E.roundWind=E.next.rw;E.next=null}
     E.handNo++;E.result=null;E.wall=MJ.wall(opt.flowers);E.wallTotal=E.wall.length;E.wallBack=0;E.dice=E.handNo===1&&E.gameDice?E.gameDice:roll3();E.wallBreak=sum(E.dice);
-    E.hands=[[],[],[],[]];E.melds=[[],[],[],[]];E.flowers=[[],[],[],[]];E.discards=[[],[],[],[]];
-    for(let i=0;i<13;i++)for(let j=0;j<4;j++)E.hands[(E.dealer+j)%4].push(E.wall.shift());
+    E.hands=blank();E.melds=blank();E.flowers=blank();E.discards=blank();
+    for(let i=0;i<13;i++)for(let j=0;j<N;j++)E.hands[(E.dealer+j)%N].push(E.wall.shift());
     E.hands[E.dealer].push(E.wall.shift());
-    for(let j=0;j<4;j++)replaceFlowers((E.dealer+j)%4);
+    for(let j=0;j<N;j++)replaceFlowers((E.dealer+j)%N);
     E.turn=E.dealer;E.drawn=E.hands[E.dealer][E.hands[E.dealer].length-1];E.justDrew=true;
     E.phase='discard';E.dCount=0;E.claims=0;E.kongDraw=false;E.claim=null;E.pendKong=null;E.last={a:'deal'};E.deadline=later(25000);fire()};
   const popBack=()=>{E.wallBack=(E.wallBack||0)+1;return E.wall.pop()};
@@ -426,7 +432,7 @@ function Engine(seats,opt,emit){
   E.winInfo=(k,tile,how)=>{
     const conc=how==='self'?E.hands[k].slice():[...E.hands[k],tile];
     if(conc.length%3!==2)return null;
-    const ctx={concealed:conc,melds:E.melds[k].map(m=>({t:m.t,k:m.k,concealed:!!m.concealed})),flowers:E.flowers[k],seatWind:sw(k),roundWind:E.roundWind%4,flowersOn:opt.flowers,
+    const ctx={concealed:conc,melds:E.melds[k].map(m=>({t:m.t,k:m.k,concealed:!!m.concealed})),flowers:E.flowers[k],seatWind:sw(k),roundWind:E.roundWind%4,players:N,flowersOn:opt.flowers,
       win:{tile,self:how==='self',kongDraw:how==='self'&&E.kongDraw,lastTile:E.wall.length===0,robbed:how==='rob',
         heavenly:how==='self'&&k===E.dealer&&E.dCount===0&&E.claims===0,
         earthly:how==='discard'&&E.dCount===1&&E.claims===0&&!!E.claim&&E.claim.from===E.dealer}};
@@ -458,7 +464,7 @@ function Engine(seats,opt,emit){
   function openClaims(tile,from,kind){
     E.claim={tile,from,kind,opts:{},resp:{},id:++E.claimId};
     let any=false;
-    for(let i=1;i<4;i++){const k=(from+i)%4,o={};
+    for(let i=1;i<N;i++){const k=(from+i)%N,o={};
       const w=E.winInfo(k,tile,kind==='rob'?'rob':'discard');if(w&&w.ok)o.win=w.faan;else if(w)o.low=w.faan;
       if(kind==='discard'&&E.wall.length){const c=cnt(k,tile);if(c>=2)o.pung=true;if(c>=3)o.kong=true;
         if(i===1&&tile<27){const ch=[];for(const s of [tile-2,tile-1,tile]){if(s<0||(s/9|0)!==(tile/9|0)||s%9>6)continue;
@@ -474,7 +480,7 @@ function Engine(seats,opt,emit){
   // everyone who could claim has answered (or time ran out): win beats pung/kong beats chow; nearest player first
   function resolve(force){
     const C=E.claim;if(!C)return;
-    const order=[1,2,3].map(i=>(C.from+i)%4).filter(k=>C.opts[k]);
+    const order=seats.map((_,i)=>(C.from+i+1)%N).slice(0,N-1).filter(k=>C.opts[k]);
     const r=k=>C.resp[k]&&C.resp[k].c;
     // stop waiting once nobody still thinking could beat what's been chosen
     if(!force){const rank=c=>c==='win'?3:(c==='pung'||c==='kong')?2:c==='chow'?1:0;
@@ -497,16 +503,16 @@ function Engine(seats,opt,emit){
   E.timeUp=()=>{if(E.phase==='claim'&&E.claim){for(const k in E.claim.opts)if(E.claim.resp[k]==null)E.claim.resp[k]={c:'pass'};resolve(true)}};
   function win(k,from,o,tile){
     if(from>=0)E.hands[k].push(tile);
-    const d=R.settle(k,from,o.faan);for(let i=0;i<4;i++)E.scores[i]+=d[i];
+    const d=R.settle(k,from,o.faan,N);for(let i=0;i<N;i++)E.scores[i]+=d[i];
     E.result={winner:k,from,faan:o.faan,items:o.items,limit:o.limit,deltas:d,tile,self:from<0,robbed:E.last&&E.last.a==='addkong'&&from>=0};
     endHand()}
-  function drawGame(){E.result={draw:true,deltas:[0,0,0,0]};endHand()}
+  function drawGame(){E.result={draw:true,deltas:seats.map(()=>0)};endHand()}
   function endHand(){
     E.phase='over';E.claim=null;E.drawn=null;E.justDrew=false;E.deadline=later(30000);
     const stay=E.result.draw||E.result.winner===E.dealer;let d=E.dealer,rw=E.roundWind;
     if(!stay){d=nxt(d);if(d===E.firstDealer)rw++}
-    E.next={dealer:d,rw};E.gameOver=rw>=(opt.len==='full'?4:1)||E.handNo>=(opt.len==='full'?80:24);
-    if(E.gameOver){let best=0;for(let i=1;i<4;i++)if(E.scores[i]>E.scores[best])best=i;E.result.top=best}
+    E.next={dealer:d,rw};E.gameOver=rw>=(opt.len==='full'?N:1)||E.handNo>=(opt.len==='full'?80:24);
+    if(E.gameOver){let best=0;for(let i=1;i<N;i++)if(E.scores[i]>E.scores[best])best=i;E.result.top=best}
     E.last={a:E.result.draw?'drawgame':'win',k:E.result.winner}}
   // what everyone may see
   E.pub=()=>{const over=E.phase==='over';return {
@@ -526,7 +532,7 @@ function Engine(seats,opt,emit){
 // all pungs, honour pungs) and only takes tiles that help that plan. Hard also counts the tiles still out
 // and plays safe when someone else looks close to winning.
 const without=(h,t)=>{const i=h.indexOf(t),c=h.slice();if(i>=0)c.splice(i,1);return c};
-function valueTiles(E,k){const s=27+E.seatWind(k),r=27+E.roundWind%4;return {set:new Set([31,32,33,s,r]),dbl:s===r?s:-1}}
+function valueTiles(E,k){const s=27+E.seatWind(k),r=27+E.roundWind%4,v=new Set([31,32,33,s,r]);if(E.seats.length===3)v.add(30);return {set:v,dbl:s===r?s:-1}}
 function flowerFaan(E,k){if(!E.opt.flowers)return 0;const f=E.flowers[k];if(!f.length)return 1;let v=0;const w=E.seatWind(k);
   for(const b of [34,38]){const g=f.filter(x=>x>=b&&x<b+4);if(g.length===4)v+=2;else if(g.includes(b+w))v+=1}return v}
 const TUNE={margin:0,hvPair:.45,w1:1.6,w2:.9,bad:-15,claimN:1.5,claimH:.8,flushMin:6,uk:.05,def:.5};
@@ -546,10 +552,10 @@ function planEval(H,melds,E,k){
     const M=p3+m;consider('p',Math.max(-1,8-2*M-Math.min(p2,5-M)),base+hv+3)}
   return best}
 // tiles anyone can see: your own, every discard, every shown set
-function seen(E,k){const c=MJ.counts(E.hands[k]);for(let j=0;j<4;j++){for(const d of E.discards[j])if(!d.taken)c[d.t]++;
+function seen(E,k){const c=MJ.counts(E.hands[k]);for(let j=0;j<E.seats.length;j++){for(const d of E.discards[j])if(!d.taken)c[d.t]++;
   for(const m of E.melds[j]){if(j!==k&&m.concealed)continue;if(m.t==='chow'){c[m.k]++;c[m.k+1]++;c[m.k+2]++}else c[m.k]+=m.t==='kong'?4:3}}return c}
 function ukeire(h,m,S){const s0=MJ.shanten(h,m);let n=0;for(let t=0;t<34;t++){const left=4-S[t];if(left<=0)continue;if(MJ.shanten([...h,t],m)<s0)n+=left}return n}
-function threats(E,k){const out=[];for(let j=0;j<4;j++){if(j===k)continue;const open=E.melds[j].filter(m=>!m.concealed).length;
+function threats(E,k){const out=[];for(let j=0;j<E.seats.length;j++){if(j===k)continue;const open=E.melds[j].filter(m=>!m.concealed).length;
   if(open>=2||(open>=1&&E.wall.length<40)||E.wall.length<22)out.push(j)}return out}
 function safety(E,t,th,S){let v=0;for(const j of th){if(E.discards[j].some(d=>d.t===t))v+=6;else if(t>=27)v+=S[t]>=3?5.5:S[t]===2?3:.5;else if(MJ.isTerminal(t))v+=S[t]>=3?3:1.5;else v+=S[t]>=3?1:0}return v/th.length*3}
 function botDiscard(E,k,lvl){
@@ -595,7 +601,7 @@ let G=null;
 function makeEngine(seats,o){G.E=Engine(seats,Object.assign({style:STYLE,minFaan:MJ.styles[STYLE].minFaan,len:'east',flowers:true,timed:false},o),()=>onEngine());G.E.newGame()}
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null},...botCfg.map((l,i)=>({name:'Bot '+(i+1),bot:l}))];
+  const seats=[{name:myName,av:p?p.av:null},...botCfg.slice(0,rules.players-1).map((l,i)=>({name:'Bot '+(i+1),bot:l}))];
   G={mode:'bots',me:0,link:null};showGame();makeEngine(seats,{len:rules.len,flowers:rules.flowers})}
 $('playbots').onclick=startBots;
 function onEngine(resend){
@@ -619,7 +625,7 @@ function act(a){if(!G)return;if(G.E)G.E.act(G.me,a);else G.link.send({to:0,m:{t:
 
 // ---------- drawing the table ----------
 let V=null,H={tiles:[],drawn:null,self:null,claim:null},sel=null,pend=null,prevSeq=-1,prevDisc=[0,0,0,0],prevHandKey='';
-const pos=k=>(k-G.me+4)%4;
+const pos=k=>{const n=V?V.seats.length:4;return spot((k-G.me+n)%n,n)};
 const WZ='東南西北';
 function meldHTML(m,won){if(m.k<0||m.concealed&&m.k<0)return `<span class="grp">${T(-1)}${T(-1)}${T(-1)}${T(-1)}</span>`;
   if(m.t==='chow')return `<span class="grp">${[m.k,m.k+1,m.k+2].map(x=>T(x,x===m.took?'dim':'')).join('')}</span>`;
@@ -635,7 +641,8 @@ function render(){
   $('infowall').innerHTML=`Wall <b>${IN?(V.wallTotal||144)-IN.front:V.wall}</b>`;
   // opponents: left, across, right
   const claimer=V.last&&['pung','kong','chow'].includes(V.last.a)?V.last.k:-1;
-  $('opps').innerHTML=[3,2,1].map(p=>{const k=(me+p)%4,s=V.seats[k];
+  const NS=V.seats.length;$('opps').classList.toggle('three',NS===3);
+  $('opps').innerHTML=(NS===3?[2,1]:[3,2,1]).map(p=>{const k=(me+p)%NS,s=V.seats[k];
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,24):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
     const tag=fresh&&claimer===k?`<span class="claimtag">${V.last.a[0].toUpperCase()+V.last.a.slice(1)}!</span>`:'';
     const lvc=s.bot&&!s.gone?` data-lvl="${s.bot}" title="${LV[s.bot]} bot"`:'';
@@ -645,7 +652,8 @@ function render(){
   renderWall();
   // discards
   const hot=V.claim?V.claim.from:(V.last&&V.last.a==='discard'?V.last.k:-1);
-  for(let k=0;k<4;k++){const el=$('pool'+pos(k)),d=V.seats[k].disc.filter(x=>x>=0);
+  if(NS===3)$('pool2').innerHTML='';
+  for(let k=0;k<NS;k++){const el=$('pool'+pos(k)),d=V.seats[k].disc.filter(x=>x>=0);
     const grew=d.length>prevDisc[k];
     el.innerHTML=d.map((t,i)=>T(t,(i===d.length-1&&hot===k?'hot':'')+(grew&&i===d.length-1&&fresh?' new':''))).join('');
     el.classList.toggle('turn',V.turn===k&&!over);prevDisc[k]=d.length}
@@ -694,8 +702,8 @@ function introCheck(){
   if(IN&&IN.key!==key){clearTimeout(IN.timer);IN=null}
   if(IN||introDone===key)return;
   if(!(V.last&&V.last.a==='deal'&&V.phase==='discard')){introDone=key;return}
-  const steps=[];for(let r=0;r<3;r++)for(let j=0;j<4;j++)steps.push({k:(V.dealer+j)%4,n:4});
-  for(let j=0;j<4;j++)steps.push({k:(V.dealer+j)%4,n:1});steps.push({k:V.dealer,n:1});
+  const n=V.seats.length,steps=[];for(let r=0;r<3;r++)for(let j=0;j<n;j++)steps.push({k:(V.dealer+j)%n,n:4});
+  for(let j=0;j<n;j++)steps.push({k:(V.dealer+j)%n,n:1});steps.push({k:V.dealer,n:1});
   const quick=matchMedia('(prefers-reduced-motion: reduce)').matches,lead=quick?400:1350,gap=quick?40:170;
   IN={key,i:0,front:0,counts:[0,0,0,0]};wallKey='';
   const step=()=>{if(!IN||IN.key!==key)return;const s=steps[IN.i++];if(!quick)flyTiles(s.k,s.n);IN.front+=s.n;IN.counts[s.k]+=s.n;blip(1200+Math.random()*300,.025,'square',.02);render();
@@ -785,7 +793,7 @@ function renderResult(){
     const hand=w.hand||[];let wonDone=false;
     h+=`<div class="wh">${w.melds.map(m=>meldHTML(m)).join('')}<span class="grp">${hand.map(t=>{const c=!wonDone&&t===r.tile?'won':'';if(c)wonDone=true;return T(t,c)}).join('')}</span>${flowersHTML(w.flowers)}</div>`;
     h+=`<div class="ftable">${r.items.map(([l,f])=>`<span>${esc(l)}</span><b>${f}</b>`).join('')}<span class="tot">Total</span><b class="tot">${r.faan} faan</b></div>`}
-  const order=[0,1,2,3].sort((a,b)=>V.seats[b].score-V.seats[a].score);
+  const order=V.seats.map((_,i)=>i).sort((a,b)=>V.seats[b].score-V.seats[a].score);
   h+=`<div class="scores">${order.map(k=>{const s=V.seats[k],d=r.deltas[k];return `<span class="wind${s.wind===0?' dealer':''}">${WZ[s.wind]}</span><span class="nm${k===me?' me':''}">${esc(k===me?'You':s.name)}</span><span class="d ${d>0?'pos':d<0?'neg':''}">${d>0?'+':''}${d||''}</span><span class="s">${s.score}</span>`}).join('')}</div>`;
   if(V.gameOver){const top=r.top;h+=`<h3 class="${top===me?'win':''}" style="margin-top:6px">${top===me?'You win the game!':esc(V.seats[top].name)+' wins the game'}</h3>`}
   const host=G.mode!=='guest';
@@ -824,8 +832,8 @@ function paintLobby(j){
   const quick=j.kind==='quick';L.last=j;
   $('lobbytitle').textContent=quick?'Finding players':'Private room';$('lobbycode').hidden=quick;$('lobbycode').textContent=j.code||'';
   const left=j.deadline?Math.max(0,Math.ceil((j.deadline-j.now)/1000)):null;
-  $('lobbycount').textContent=quick?(j.players.length<2?'Waiting for another player…':`${j.players.length} of 4 players · starting in ${left}s`):`${j.players.length} of 4 seats filled`;
-  const seats=[];for(let k=0;k<4;k++){const p=j.players[k];
+  $('lobbycount').textContent=quick?(j.players.length<2?'Waiting for another player…':`${j.players.length} of ${j.seats} players · starting in ${left}s`):`${j.players.length} of ${j.seats} seats filled`;
+  const seats=[];for(let k=0;k<(j.seats||4);k++){const p=j.players[k];
     if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,label:p.name,cls:k===j.seat?'you':''});
     else if(quick)seats.push({name:'Open seat',label:'+',cls:'empty'});
     else{const l=L.bots[k];seats.push({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:j.host})}}
@@ -835,8 +843,8 @@ function paintLobby(j){
 $('startnow').onclick=async()=>{if(!L)return;try{const j=await api('start',{tid:L.tid});if(j.status==='started'){const t=L;clearInterval(t.timer);L=null;beginOnline(j,t.bots)}}catch(e){}};
 function leaveLobby(){if(L){clearInterval(L.timer);api('leave',{tid:L.tid}).catch(()=>{});L=null}toMenu()}
 $('lobbyleave').onclick=leaveLobby;
-$('findmatch').onclick=async()=>{saveName();note('');try{enterLobby(await api('quick'))}catch(e){note(e.message)}};
-$('makeroom').onclick=async()=>{saveName();note('');try{enterLobby(await api('room',{seats:4}))}catch(e){note(e.message)}};
+$('findmatch').onclick=async()=>{saveName();note('');try{enterLobby(await api('quick',{players:rules.players}))}catch(e){note(e.message)}};
+$('makeroom').onclick=async()=>{saveName();note('');try{enterLobby(await api('room',{seats:rules.players}))}catch(e){note(e.message)}};
 $('joinroom').onclick=async()=>{saveName();note('');const code=$('joincode').value.trim().toUpperCase();if(code.length!==4){note('Room codes are 4 letters.');return}
   try{enterLobby(await api('join',{code}))}catch(e){note(e.message)}};
 $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
@@ -861,7 +869,7 @@ function beginOnline(j,botLv){
   G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();
   if(window.Rejoin)Rejoin.track({game:'mj',page:location.pathname,title:'Mahjong',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>p&&k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent='Shuffling the wall…';$('substatus').textContent='';$('opps').innerHTML='';$('hand').innerHTML='';
-  if(j.host){const seats=[];for(let k=0;k<4;k++){const p=j.players[k];
+  if(j.host){const seats=[];for(let k=0;k<(j.seats||4);k++){const p=j.players[k];
       if(p)seats.push({name:p.name,av:p.av});else{const l=j.kind==='room'?(botLv&&botLv[k])||'normal':'normal';seats.push({name:'Bot '+k,bot:l})}}
     const o=j.kind==='room'?{len:rules.len,flowers:rules.flowers}:{len:'east',flowers:true};
     makeEngine(seats,Object.assign(o,{timed:true}))}}

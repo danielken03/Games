@@ -60,6 +60,8 @@
     else {
       if (pungs.some(s => s.k === 27 + ctx.seatWind)) add('Seat wind', 1);
       if (pungs.some(s => s.k === 27 + ctx.roundWind)) add('Round wind', 1);
+      // 3 players (Malaysian rule): nobody sits North, so a North pung counts for everyone
+      if (ctx.players === 3 && pungs.some(s => s.k === 30)) add('North wind', 1);
     }
     // how it was won
     if (ctx.win.self) add('Self-drawn', 1);
@@ -73,7 +75,11 @@
       for (const base of [34, 38]) {
         const got = ctx.flowers.filter(f => f >= base && f < base + 4);
         if (got.length === 4) add(base === 34 ? 'All four flowers' : 'All four seasons', 2);
-        else if (got.includes(base + ctx.seatWind)) add(base === 34 ? 'Seat flower' : 'Seat season', 1);
+        else {
+          if (got.includes(base + ctx.seatWind)) add(base === 34 ? 'Seat flower' : 'Seat season', 1);
+          // 3 players: flower 4 and season 4 (North's) count for everyone
+          if (ctx.players === 3 && got.includes(base + 3)) add(base === 34 ? 'Flower 4' : 'Season 4', 1);
+        }
       }
     }
     let faan = items.reduce((a, i) => a + i[1], 0);
@@ -98,15 +104,16 @@
     points: faan => 2 * HALF[Math.max(0, Math.min(LIMIT, faan))],
     // who pays (half-shooter): off a discard, the discarder pays in full and the other two pay half;
     // self-drawn, all three pay half. Returns the change to each seat's score.
-    settle(winner, from, faan) {
-      const full = HK.points(faan), half = full / 2, d = [0, 0, 0, 0];
-      for (let k = 0; k < 4; k++) if (k !== winner) { const p = from === k ? full : half; d[k] -= p; d[winner] += p; }
+    settle(winner, from, faan, n = 4) {
+      const full = HK.points(faan), half = full / 2, d = new Array(n).fill(0);
+      for (let k = 0; k < n; k++) if (k !== winner) { const p = from === k ? full : half; d[k] -= p; d[winner] += p; }
       return d;
     },
     rules: [
       'Any complete hand wins, even one with no faan (a chicken hand). First to finish takes the hand; faan only decide how much the winner is paid.',
       'Off a discard, the player who threw it pays in full and the other two pay half. Self-drawn, all three pay half.',
       'Limit hands are worth 13 faan.',
+      'With 3 players (Malaysian style) there is no North seat: a North pung, flower 4 and season 4 count for everyone.',
     ],
     table: [
       ['Chicken hand (nothing below)', 0],
