@@ -231,6 +231,27 @@ function autoJoin(){const code=new URLSearchParams(location.search).get('join');
     history.replaceState(null,'',location.pathname)};
   setTimeout(go,900)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoJoin);else autoJoin();
+// arriving from the hub's Friends tab (?invite=<name>): make a private room, then invite that friend to it
+function inviteNote(msg,ok){const n=document.createElement('div');n.className='acct-toast';n.setAttribute('role','status');
+  n.innerHTML=`<span>${msg}</span><button class="${ok?'go':'no'}" type="button">OK</button>`;n.querySelector('button').onclick=()=>n.remove();
+  document.body.appendChild(n);if(ok)setTimeout(()=>n.remove(),7000)}
+async function autoInvite(){const to=new URLSearchParams(location.search).get('invite');if(!to||!here)return;
+  history.replaceState(null,'',location.pathname);
+  await A.ready;await new Promise(r=>setTimeout(r,900));
+  if(!A.profile){inviteNote(Lang_t('Sign in on the home screen to invite friends.'));return}
+  const mk=document.getElementById('makeroom');if(!mk){inviteNote(Lang_t('This game can\'t make a private room right now.'));return}
+  const multi=document.getElementById('tomulti');if(multi&&mk.offsetParent===null)multi.click();
+  mk.click();
+  // wait for the room code to show, then send the invite
+  for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,250));
+    for(const id of ['roomcode','lobbycode']){const el=document.getElementById(id),code=el&&(el.textContent||'').trim();
+      if(el&&el.offsetParent!==null&&/^[A-Z0-9]{4}$/.test(code)){
+        try{await api('invite',{name:to,game:here,code});inviteNote(Lang_t('Invite sent to {0}. They\'ll get a pop-up to join your room.').replace('{0}',esc(to)),true)}
+        catch(e){inviteNote(esc(e.message||Lang_t('The invite didn\'t send. Try again.')))}
+        return}}}
+  inviteNote(Lang_t('Couldn\'t make a room. Tap Create private room, then Invite a friend.'))}
+const Lang_t=s=>window.Lang&&Lang.t?Lang.t(s):s;
+if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoInvite);else autoInvite();
 // on a private room screen: an "Invite a friend" button under the code
 A.friendsList=async()=>api('friends');
 async function invitePicker(code){
@@ -238,7 +259,7 @@ async function invitePicker(code){
   wrap.addEventListener('click',e=>{if(e.target===wrap)wrap.remove()});
   const box=wrap.firstChild;
   try{const j=await api('friends');const fs=j.friends||[];
-    box.innerHTML='<h3>Invite a friend</h3>'+(fs.length?fs.map((f,i)=>`<div class="f">${avatar(f.av,30)}<span>${esc(f.name)}<small>${f.online?'<i class="acct-on"></i>Online':'Offline'}</small></span><button type="button" data-i="${i}">Invite</button></div>`).join(''):'<p>No friends yet. Add friends from your account on the home screen.</p>')+'<button class="close" type="button">Done</button>';
+    box.innerHTML='<h3>Invite a friend</h3>'+(fs.length?fs.map((f,i)=>`<div class="f">${avatar(f.av,30)}<span>${esc(f.name)}<small>${f.online?'<i class="acct-on"></i>Online':'Offline'}</small></span><button type="button" data-i="${i}">Invite</button></div>`).join(''):'<p>No friends yet. Add friends on the Friends tab of the home screen.</p>')+'<button class="close" type="button">Done</button>';
     box.querySelector('.close').onclick=()=>wrap.remove();
     for(const b of box.querySelectorAll('[data-i]'))b.onclick=async()=>{b.disabled=true;b.textContent='Sending…';
       try{await api('invite',{name:fs[+b.dataset.i].name,game:here,code});b.textContent='Invited'}catch(e){b.textContent='Failed';b.disabled=false}}}

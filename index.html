@@ -207,6 +207,70 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .fr .who span{flex:1;min-width:0;font-weight:600;overflow:hidden;text-overflow:ellipsis}.fr .who:hover span{text-decoration:underline}
 .fr .who .chev{flex:none;color:var(--faint);width:16px;height:16px}
 .fpme small .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online);margin-right:5px}
+
+/* Games / Friends tabs (Dec 2026): a switch in the top bar; swipe the page to change too */
+.top{flex-wrap:wrap;row-gap:10px}
+.tabrow{order:3;flex:1 0 100%}
+.tabs{position:relative;max-width:420px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
+.tabs button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:9px 0;border-radius:999px;font:700 .95rem var(--body);color:var(--muted);transition:color .2s}
+.tabs button[aria-selected=true]{color:var(--accent-ink)}
+.tabs .pill{position:absolute;z-index:0;top:4px;bottom:4px;left:4px;width:calc(50% - 4px);border-radius:999px;background:var(--accent);transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.tabs .tb{min-width:19px;height:19px;padding:0 5px;border-radius:999px;background:var(--danger);color:#fff;font:800 .7rem/19px var(--body);text-align:center}
+.pager{overflow:hidden;margin:0 -16px;touch-action:pan-y}
+.track{display:flex;align-items:flex-start;transition:transform .3s cubic-bezier(.2,.8,.2,1)}
+.track.drag{transition:none}
+.pane{flex:0 0 100%;min-width:0;padding:0 16px}
+.pane.idle{height:0;overflow:hidden;visibility:hidden}
+/* friends tab */
+.fsec{margin:0 0 20px}
+.fh{display:flex;align-items:center;justify-content:space-between;margin:0 4px 10px;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.fh .cnt{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--online)}
+.fbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px 14px}
+.fbox .fr:last-child{border-bottom:0}
+.signbox{padding:26px 20px;text-align:center}.signbox p{color:var(--muted);margin:0 0 16px;line-height:1.45}
+.strip{display:flex;gap:4px;overflow-x:auto;padding:4px 2px 6px;scroll-snap-type:x proximity;scrollbar-width:none;-webkit-overflow-scrolling:touch;overscroll-behavior-x:contain}
+.strip::-webkit-scrollbar,.ginv::-webkit-scrollbar{display:none}
+.strip>:first-child{margin-left:auto}.strip>:last-child{margin-right:auto}
+.fb{flex:none;width:78px;display:flex;flex-direction:column;align-items:center;gap:6px;border:0;background:none;padding:2px 0;scroll-snap-align:start;color:var(--muted);font:600 .78rem var(--body)}
+.fb .ring{position:relative;width:64px;height:64px;border-radius:50%;padding:3px;border:2.5px solid transparent;transition:border-color .2s,transform .15s}
+.fb .ring .acct-av{width:100%;height:100%;display:block}
+.fb[aria-selected=true]{color:var(--ink)}.fb[aria-selected=true] .ring{border-color:var(--accent)}
+.fb:active .ring{transform:scale(.93)}
+.fb .dot{position:absolute;right:0;bottom:0;width:16px;height:16px;border-radius:50%;background:var(--online);border:3px solid var(--bg)}
+.fb .nm{max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.fb .plus{width:100%;height:100%;border-radius:50%;border:2px dashed var(--line2);display:grid;place-items:center;color:var(--accent);background:var(--surface)}
+.fb .plus svg{width:24px;height:24px}
+.fadd{margin:8px 0 0}
+.fempty{color:var(--muted);text-align:center;font-size:.92rem;line-height:1.5;padding:18px}
+.fcard{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:16px;display:flex;flex-direction:column;gap:18px;animation:fin .25s ease}
+@keyframes fin{from{opacity:0;transform:translateY(6px)}}
+.fhead{display:flex;align-items:center;gap:14px}
+.fhead .acct-av{width:58px;height:58px;flex:none}
+.fhead b{display:block;font-family:var(--display);font-size:1.45rem;line-height:1.1;overflow-wrap:anywhere}
+.fhead b.dev{background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
+.fhead small{color:var(--muted);font-size:.86rem}
+.fhead .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online);margin-right:6px}
+.fcard .fh{margin:0 0 10px}
+.ginv{display:flex;gap:8px;overflow-x:auto;padding:2px 0 4px;scroll-snap-type:x proximity;scrollbar-width:none;overscroll-behavior-x:contain;-webkit-mask-image:linear-gradient(90deg,#000 86%,transparent);mask-image:linear-gradient(90deg,#000 86%,transparent)}
+.ginv a{flex:none;width:80px;display:flex;flex-direction:column;align-items:center;gap:7px;text-decoration:none;color:var(--ink);font:600 .74rem/1.2 var(--body);text-align:center;scroll-snap-align:start}
+.ginv .art{width:62px;height:62px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);transition:transform .15s}
+.ginv .art svg{width:100%;height:100%;display:block}
+.ginv a:active .art{transform:scale(.93)}.ginv a:hover .art{border-color:var(--accent)}
+.h2h{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
+.h2h>div{text-align:center;min-width:72px}
+.h2h small{display:block;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--faint);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.h2h .sc{font-family:var(--display);font-weight:800;font-size:2rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.h2h .sa{color:var(--accent)}.h2h .dash{color:var(--faint);font-size:1.4rem}
+.h2hby{margin:8px 0 0;text-align:center;color:var(--muted);font-size:.82rem;line-height:1.5}
+.h2hnone{margin:0;padding:12px;border-radius:14px;background:var(--bg);border:1px dashed var(--line2);color:var(--muted);font-size:.86rem;text-align:center}
+.fsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
+.fsum div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
+.fsum b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:800}
+.fsum small{display:block;color:var(--faint);font-size:.7rem;font-weight:600;line-height:1.3}
+.pane .stats{max-height:none;overflow:visible}
+.frm{align-self:center;border:0;background:none;color:var(--faint);font:600 .85rem var(--body);text-decoration:underline;padding:4px 8px}
+.frm.sure{color:var(--danger)}
+#frmsg{margin:6px 0 0}#frmsg:empty{display:none}
 </style>
 <script src="/firebase-config.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
@@ -232,15 +296,22 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
       <div id="acctitems"></div>
     </div>
   </div>
+  <div class="tabrow"><nav class="tabs" role="tablist" aria-label="Home sections">
+    <span class="pill" id="tabpill" aria-hidden="true"></span>
+    <button type="button" role="tab" id="tab-games" aria-controls="pane-games" aria-selected="true"><span>Games</span></button>
+    <button type="button" role="tab" id="tab-friends" aria-controls="pane-friends" aria-selected="false" tabindex="-1"><span>Friends</span><span class="tb" id="tabbadge" hidden></span></button>
+  </nav></div>
 </header>
 
 <main>
+  <div class="rjbar" id="rjbar" hidden><p id="rjtext"></p><a id="rjgo" href="/">Rejoin</a></div>
+  <p class="offbar" role="status"><b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.</p>
+  <div class="pager" id="pager"><div class="track" id="track">
+  <section class="pane" id="pane-games" role="tabpanel" aria-labelledby="tab-games">
   <div class="hero">
     <h1>Games</h1>
     <p><b>kenndoesdev</b>.com</p>
   </div>
-  <div class="rjbar" id="rjbar" hidden><p id="rjtext"></p><a id="rjgo" href="/">Rejoin</a></div>
-  <p class="offbar" role="status"><b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.</p>
   <ul class="games" id="games">
     <li class="game">
       <button class="info" type="button" data-dialog="dlg-gloop" aria-label="About Gloop Gloop">?</button>
@@ -527,6 +598,30 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <li class="soon">More games coming soon</li>
   </ul>
   <p class="foot">Made by Daniel · kenndoesdev.com</p>
+  </section>
+  <section class="pane idle" id="pane-friends" role="tabpanel" aria-labelledby="tab-friends" aria-hidden="true" inert>
+    <div class="hero">
+      <h1>Friends</h1>
+      <p>Play together. No chat, just invites.</p>
+    </div>
+    <div class="fbox signbox" id="fr-out">
+      <p>Sign in to add friends, see their stats and invite them to games.</p>
+      <button class="btn" id="frsignin" type="button">Sign in</button>
+    </div>
+    <div id="fr-in" hidden>
+      <div class="fsec" id="frinv" hidden></div>
+      <div class="fsec" id="frreqs" hidden></div>
+      <div class="fsec">
+        <h3 class="fh"><span>Your friends</span><span class="cnt" id="frcount"></span></h3>
+        <div class="strip" id="frstrip" aria-label="Your friends"></div>
+        <div class="addf fadd" id="faddrow" hidden><input id="frname" maxlength="16" placeholder="Username" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button class="btn" id="fradd" type="button">Add</button></div>
+        <p class="err" id="frmsg" aria-live="polite"></p>
+      </div>
+      <div class="fsec" id="frcard"></div>
+      <div id="frmore"></div>
+    </div>
+  </section>
+  </div></div>
 </main>
 
 <div class="scrim" id="scrim" hidden></div>
@@ -888,24 +983,6 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <button class="btn" id="susave" type="button">Save</button>
 </div></dialog>
 
-<dialog id="dlg-friends" aria-labelledby="t-friends"><div class="dlg">
-  <button class="x" type="button" data-close aria-label="Close">×</button>
-  <h3 id="t-friends">Friends</h3>
-  <div class="addf"><input id="frname" maxlength="16" placeholder="Username" autocomplete="off" spellcheck="false" aria-label="Friend's username"><button class="btn" id="fradd" type="button">Add</button></div>
-  <p class="err" id="frmsg" aria-live="polite"></p>
-  <div id="frinv" class="frlist"></div>
-  <div id="frlist" class="frlist"></div>
-  <p style="font-size:.85rem">Tap a friend to see their stats. To play together, make a private room in any game and tap <b>Invite a friend</b>. There's no chat, just invites.</p>
-</div></dialog>
-
-<dialog id="dlg-fprofile" aria-labelledby="t-fprofile"><div class="dlg">
-  <button class="x" type="button" data-close aria-label="Close">×</button>
-  <h3 id="t-fprofile">Friend</h3>
-  <div class="me fpme" id="fpme"></div>
-  <div class="stats" id="fpstats"><p>Loading…</p></div>
-  <button class="btn ghost" id="fpback" type="button">Back to friends</button>
-</div></dialog>
-
 <dialog id="dlg-account" aria-labelledby="t-account"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-account">Your account</h3>
@@ -1000,7 +1077,7 @@ function paintAcct(){
   const p=Acct.profile,items=$('acctitems');items.textContent='';
   if(p){acctbtn.innerHTML=Acct.avatar(p.av,40);acctbtn.setAttribute('aria-label','Account: '+p.name);
     $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b>${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
-    const fi=menuItem('Friends',ICON.friends,()=>openDialog('dlg-friends'));if(notes()){const bd=document.createElement('span');bd.className='badge';bd.textContent=notes();bd.style.marginLeft='auto';fi.appendChild(bd)}
+    const fi=menuItem('Friends',ICON.friends,()=>showTab(1));if(notes()){const bd=document.createElement('span');bd.className='badge';bd.textContent=notes();bd.style.marginLeft='auto';fi.appendChild(bd)}
     items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),fi,menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
   else{acctbtn.innerHTML=PERSON;acctbtn.setAttribute('aria-label','Account');
     const half=Acct.signedIn;
@@ -1012,7 +1089,7 @@ function paintAcct(){
   if(nn){if(!dot){dot=document.createElement('span');dot.id='acctdot';dot.className='acctbadge';acctbtn.after(dot)}dot.textContent=nn>9?'9+':nn;
     acctbtn.setAttribute('aria-label','Account: '+p.name+', '+nn+' new')}
   else if(dot)dot.remove();
-  if($('dlg-friends').open)paintInvites();
+  paintTabBadge();if(hubTab===1)friendsAuth();
   // signed in but no username yet: ask for one
   if(Acct.signedIn&&!p&&!asked&&!document.querySelector('dialog[open]')){asked=true;openSetup(true)}}
 let asked=false;
@@ -1041,35 +1118,123 @@ $('susave').onclick=async()=>{$('susave').disabled=true;$('suerr').textContent='
 $('suname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('susave').click()}});
 
 
-// ---------- friends ----------
+// ---------- Games / Friends tabs (Dec 2026) ----------
+// Tap a tab or swipe the page sideways. #friends in the address opens the Friends tab.
+var hubTab=0;const tabScroll=[0,0];
+function paintTabBadge(){const n=Acct.profile?notes():0,b=$('tabbadge');b.hidden=!n;b.textContent=n>9?'9+':n}
+function showTab(i){
+  const track=$('track'),pill=$('tabpill'),panes=[$('pane-games'),$('pane-friends')],old=hubTab;
+  // each tab keeps its own scroll spot
+  if(i!==old){tabScroll[old]=scrollY;hubTab=i;panes.forEach(p=>p.classList.remove('idle'));scrollTo(0,tabScroll[i]||0)}
+  track.classList.remove('drag');track.style.transform=i?'translateX(-100%)':'';
+  pill.style.transition='';pill.style.transform=i?'translateX(100%)':'';
+  ['tab-games','tab-friends'].forEach((id,k)=>{const b=$(id);b.setAttribute('aria-selected',k===i);b.tabIndex=k===i?0:-1});
+  panes.forEach((p,k)=>{p.setAttribute('aria-hidden',k!==i);p.inert=k!==i});
+  clearTimeout(showTab.t);showTab.t=setTimeout(()=>panes.forEach((p,k)=>p.classList.toggle('idle',k!==hubTab)),320);
+  if(i!==old)history.replaceState(null,'',i?'#friends':location.pathname+location.search);
+  if(i===1)friendsAuth()}
+$('tab-games').onclick=()=>showTab(0);$('tab-friends').onclick=()=>showTab(1);
+for(const id of ['tab-games','tab-friends'])$(id).addEventListener('keydown',e=>{
+  if(e.key==='ArrowRight'||e.key==='ArrowLeft'){const i=e.key==='ArrowRight'?1:0;showTab(i);$(i?'tab-friends':'tab-games').focus();e.preventDefault()}});
+// swipe: follows the finger, ignores mostly-up-and-down moves and the sideways strips
+(()=>{const pager=$('pager'),track=$('track'),pill=$('tabpill');let sx=0,sy=0,dx=0,mode=0,t0=0;
+  pager.addEventListener('touchstart',e=>{mode=(e.touches.length>1||e.target.closest('.strip,.ginv,input,textarea,button.frm'))?-1:0;
+    sx=e.touches[0].clientX;sy=e.touches[0].clientY;dx=0;t0=Date.now()},{passive:true});
+  pager.addEventListener('touchmove',e=>{if(mode<0)return;const x=e.touches[0].clientX-sx,y=e.touches[0].clientY-sy;
+    if(!mode){if(Math.abs(x)<12&&Math.abs(y)<12)return;mode=Math.abs(x)>Math.abs(y)*1.3?1:-1;if(mode<0)return;
+      [$('pane-games'),$('pane-friends')].forEach(p=>p.classList.remove('idle'));track.classList.add('drag');pill.style.transition='none'}
+    dx=x;const w=pager.clientWidth,edge=(hubTab===0&&dx>0)||(hubTab===1&&dx<0),off=edge?dx*.25:dx;
+    track.style.transform=`translateX(calc(${-100*hubTab}% + ${off}px))`;
+    pill.style.transform=`translateX(${Math.max(0,Math.min(100,(hubTab-off/w)*100))}%)`},{passive:true});
+  const end=()=>{if(mode!==1){mode=0;return}mode=0;const w=pager.clientWidth,fast=Math.abs(dx)>40&&Math.abs(dx)/(Date.now()-t0)>.45;
+    let i=hubTab;if(hubTab===0&&(dx<-w*.25||(fast&&dx<0)))i=1;else if(hubTab===1&&(dx>w*.25||(fast&&dx>0)))i=0;
+    showTab(i)};
+  pager.addEventListener('touchend',end);pager.addEventListener('touchcancel',end)})();
+
+// ---------- friends tab ----------
 const GN=k=>(Acct.GAMES[k]||['a game'])[0];
 const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<60?m+' min ago':m<1440?Math.round(m/60)+' h ago':Math.round(m/1440)+' d ago'};
+const T=s=>window.Lang&&Lang.t?Lang.t(s):s;
+let FR=null,frSel=null,frBusy=false,frLast=0;const frProf={};
+try{frSel=localStorage.getItem('hub-frsel')}catch(e){}
+// the game tiles for invites come from the multiplayer cards, in the same order
+const INV_GAMES=[...document.querySelectorAll('#games > li.game > a')].map(a=>{const path=a.getAttribute('href'),key=Object.keys(Acct.GAMES).find(k=>Acct.GAMES[k][1]===path);
+  return key&&{key,path,name:a.querySelector('h2').textContent.trim(),art:a.querySelector('.art').innerHTML}}).filter(Boolean);
+function friendsAuth(){const p=Acct.profile;$('frname').placeholder=T('Username');$('fr-out').hidden=!!p;$('fr-in').hidden=!p;
+  $('frsignin').textContent=Acct.signedIn&&!p?T('Pick a username'):T('Sign in');
+  if(p&&hubTab===1){paintInvites();if(!FR||Date.now()-frLast>20000)loadFriends()}}
+$('frsignin').onclick=()=>Acct.signedIn&&!Acct.profile?openSetup(true):openDialog('dlg-signin');
 // game invites from friends: join or dismiss them here, as well as from the pop-up
-function paintInvites(){const L=$('frinv'),inv=Acct.invites||[];
+function paintInvites(){const L=$('frinv'),inv=Acct.invites||[];L.hidden=!inv.length;
   if(!inv.length){L.innerHTML='';return}
-  L.innerHTML='<div><h4>Game invites</h4>'+inv.map((v,i)=>`<div class="fr">${Acct.avatar(v.av,32)}<span>${esc(v.from)} invited you<small>${esc(GN(v.game))} · ${ago(v.t)}</small></span><button class="yes" data-j="${i}">Join</button><button data-d="${i}" aria-label="Dismiss invite from ${esc(v.from)}">✕</button></div>`).join('')+'</div>';
+  L.innerHTML=`<h3 class="fh"><span>Game invites</span></h3><div class="fbox">`+inv.map((v,i)=>`<div class="fr">${Acct.avatar(v.av,32)}<span>${esc(v.from)} invited you<small>${esc(GN(v.game))} · ${ago(v.t)}</small></span><button class="yes" data-j="${i}" type="button">Join</button><button data-d="${i}" type="button" aria-label="Dismiss invite from ${esc(v.from)}">✕</button></div>`).join('')+'</div>';
   for(const b of L.querySelectorAll('[data-j]'))b.onclick=()=>Acct.joinInvite(inv[+b.dataset.j]);
   for(const b of L.querySelectorAll('[data-d]'))b.onclick=()=>Acct.dismissInvite(inv[+b.dataset.d].id)}
-async function loadFriends(){const L=$('frlist');if(!L.children.length)L.innerHTML='<p>Loading…</p>';
-  paintInvites();if(Acct.ping)Acct.ping();
-  try{const j=await Acct.api('friends');Acct.requests=j.incoming.length;paintAcct();
-    const row=(f,sub,btns,tap)=>tap?`<div class="fr"><button class="who" type="button" data-p="${esc(f.name)}" aria-label="See ${esc(f.name)}'s stats">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span><svg class="chev" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 6l6 6-6 6"/></svg></button>${btns}</div>`
-      :`<div class="fr">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span>${btns}</div>`;
-    let h='';
-    if(j.incoming.length)h+='<div><h4>Requests</h4>'+j.incoming.map(f=>row(f,'wants to be friends',`<button class="yes" data-a="faccept" data-n="${esc(f.name)}">Accept</button><button data-a="fdecline" data-n="${esc(f.name)}">Decline</button>`)).join('')+'</div>';
-    h+='<div><h4>Friends</h4>'+(j.friends.length?j.friends.map(f=>row(f,f.online?`<i class="on"></i>Online${f.game?' · '+esc(GN(f.game)):''}`:'Offline',`<button data-a="fremove" data-n="${esc(f.name)}" aria-label="Remove ${esc(f.name)}">Remove</button>`,true)).join(''):'<p>No friends yet. Add someone by their username.</p>')+'</div>';
-    if(j.outgoing.length)h+='<div><h4>Sent</h4>'+j.outgoing.map(f=>row(f,'waiting for them',`<button data-a="fcancel" data-n="${esc(f.name)}">Cancel</button>`)).join('')+'</div>';
-    if(j.recent.length)h+='<div><h4>Recent players</h4>'+j.recent.map(f=>row(f,`${esc(GN(f.g))} · ${ago(f.t)}`,f.friend?'<button disabled>Friends</button>':f.pending?'<button disabled>Requested</button>':`<button class="yes" data-a="freq" data-n="${esc(f.name)}">Add</button>`)).join('')+'</div>';
-    L.innerHTML=h;
-    for(const b of L.querySelectorAll('[data-p]'))b.onclick=()=>openFriend(b.dataset.p);
-    for(const b of L.querySelectorAll('[data-a]'))b.onclick=async()=>{
-      if(b.dataset.a==='fremove'&&!b.dataset.sure){b.dataset.sure=1;b.textContent='Sure?';return}
-      b.disabled=true;try{await Acct.api(b.dataset.a,{name:b.dataset.n})}catch(e){$('frmsg').textContent=e.message}loadFriends()}}
-  catch(e){L.innerHTML=`<p>${esc(e.message)}</p>`}}
+const row=(f,sub,btns)=>`<div class="fr">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span>${btns}</div>`;
+const statusOf=f=>f.online?`<i class="on"></i>${f.game?esc(T('Playing {0}').replace('{0}',T(GN(f.game)))):T('Online')}`:T('Offline');
+async function loadFriends(){if(frBusy)return;frBusy=true;
+  if(!FR)$('frstrip').innerHTML='<p class="fempty">Loading…</p>';
+  try{const j=await Acct.api('friends');FR=j;frLast=Date.now();Acct.requests=j.incoming.length;paintAcct();paintFriends()}
+  catch(e){if(!FR){$('frstrip').innerHTML='';$('frcard').innerHTML=`<p class="fempty">${esc(e.message)}</p>`}}
+  frBusy=false}
+function paintFriends(){const j=FR,fs=j.friends;
+  // friend requests waiting for you
+  const R=$('frreqs');R.hidden=!j.incoming.length;
+  R.innerHTML=j.incoming.length?`<h3 class="fh"><span>Friend requests</span></h3><div class="fbox">`+j.incoming.map(f=>row(f,'wants to be friends',`<button class="yes" type="button" data-a="faccept" data-n="${esc(f.name)}">Accept</button><button type="button" data-a="fdecline" data-n="${esc(f.name)}">Decline</button>`)).join('')+'</div>':'';
+  // the strip: Add first, then friends (online first)
+  const on=fs.filter(f=>f.online).length;$('frcount').textContent=on?T('{0} online').replace('{0}',on):'';
+  if(!fs.some(f=>f.name===frSel))frSel=fs.length?fs[0].name:null;
+  $('frstrip').innerHTML=`<button class="fb" type="button" id="fbadd" aria-expanded="${!$('faddrow').hidden}"><span class="ring"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></span><span class="nm">Add</span></button>`
+    +fs.map(f=>`<button class="fb" type="button" data-f="${esc(f.name)}" aria-selected="${f.name===frSel}" aria-label="${esc(f.name)}${f.online?', '+T('Online'):''}"><span class="ring">${Acct.avatar(f.av,58)}${f.online?'<i class="dot"></i>':''}</span><span class="nm notr">${esc(f.name)}</span></button>`).join('');
+  if(!fs.length)$('faddrow').hidden=false;
+  $('fbadd').onclick=()=>{const r=$('faddrow');r.hidden=!r.hidden;$('fbadd').setAttribute('aria-expanded',!r.hidden);if(!r.hidden)$('frname').focus()};
+  for(const b of $('frstrip').querySelectorAll('[data-f]'))b.onclick=()=>{frSel=b.dataset.f;try{localStorage.setItem('hub-frsel',frSel)}catch(e){}
+    for(const x of $('frstrip').querySelectorAll('[data-f]'))x.setAttribute('aria-selected',x===b);paintCard()};
+  paintCard();
+  // sent requests and recent players
+  let h='';
+  if(j.outgoing.length)h+=`<div class="fsec"><h3 class="fh"><span>Sent requests</span></h3><div class="fbox">`+j.outgoing.map(f=>row(f,'waiting for them',`<button type="button" data-a="fcancel" data-n="${esc(f.name)}">Cancel</button>`)).join('')+'</div></div>';
+  if(j.recent.length)h+=`<div class="fsec"><h3 class="fh"><span>Recent players</span></h3><div class="fbox">`+j.recent.map(f=>row(f,`${esc(GN(f.g))} · ${ago(f.t)}`,f.friend?'<button disabled type="button">Friends</button>':f.pending?'<button disabled type="button">Requested</button>':`<button class="yes" type="button" data-a="freq" data-n="${esc(f.name)}">Add</button>`)).join('')+'</div></div>';
+  $('frmore').innerHTML=h;
+  for(const b of document.querySelectorAll('#frreqs [data-a],#frmore [data-a]'))b.onclick=()=>frAct(b)}
+async function frAct(b){b.disabled=true;$('frmsg').textContent='';
+  try{await Acct.api(b.dataset.a,{name:b.dataset.n});if(b.dataset.a==='faccept')frSel=b.dataset.n}catch(e){$('frmsg').style.color='';$('frmsg').textContent=e.message}
+  FR=null;loadFriends()}
+// the selected friend: status, invite to a game, head to head, stats
+async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name===frSel);
+  if(!f){C.innerHTML=FR&&!FR.friends.length?'<p class="fempty">No friends yet. Add someone by their username, or add a player you\'ve just played under Recent players.</p>':'';return}
+  const name=esc(f.name),q='?invite='+encodeURIComponent(f.name);
+  C.innerHTML=`<div class="fcard">
+    <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr" id="fcname">${name}</b><small>${statusOf(f)}</small></div></div>
+    <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${INV_GAMES.map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}</span>${esc(g.name)}</a>`).join('')}</div></div>
+    <div><h3 class="fh"><span>Head to head</span></h3><div id="fch2h"><p class="h2hnone">Loading…</p></div></div>
+    <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
+    <button class="frm" id="fcrm" type="button">Remove friend</button></div>`;
+  $('fcrm').onclick=async()=>{const b=$('fcrm');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=T('Tap again to remove {0}').replace('{0}',f.name);return}
+    b.disabled=true;try{await Acct.api('fremove',{name:f.name});frSel=null;FR=null;loadFriends()}catch(e){b.textContent=e.message}};
+  const want=f.name;let j=frProf[want];
+  if(!j||Date.now()-j.at>60000){try{j=await Acct.api('fprofile',{name:want});j.at=Date.now();frProf[want]=j}
+    catch(e){if(frSel===want)$('fcstats').innerHTML=`<p>${esc(e.message)}</p>`;return}}
+  if(frSel!==want||!$('fcstats'))return;
+  if(j.profile&&j.profile.dev)$('fcname').classList.add('dev');
+  paintH2H(j.h2h||{},f.name);paintSum(j.stats||{},j.elo||{},j.elon||{});
+  paintStats(j.stats||{},j.elo||{},j.elon||{},$('fcstats'),true)}
+function paintH2H(H,name){let w=0,l=0,d=0;const by=[];
+  for(const g of INV_GAMES.map(x=>x.key).concat(Object.keys(H).filter(k=>!INV_GAMES.some(x=>x.key===k)))){const r=H[g];if(!r)continue;
+    w+=r.w;l+=r.l;d+=r.d;by.push(`${esc(T(GN(g)))} ${r.w}–${r.l}${r.d?` (${r.d} ${T(r.d===1?'draw':'draws')})`:''}`)}
+  $('fch2h').innerHTML=w+l+d?`<div class="h2h"><div><small>You</small><span class="sc sa">${w}</span></div><span class="dash">–</span><div><small class="notr">${esc(name)}</small><span class="sc">${l}</span></div></div><p class="h2hby">${by.join(' · ')}</p>`
+    :'<p class="h2hnone">Play an online game together while you\'re both signed in to start your record.</p>'}
+function paintSum(S,E,N){let W=0,P=0,top=null;
+  for(const [g,,rows,,,solved] of STATS){if(solved)continue;for(const [k] of rows){const w=+S[g+':'+k+':w']||0,lo=+S[g+':'+k+':l']||0,d=+S[g+':'+k+':d']||0;W+=w;P+=w+lo+d}
+    if(+N[g]&&E[g]!=null&&(!top||+E[g]>top.r))top={r:+E[g],g}}
+  $('fcsum').innerHTML=`<div><b>${P}</b><small>Games played</small></div><div><b>${P?Math.round(W/P*100)+'%':'–'}</b><small>Win rate</small></div><div><b>${top?top.r:'–'}</b><small>${top?esc(T('Top rating · {0}').replace('{0}',T(GN(top.g)))):T('Top rating')}</small></div>`}
 $('fradd').onclick=async()=>{const n=$('frname').value.trim();$('frmsg').textContent='';if(!n)return;
-  try{const j=await Acct.api('freq',{name:n});$('frmsg').style.color='var(--online)';$('frmsg').textContent=j.friends?`You and ${n} are friends!`:`Request sent to ${n}.`;$('frname').value='';loadFriends()}
+  try{const j=await Acct.api('freq',{name:n});$('frmsg').style.color='var(--online)';$('frmsg').textContent=j.friends?T('You and {0} are friends!').replace('{0}',n):T('Request sent to {0}.').replace('{0}',n);$('frname').value='';
+    if(j.friends)frSel=n;FR=null;loadFriends()}
   catch(e){$('frmsg').style.color='';$('frmsg').textContent=e.message}};
 $('frname').addEventListener('keydown',e=>{if(e.key==='Enter')$('fradd').click()});
+Acct.on(()=>{if(!Acct.profile){FR=null;for(const k in frProf)delete frProf[k]}friendsAuth()});
+if(location.hash==='#friends')showTab(1);
 // stats
 const STATS=[
   ['gloop','Gloop Gloop',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']],[['easy','Best Casual score'],['normal','Best Normal score'],['hard','Best Hard score']],'score'],
@@ -1110,19 +1275,12 @@ function paintStats(S,E,N,el,playedOnly){S=S||Acct.stats||{};E=E||Acct.elo||{};N
     if(playedOnly&&!(W+L+D)&&!(+N[g])&&!(bests||[]).some(b=>S[g+':best_'+b[0]]!=null)){unplayed.push(label);continue}
     out.push(`<div class="sg"><h4>${label}<span>${head}</span></h4>${lines.join('')||'<p>No games yet</p>'}</div>`)}
   if(playedOnly&&!out.length)out.push('<p>No games played yet.</p>');
-  else if(playedOnly&&unplayed.length)out.push(`<p style="font-size:.85rem">Not played yet: ${unplayed.join(', ')}</p>`);
+  else if(playedOnly&&unplayed.length){const tr=s=>window.Lang&&Lang.t?Lang.t(s):s,zh=window.Lang&&Lang.lang==='zh';
+    // each game name is translated on its own, so the list never gets half-translated
+    out.push(`<p style="font-size:.85rem">${esc(tr('Not played yet: {0}')).replace('{0}','<span class="notr">'+esc(unplayed.map(tr).join(zh?'、':', '))+'</span>')}</p>`)}
   el.innerHTML=out.join('')}
-// a friend's stats: tap them in the friends list
-async function openFriend(name){
-  $('dlg-friends').close();$('t-fprofile').textContent='Friend';$('fpme').innerHTML='';$('fpstats').innerHTML='<p>Loading…</p>';_open('dlg-fprofile');
-  try{const j=await Acct.api('fprofile',{name});const p=j.profile;
-    $('fpme').innerHTML=Acct.avatar(p.av,64)+`<div><b class="${p.dev?'dev':''}">${esc(p.name)}</b><small>${j.online?`<i class="on"></i>Online${j.game?' · '+esc(GN(j.game)):''}`:'Offline'}</small></div>`;
-    paintStats(j.stats||{},j.elo||{},j.elon||{},$('fpstats'),true)}
-  catch(e){$('fpstats').innerHTML=`<p>${esc(e.message)}</p>`}}
-$('fpback').onclick=()=>{$('dlg-fprofile').close();openDialog('dlg-friends')};
 const _open=openDialog;
 openDialog=function(id){
-  if(id==='dlg-friends'){if(!Acct.profile){_open('dlg-signin');return}loadFriends()}
   if(id==='dlg-account'){if(!Acct.profile){_open('dlg-signin');return}paintMe($('acctme'));paintStats();Acct.refresh().then(()=>paintStats()).catch(()=>{})}
   if(id==='dlg-acctset'){if(!Acct.profile){_open('dlg-signin');return}paintSet()}
   _open(id)};
