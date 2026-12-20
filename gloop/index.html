@@ -783,12 +783,11 @@ const ROW_RARE=0.2;   // a fifth of the half chance, i.e. a tenth of the normal 
 function rnd(){
   if(isHard())return rndHard();
   return rndNormal()}
-// Hard spawns count up in each family (3, 6, 9, 12... and 5, 10, 15, 20...). 3 and 5 can always come;
-// each family's next multiple unlocks as the biggest number made doubles (up to 8x), and bigger ones come more often.
+// Hard spawns: 3 and 5 always, plus any number you've already made in the pit this game (ez.made), so nothing
+// new ever drops in. Kept small: up to 8x its base (24 for the 3s, 40 for the 5s and the 15s). Bigger ones come more often.
 function rndHard(){
-  const opts=[];
-  for(const f of [3,5]){const kmax=Math.max(1,Math.min(8,1+Math.floor(Math.log2(Math.max(1,maxLevel)/f))));
-    for(let k=1;k<=kmax;k++)opts.push([f*k,k===1?Math.max(2,6-kmax):2+k*0.6])}
+  const opts=[[3,4],[5,4]];
+  for(const v of (ez.made||[])){if(v===3||v===5)continue;const f=v%3===0?3:5,k=v/f;if(k<=8&&!(v%15===0&&v>40))opts.push([v,2+k*0.6])}
   let r=Math.random()*opts.reduce((t,o)=>t+o[1],0);
   for(const [v,w] of opts){if((r-=w)<0)return v}return 3}
 function rndNormal(){
@@ -930,7 +929,7 @@ function hardMerge(){
     for(const id of ids){const b=sim.blobs.get(id);x+=b.cx*b.n;y+=b.cy*b.n;w+=b.n}x/=w;y/=w;
     let cur=ids[0];for(let j=1;j<n;j++)cur=sim.mergeBlobs(cur,ids[j],v*(j+1),hardSize(v*(j+1)));
     const nb=sim.blobs.get(cur);tint(nb);nb.age=9;
-    noteLevel(v*n);addScore(v*n,x,y);mergeSound(Math.min(LEVELS-1,Math.round(Math.log2(v*n/3))+1));made++}
+    noteLevel(v*n);{const m=ez.made||(ez.made=[]);if(!m.includes(v*n))m.push(v*n)}addScore(v*n,x,y);mergeSound(Math.min(LEVELS-1,Math.round(Math.log2(v*n/3))+1));made++}
   touching=[];
   if(!made)blip(180,.12,'triangle',.05);
 }
