@@ -1142,6 +1142,8 @@ function showTab(i){
   panes.forEach((p,k)=>{p.setAttribute('aria-hidden',k!==i);p.inert=k!==i});
   clearTimeout(showTab.t);showTab.t=setTimeout(()=>panes.forEach((p,k)=>p.classList.toggle('idle',k!==hubTab)),320);
   if(i!==old)history.replaceState(null,'',i?'#friends':location.pathname+location.search);
+  // remember the tab for this browser tab, so coming back from a game returns here
+  try{sessionStorage.setItem('hub-tab',String(i))}catch(e){}
   if(i===1)friendsAuth()}
 $('tab-games').onclick=()=>showTab(0);$('tab-friends').onclick=()=>showTab(1);
 for(const id of ['tab-games','tab-friends'])$(id).addEventListener('keydown',e=>{
@@ -1250,7 +1252,9 @@ $('fradd').onclick=async()=>{const n=$('frname').value.trim();$('frmsg').textCon
   catch(e){$('frmsg').style.color='';$('frmsg').textContent=e.message}};
 $('frname').addEventListener('keydown',e=>{if(e.key==='Enter')$('fradd').click()});
 Acct.on(()=>{if(!Acct.profile){FR=null;for(const k in frProf)delete frProf[k]}friendsAuth()});
-if(location.hash==='#friends')showTab(1);
+// open the Friends tab for #friends, or when you left the hub from it (a game's back arrow or All games link goes to /)
+let lastTab=null;try{lastTab=sessionStorage.getItem('hub-tab')}catch(e){}
+if(location.hash==='#friends'||(!location.hash&&lastTab==='1'))showTab(1);
 addEventListener('hashchange',()=>showTab(location.hash==='#friends'?1:0));
 // stats
 const STATS=[
