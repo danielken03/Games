@@ -223,6 +223,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .pane.idle{height:0;overflow:hidden;visibility:hidden}
 /* friends tab */
 .fsec{margin:0 0 20px}
+#pane-friends{padding-top:18px}
 .fh{display:flex;align-items:center;justify-content:space-between;margin:0 4px 10px;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
 .fh .cnt{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--online)}
 .fbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px 14px}
@@ -256,13 +257,6 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .ginv .art{width:62px;height:62px;border-radius:16px;overflow:hidden;border:1px solid var(--line2);transition:transform .15s}
 .ginv .art svg{width:100%;height:100%;display:block}
 .ginv a:active .art{transform:scale(.93)}.ginv a:hover .art{border-color:var(--accent)}
-.h2h{display:flex;align-items:center;justify-content:center;gap:18px;padding:12px;border-radius:14px;background:var(--bg);border:1px solid var(--line)}
-.h2h>div{text-align:center;min-width:72px}
-.h2h small{display:block;max-width:110px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:var(--faint);font-size:.72rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
-.h2h .sc{font-family:var(--display);font-weight:800;font-size:2rem;font-variant-numeric:tabular-nums;line-height:1.1}
-.h2h .sa{color:var(--accent)}.h2h .dash{color:var(--faint);font-size:1.4rem}
-.h2hby{margin:8px 0 0;text-align:center;color:var(--muted);font-size:.82rem;line-height:1.5}
-.h2hnone{margin:0;padding:12px;border-radius:14px;background:var(--bg);border:1px dashed var(--line2);color:var(--muted);font-size:.86rem;text-align:center}
 .fsum{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-bottom:10px}
 .fsum div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
 .fsum b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:800}
@@ -610,10 +604,6 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p class="foot">Made by Daniel · kenndoesdev.com</p>
   </section>
   <section class="pane idle" id="pane-friends" role="tabpanel" aria-labelledby="tab-friends" aria-hidden="true" inert>
-    <div class="hero">
-      <h1>Friends</h1>
-      <p>Play together. No chat, just invites.</p>
-    </div>
     <div class="fbox signbox" id="fr-out">
       <p>Sign in to add friends, see their stats and invite them to games.</p>
       <button class="btn" id="frsignin" type="button">Sign in</button>
@@ -1223,7 +1213,6 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   C.innerHTML=`<div class="fcard">
     <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr" id="fcname">${name}</b><small>${statusOf(f)}</small></div><button class="fstar" id="fcbest" type="button" aria-pressed="${!!f.best}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg><span>Best friend</span></button></div>
     <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${invGames().map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}${favs.has(g.path)?'<i class="fv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>':''}</span>${esc(g.name)}</a>`).join('')}</div></div>
-    <div><h3 class="fh"><span>Head to head</span></h3><div id="fch2h"><p class="h2hnone">Loading…</p></div></div>
     <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
     <button class="frm" id="fcrm" type="button">Remove friend</button></div>`;
   $('fcbest').onclick=async()=>{const on=!f.best;f.best=on;sortFriends();paintFriends();
@@ -1235,13 +1224,8 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
     catch(e){if(frSel===want)$('fcstats').innerHTML=`<p>${esc(e.message)}</p>`;return}}
   if(frSel!==want||!$('fcstats'))return;
   if(j.profile&&j.profile.dev)$('fcname').classList.add('dev');
-  paintH2H(j.h2h||{},f.name);paintSum(j.stats||{},j.elo||{},j.elon||{});
+paintSum(j.stats||{},j.elo||{},j.elon||{});
   paintStats(j.stats||{},j.elo||{},j.elon||{},$('fcstats'),true)}
-function paintH2H(H,name){let w=0,l=0,d=0;const by=[];
-  for(const g of INV_GAMES.map(x=>x.key).concat(Object.keys(H).filter(k=>!INV_GAMES.some(x=>x.key===k)))){const r=H[g];if(!r)continue;
-    w+=r.w;l+=r.l;d+=r.d;by.push(`${esc(T(GN(g)))} ${r.w}–${r.l}${r.d?` (${r.d} ${T(r.d===1?'draw':'draws')})`:''}`)}
-  $('fch2h').innerHTML=w+l+d?`<div class="h2h"><div><small>You</small><span class="sc sa">${w}</span></div><span class="dash">–</span><div><small class="notr">${esc(name)}</small><span class="sc">${l}</span></div></div><p class="h2hby">${by.join(' · ')}</p>`
-    :'<p class="h2hnone">Play an online game together while you\'re both signed in to start your record.</p>'}
 function paintSum(S,E,N){let W=0,P=0,top=null;
   for(const [g,,rows,,,solved] of STATS){if(solved)continue;for(const [k] of rows){const w=+S[g+':'+k+':w']||0,lo=+S[g+':'+k+':l']||0,d=+S[g+':'+k+':d']||0;W+=w;P+=w+lo+d}
     if(+N[g]&&E[g]!=null&&(!top||+E[g]>top.r))top={r:+E[g],g}}
