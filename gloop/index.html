@@ -340,7 +340,7 @@ body:not(.inlobby) #lobby{display:none}
       </div>
     </div>
   </div>
-  <div class="mergebar" id="mergebar" hidden><button id="mergebtn" type="button">Merge</button><small>Touching matching gloops merge: 2 make double, 3 make triple.</small></div>
+  <div class="mergebar" id="mergebar" hidden><button id="mergebtn" type="button">Merge</button><small>Touching matching gloops merge: 2 make double, 3 make triple. Up to 5 at a time.</small></div>
 </div>
     <div class="over home" id="lb" hidden>
       <div class="card lbcard">
@@ -916,15 +916,27 @@ function handleMerges(quiet){
   }
   m.length=0;
 }
+const HARD_MAX=5;
 function hardMerge(){
   if(!isHard()||paused||over)return;
   const ok=id=>{const b=sim.blobs.get(id);return b&&!b.hover&&!b.stone&&b.n};
   const par=new Map(),find=a=>{while(par.get(a)!==a){par.set(a,par.get(par.get(a)));a=par.get(a)}return a};
-  for(let k=0;k<touching.length;k+=2){const a=touching[k],b=touching[k+1];if(!ok(a)||!ok(b)||sim.blobs.get(a).level!==sim.blobs.get(b).level)continue;
+  const adj=new Map(),link=(a,b)=>{if(!adj.has(a))adj.set(a,new Set());adj.get(a).add(b)};
+  for(let k=0;k<touching.length;k+=2){const a=touching[k],b=touching[k+1];if(!ok(a)||!ok(b)||sim.blobs.get(a).level!==sim.blobs.get(b).level)continue;link(a,b);link(b,a);
     for(const q of [a,b])if(!par.has(q))par.set(q,q);const ra=find(a),rb=find(b);if(ra!==rb)par.set(ra,rb)}
   const groups=new Map();for(const id of par.keys()){const r=find(id);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(id)}
-  let made=0;
+  // owner's rule (Dec 2026): at most HARD_MAX gloops merge together. A bigger group is cut into the fewest, most even
+  // chunks of neighbours (6 -> 3+3, 7 -> 4+3, 11 -> 4+4+3), and each chunk merges on its own.
+  const chunks=[];
   for(const ids of groups.values()){if(ids.length<2)continue;
+    if(ids.length<=HARD_MAX){chunks.push(ids);continue}
+    const start=ids.reduce((p,q)=>sim.blobs.get(q).cx<sim.blobs.get(p).cx?q:p),order=[start],seen=new Set([start]);
+    for(let i=0;i<order.length;i++)for(const nb of [...(adj.get(order[i])||[])].sort((p,q)=>sim.blobs.get(p).cx-sim.blobs.get(q).cx))if(!seen.has(nb)){seen.add(nb);order.push(nb)}
+    for(const id of ids)if(!seen.has(id))order.push(id);
+    const c=Math.ceil(order.length/HARD_MAX);let at=0;
+    for(let j=0;j<c;j++){const sz=Math.floor(order.length/c)+(j<order.length%c?1:0);chunks.push(order.slice(at,at+sz));at+=sz}}
+  let made=0;
+  for(const ids of chunks){
     const v=sim.blobs.get(ids[0]).level,n=ids.length;let x=0,y=0,w=0;
     for(const id of ids){const b=sim.blobs.get(id);x+=b.cx*b.n;y+=b.cy*b.n;w+=b.n}x/=w;y/=w;
     let cur=ids[0];for(let j=1;j<n;j++)cur=sim.mergeBlobs(cur,ids[j],v*(j+1),hardSize(v*(j+1)));

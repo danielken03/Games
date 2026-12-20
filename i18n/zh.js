@@ -174,7 +174,7 @@ window.LANG_DICT={
 "Hard":"困难",
 "Water":"水流",
 "Merge":"合并",
-"Touching matching gloops merge: 2 make double, 3 make triple.":"相互接触的相同数字会合并：2个变成2倍，3个变成3倍。",
+"Touching matching gloops merge: 2 make double, 3 make triple. Up to 5 at a time.":"相互接触的相同数字会合并：2个变成2倍，3个变成3倍。每次最多5个。",
 "Easy":"简单",
 "Extreme":"极难",
 "Install the app":"安装应用",
