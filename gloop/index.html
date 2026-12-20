@@ -149,6 +149,12 @@ body.vs header{grid-template-columns:1fr auto auto;grid-template-areas:"title st
 /* ---- start screen: the same menu as the other games (hub colors whatever the in-game look) ---- */
 body.inlobby{overflow-y:auto;background:#191919;background-image:none;padding:0}
 body.inlobby .app{display:none}
+.mergebar[hidden]{display:none}
+.mergebar{display:flex;flex-direction:column;align-items:center;gap:4px;padding-bottom:env(safe-area-inset-bottom)}
+.mergebar button{width:min(420px,100%);padding:14px 18px;border-radius:999px;border:0;background:var(--accent);color:var(--card-btn-ink);font-weight:800;font-size:1.15rem;letter-spacing:.02em}
+.mergebar button:hover{background:var(--accent);filter:brightness(1.06)}
+.mergebar button:active{transform:scale(.97)}
+.mergebar small{color:var(--muted);font-size:.78rem;text-align:center}
 body:not(.inlobby) #lobby{display:none}
 #lb,#howto{position:fixed;z-index:30}
 #lobby{--bg:#191919;--surface:#222222;--surface2:#2a2a2a;--line:#333333;--line2:#3d3d3d;--ink:#f3f1ec;--muted:#a6a39c;--faint:#77746e;--accent:#ffd166;--accent-ink:#2a2003;--online:#3ddc6a;--danger:#ff6b6b;
@@ -334,6 +340,7 @@ body:not(.inlobby) #lobby{display:none}
       </div>
     </div>
   </div>
+  <div class="mergebar" id="mergebar" hidden><button id="mergebtn" type="button">Merge</button><small>Touching matching gloops merge: 2 make double, 3 make triple.</small></div>
 </div>
     <div class="over home" id="lb" hidden>
       <div class="card lbcard">
@@ -643,9 +650,9 @@ while(COUNT_BASE.length<LEVELS)COUNT_BASE.push(Math.round(COUNT_BASE[COUNT_BASE.
 // Casual gloops are 7% smaller across (0.93^2 = 0.865 of the area), for Casual games started after this change
 const COUNT_SMALL=COUNT_BASE.map(n=>Math.max(8,Math.round(n*0.865)));
 let COUNT=COUNT_BASE;
-const COUNT_HARD=Array.from({length:2*LEVELS},(_,c)=>COUNT_BASE[c>>1]);   // a 3 and a 5 on the same step are the same size
-function setCounts(){COUNT=isHard()?COUNT_HARD:difficulty==='easy'&&ez.v>=3?COUNT_SMALL:COUNT_BASE}
-function tint(b){if(b&&isHard()&&!b.stone)b.ci=HARD_CI+b.level}
+function setCounts(){COUNT=difficulty==='easy'&&ez.v>=3?COUNT_SMALL:COUNT_BASE}
+const cnt=l=>isHard()?hardSize(l):COUNT[l];
+function tint(b){if(b&&isHard()&&!b.stone)b.ci=hardCi(b.level)}
 const LOOKS={
   midnight:{name:'Midnight',gloops:["#b9a9e0","#ff8fbf","#ffb36b","#f5e663","#7fe08a","#5fd8e8","#6fa0ff","#a18cff","#f28cf0","#ff7b7b","#f0c987"],more:[82,72,66],
     stone:'#5d6273',frame:'#0f1219',floor:'#07080d',edge:'#262b3a',line:'14,16,26',dot:'#0e101a',score:'#ffe6a3',glow:'255,230,163',padHue:250,padLight:78,padSat:[35,50],padMax:[95,70]},
@@ -656,20 +663,26 @@ const COLORS=[];
 function fillColors(){COLORS.length=0;for(const c of LOOK.gloops)COLORS.push(c);
   for(let l=COLORS.length;l<LEVELS;l++)COLORS.push(hsl2hex((l-11)*47%360,LOOK.more[0],l%2?LOOK.more[1]:LOOK.more[2]));
   COLORS.push(LOOK.stone);   // index LEVELS: junk stones
-  // Hard (from index HARD_CI): 3s take the normal colour for their step, 5s a deeper shade of it
-  for(let c=0;c<2*LEVELS;c++){const h=COLORS[Math.min(c>>1,LEVELS-1)];COLORS.push(c&1?deep(h):h)}}
-function deep(h){const v=[1,3,5].map(i=>parseInt(h.slice(i,i+2),16)*0.66);return '#'+v.map(x=>Math.round(x).toString(16).padStart(2,'0')).join('')}
+  // Hard (from index HARD_CI): the 3s family is neon, the 5s family pastel, numbers in both (15, 30, 45...) gold
+  for(const c of HARD_NEON.concat(HARD_PASTEL,HARD_GOLD))COLORS.push(c)}
+const HARD_NEON=['#39ff14','#ff2e63','#00e5ff','#ff3df2','#fff01f','#ff8a00','#b026ff','#00ff9c'];
+const HARD_PASTEL=['#ffc8dd','#b8f2e6','#c7ceea','#ffdab9','#e2f0cb','#fff3b0','#d9c2ff','#bde0fe'];
+const HARD_GOLD=['#ffd24a','#f2e6c9','#e8b07a','#ffe9a3'];
 function hsl2hex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)))).toString(16).padStart(2,'0');return '#'+f(0)+f(8)+f(4)}
 fillColors();
 const SHOWN=11,SPACING=12.8,STEP_HZ=120,MAXFLING=5;
-// Hard: two families of numbers that never mix. A level code is 2*step + family:
-// even codes are 3, 6, 12, 24...; odd codes are 5, 10, 20, 40... Matching numbers merge into double (code + 2).
+// Hard (Dec 2026): a gloop's level IS its number (3, 5, 6, 9, 10, 15...). Nothing merges on its own: the Merge
+// button merges every group of touching matching gloops in the pit into the number times the group size
+// (two 3s = 6, three 3s = 9, five 3s = 15, three 5s = 15). See hardMerge().
 const HARD_CI=LEVELS+1;
-const isHard=()=>difficulty==='hard';
-const stepOf=l=>isHard()?l>>1:l;
-const up=l=>isHard()?l+2:l+1;
-const val=l=>isHard()?(l&1?5:3)*2**(l>>1):2**l;
-const label=l=>{const v=val(l);return v<100000?String(v):v<1e8?Math.round(v/1024)+'K':v<1e11?Math.round(v/1048576)+'M':Math.round(v/1073741824)+'B'};
+const isHard=()=>difficulty==='hard'&&!vs;
+const stepOf=l=>l;
+const up=l=>l+1;
+const val=l=>isHard()?l:2**l;
+// size: a number gets the size a Normal gloop of about the same value would have (3 is the smallest)
+function hardSize(v){const t=Math.max(0,Math.log2(v/3)),i=Math.min(LEVELS-2,Math.floor(t)),f=Math.min(1,t-i);return Math.round(COUNT_BASE[i]*(1-f)+COUNT_BASE[i+1]*f)}
+function hardCi(v){return v%15===0?HARD_CI+16+((v/15-1)%4):v%3===0?HARD_CI+((v/3-1)%8):HARD_CI+8+((v/5-1)%8)}
+const label=l=>{const v=val(l);if(isHard())return v<100000?String(v):v<1e8?Math.round(v/1000)+'K':Math.round(v/1e6)+'M';return v<100000?String(v):v<1e8?Math.round(v/1024)+'K':v<1e11?Math.round(v/1048576)+'M':Math.round(v/1073741824)+'B'};
 // seconds a freshly merged gloop waits before its next merge: starts tiny, grows 40% per step up
 const CHAIN_DELAY=Array.from({length:LEVELS},(_,l)=>l<=1?0:Math.min(2.5,0.08*1.4**(l-2)));
 const radOf=nn=>7.9*Math.sqrt(nn)+4;
@@ -677,17 +690,18 @@ const $=id=>document.getElementById(id);
 const bg=$('bg'),fl=$('fluid'),fg=$('fg'),bctx=bg.getContext('2d'),fctx=fl.getContext('2d'),gctx=fg.getContext('2d');
 let scale=1,dpr=1,sim,score=0,best=0,over=false,paused=true,danger=0,time=0,pops=[],refill=0,pending=0,grab=null;
 let bestEasy=0,bestHard=0,bestWater=0,difficulty='normal',homeDiff='normal',ez={};
+let vs=null;   // the current match (declared early: isHard() reads it)
 // MODES have leaderboards. Water (the old watery Hard) is only for the developer's account: no leaderboard, just a personal best.
 const MODES=['easy','normal','hard'],DIFFS=['easy','normal','hard','water'];
 const modeName=m=>m==='easy'?'Casual':m==='hard'?'Hard':m==='water'?'Water':'Normal';
 function isDevAcct(){return !!((window.Acct&&Acct.profile&&Acct.profile.dev)||devKey)}
 const cleanMode=m=>m==='water'?(isDevAcct()?'water':'normal'):MODES.includes(m)?m:'normal';
 let devKey='';try{const u=new URL(location.href),k=u.searchParams.get('dev');if(k){localStorage.setItem('gloop-dev',k);u.searchParams.delete('dev');history.replaceState(null,'',u.pathname+u.search+u.hash)}devKey=localStorage.getItem('gloop-dev')||''}catch(e){}
-// 'gloop-best-hard' holds scores from the old watery Hard, so it is Water's best now; the new Hard uses 'gloop-best-hard2'
-try{best=+localStorage.getItem('gloop-best')||0;bestEasy=+localStorage.getItem('gloop-best-easy')||0;bestHard=+localStorage.getItem('gloop-best-hard2')||0;bestWater=+localStorage.getItem('gloop-best-hard')||0;homeDiff=cleanMode(localStorage.getItem('gloop-diff'))}catch(e){}
+// 'gloop-best-hard' holds scores from the old watery Hard, so it is Water's best now; the new Hard uses 'gloop-best-hard3'
+try{best=+localStorage.getItem('gloop-best')||0;bestEasy=+localStorage.getItem('gloop-best-easy')||0;bestHard=+localStorage.getItem('gloop-best-hard3')||0;bestWater=+localStorage.getItem('gloop-best-hard')||0;homeDiff=cleanMode(localStorage.getItem('gloop-diff'))}catch(e){}
 const bestOf=m=>m==='easy'?bestEasy:m==='hard'?bestHard:m==='water'?bestWater:best;
 const curBest=()=>bestOf(difficulty);
-function showMode(){$('mode').textContent=modeName(difficulty);$('best').textContent=curBest().toLocaleString()}
+function showMode(){const mb=$('mergebar'),h=!isHard();if(mb.hidden!==h){mb.hidden=h;fit()}$('mode').textContent=modeName(difficulty);$('best').textContent=curBest().toLocaleString()}
 showMode();
 
 
@@ -767,9 +781,16 @@ function spawnW(o){const open=!o.unlock||maxLevel>=o.unlock,w=open?o.w():0;if(w>
   return 0}
 const ROW_RARE=0.2;   // a fifth of the half chance, i.e. a tenth of the normal chance
 function rnd(){
-  // Hard: Normal's sizes and odds for the step (by the biggest step made so far), then a 3 or a 5 at random
-  if(isHard()&&!vs){const m=maxLevel;maxLevel=m>>1;let l;try{l=rndNormal()}finally{maxLevel=m}return 2*l+(Math.random()<.5?0:1)}
+  if(isHard())return rndHard();
   return rndNormal()}
+// Hard spawns count up in each family (3, 6, 9, 12... and 5, 10, 15, 20...). 3 and 5 can always come;
+// each family's next multiple unlocks as the biggest number made doubles (up to 8x), and bigger ones come more often.
+function rndHard(){
+  const opts=[];
+  for(const f of [3,5]){const kmax=Math.max(1,Math.min(8,1+Math.floor(Math.log2(Math.max(1,maxLevel)/f))));
+    for(let k=1;k<=kmax;k++)opts.push([f*k,k===1?Math.max(2,6-kmax):2+k*0.6])}
+  let r=Math.random()*opts.reduce((t,o)=>t+o[1],0);
+  for(const [v,w] of opts){if((r-=w)<0)return v}return 3}
 function rndNormal(){
   const casual=difficulty==='easy';SPAWN=vs?SPAWN_VS:casual?(ez.v>=2?SPAWN_EASY:SPAWN_EASY_OLD):SPAWN_NORMAL;
   const opts=SPAWN.filter(o=>spawnW(o)>0).map(o=>[o.level,spawnW(o)]);
@@ -799,7 +820,7 @@ function layoutRow(dt){
   // no count limit: a new gloop joins only if the floating row has room for it (about 60% of the pit's width)
   if(over||refill>0)return;
   let total=0;for(const b of row)total+=2*radOf(b.n);
-  const w=2*radOf(COUNT[pending]);
+  const w=2*radOf(cnt(pending));
   if(difficulty==='easy'){
     // Easy: always keep at least 3 (up to 5 if they fit); once 256s spawn, 3 at most; once 512s spawn, 2 at most
     const cap=ez.u512?2:maxLevel>=15?3:5,min=Math.min(3,cap);
@@ -811,12 +832,12 @@ function layoutRow(dt){
     let lw=0,rw=0;for(const b of row){if(b.cx<W/2)lw+=b.n;else rw+=b.n}
     const left=row.length&&lw<rw,end=left?row[0]:row[row.length-1];
     for(let tries=0;end&&pending===end.level&&tries<12;tries++)pending=rnd();
-    const rr=radOf(COUNT[pending]),sx=left?L+rr+4:R-rr-4;
+    const rr=radOf(cnt(pending)),sx=left?L+rr+4:R-rr-4;
     // only spawn into empty space: nothing floating there and no launched gloop passing by
     // (the settled pile never blocks spawning; only floating gloops and a shot that's still flying do)
     for(const b of sim.blobs.values())if(b.n&&(b.hover||b.age<1.2)){const gap=b.hover?rr+radOf(b.n)*1.35+6:rr+radOf(b.n)+40;
       if(Math.hypot(b.cx-sx,b.cy-HY)<gap){refill=.08;return}}
-    const id=sim.addBlob(sx,HY,pending,COUNT[pending],SPACING,left?3.2:-3.2,0);const nb=sim.blobs.get(id);tint(nb);
+    const id=sim.addBlob(sx,HY,pending,cnt(pending),SPACING,left?3.2:-3.2,0);const nb=sim.blobs.get(id);tint(nb);
     nb.hover=true;nb.tx=W/2;nb.ty=HY;nb.lock=90;nb.age=0;
     pending=rnd();refill=.25;
   }
@@ -871,8 +892,11 @@ fg.addEventListener('pointerup',release);fg.addEventListener('pointercancel',rel
 $('again').onclick=()=>{reset();paused=false};
 
 
+let touching=[];   // Hard: matching pairs touching right now (from the last physics frame)
 function handleMerges(quiet){
-  const m=sim.merges;if(!m.length)return;
+  const m=sim.merges;
+  if(isHard()){touching=m.slice();m.length=0;return}
+  if(!m.length)return;
   const done=new Set();
   for(let k=0;k<m.length;k+=2){const a=m[k],b=m[k+1];if(done.has(a)||done.has(b))continue;
     const A=sim.blobs.get(a),Bb=sim.blobs.get(b);if(!A||!Bb||A.level!==Bb.level||A.lock>0||Bb.lock>0)continue;
@@ -893,6 +917,25 @@ function handleMerges(quiet){
   }
   m.length=0;
 }
+function hardMerge(){
+  if(!isHard()||paused||over)return;
+  const ok=id=>{const b=sim.blobs.get(id);return b&&!b.hover&&!b.stone&&b.n};
+  const par=new Map(),find=a=>{while(par.get(a)!==a){par.set(a,par.get(par.get(a)));a=par.get(a)}return a};
+  for(let k=0;k<touching.length;k+=2){const a=touching[k],b=touching[k+1];if(!ok(a)||!ok(b)||sim.blobs.get(a).level!==sim.blobs.get(b).level)continue;
+    for(const q of [a,b])if(!par.has(q))par.set(q,q);const ra=find(a),rb=find(b);if(ra!==rb)par.set(ra,rb)}
+  const groups=new Map();for(const id of par.keys()){const r=find(id);if(!groups.has(r))groups.set(r,[]);groups.get(r).push(id)}
+  let made=0;
+  for(const ids of groups.values()){if(ids.length<2)continue;
+    const v=sim.blobs.get(ids[0]).level,n=ids.length;let x=0,y=0,w=0;
+    for(const id of ids){const b=sim.blobs.get(id);x+=b.cx*b.n;y+=b.cy*b.n;w+=b.n}x/=w;y/=w;
+    let cur=ids[0];for(let j=1;j<n;j++)cur=sim.mergeBlobs(cur,ids[j],v*(j+1),hardSize(v*(j+1)));
+    const nb=sim.blobs.get(cur);tint(nb);nb.age=9;
+    noteLevel(v*n);addScore(v*n,x,y);mergeSound(Math.min(LEVELS-1,Math.round(Math.log2(v*n/3))+1));made++}
+  touching=[];
+  if(!made)blip(180,.12,'triangle',.05);
+}
+$('mergebtn').onclick=hardMerge;
+document.addEventListener('keydown',e=>{if((e.key===' '||e.key==='m'||e.key==='M')&&isHard()&&!paused&&!over&&!inLobby()&&!e.target.closest('input,button,dialog')){e.preventDefault();hardMerge()}});
 function addScore(p,x,y){score+=p;$('score').textContent=score;pops.push({x,y,t:0,txt:'+'+p})}
 
 // drawing
@@ -985,10 +1028,10 @@ function gameOver(){
   over=true;grab=null;blip(260,.5,'sawtooth',.12);
   const newBest=score>curBest()&&score>0;
   if(newBest){if(difficulty==='easy'){bestEasy=score;try{localStorage.setItem('gloop-best-easy',bestEasy)}catch(e){}}
-    else if(difficulty==='hard'){bestHard=score;try{localStorage.setItem('gloop-best-hard2',bestHard)}catch(e){}}
+    else if(difficulty==='hard'){bestHard=score;try{localStorage.setItem('gloop-best-hard3',bestHard)}catch(e){}}
     else if(difficulty==='water'){bestWater=score;try{localStorage.setItem('gloop-best-hard',bestWater)}catch(e){}}
     else{best=score;try{localStorage.setItem('gloop-best',best)}catch(e){}}}
-  if(window.Acct&&!BOT&&score>0)Acct.best('gloop',difficulty==='hard'?'hard2':difficulty,score,false);   // account stat keys: easy, normal, hard2 (new Hard), water
+  if(window.Acct&&!BOT&&score>0)Acct.best('gloop',difficulty==='hard'?'hard3':difficulty,score,false);   // account stat keys: easy, normal, hard3 (merge-button Hard), water
   askName(score>0&&difficulty!=='water'); // every finished game can go on the leaderboard; it keeps each name's best
   clearSave();
   showMode();$('final').textContent=fmt(score);
@@ -1007,20 +1050,21 @@ window.addEventListener('resize',fit);
 // ---------- saving: your own private save in your Claude account, with this browser as a backup ----------
 let store=null,saveDoc=null,saved=null,saving=false,lastSave=0,newArmed=false;
 const fmt=v=>Number(v).toLocaleString();
-// v3 (Dec 2026): 'hard' means the new 3s-and-5s Hard; an older save marked 'hard' was the watery one, now Water
-function snapshot(){return {v:3,t:Date.now(),score,best,bestEasy,bestHard2:bestHard,bestWater,difficulty,ez,pending,maxLevel,sim:sim.exportState()}}
-function fixSave(sv){if(!sv||!sv.sim)return sv;if((sv.v||1)<3&&sv.difficulty==='hard')sv.difficulty='water';return sv.difficulty==='water'&&!isDevAcct()?null:sv}
+// v4 (Dec 2026): 'hard' is the merge-button Hard. A save before v3 marked 'hard' was the watery one (now Water);
+// a v3 Hard save used an older, short-lived numbering and is dropped.
+function snapshot(){return {v:4,t:Date.now(),score,best,bestEasy,bestHard3:bestHard,bestWater,difficulty,ez,pending,maxLevel,sim:sim.exportState()}}
+function fixSave(sv){if(!sv||!sv.sim)return sv;if((sv.v||1)<3&&sv.difficulty==='hard')sv.difficulty='water';if(sv.v===3&&sv.difficulty==='hard')return null;return sv.difficulty==='water'&&!isDevAcct()?null:sv}
 function localGet(){try{const r=localStorage.getItem('gloop-save');return r?JSON.parse(r):null}catch(e){return null}}
 function localSet(o){try{o?localStorage.setItem('gloop-save',JSON.stringify(o)):localStorage.removeItem('gloop-save')}catch(e){}}
 async function saveNow(){
   if(over||saving||vs||BOT)return true;saving=true;const snap=snapshot();lastSave=performance.now();
   localSet(snap);let ok=true;
-  if(saveDoc){try{await saveDoc.set({save:JSON.stringify(snap),best,bestEasy,bestHard2:bestHard,bestWater,t:snap.t})}catch(e){ok=false}}
+  if(saveDoc){try{await saveDoc.set({save:JSON.stringify(snap),best,bestEasy,bestHard3:bestHard,bestWater,t:snap.t})}catch(e){ok=false}}
   saved=snap;saving=false;return ok;
 }
 async function clearSave(){
   saved=null;localSet(null);
-  if(saveDoc){try{await saveDoc.set({save:null,best,bestEasy,bestHard2:bestHard,bestWater,t:Date.now()})}catch(e){}}
+  if(saveDoc){try{await saveDoc.set({save:null,best,bestEasy,bestHard3:bestHard,bestWater,t:Date.now()})}catch(e){}}
 }
 function inLobby(){return document.body.classList.contains('inlobby')}
 function showLobby(){paused=true;grab=null;hideAll();if(!inLobby()){document.body.classList.add('inlobby');window.scrollTo(0,0)}hello()}
@@ -1116,18 +1160,18 @@ $('lbclose').onclick=()=>{$('lb').hidden=true;if(lbPausedGame){paused=false;lbPa
 setInterval(()=>{if(!paused&&!over&&performance.now()-lastSave>30000)saveNow()},5000);
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&!paused&&!over)saveNow()});
 async function loadSaves(){
-  saved=localGet();if(saved&&saved.best>best)best=saved.best;if(saved&&saved.bestEasy>bestEasy)bestEasy=saved.bestEasy;if(saved){bestHard=Math.max(bestHard,saved.bestHard2||0);bestWater=Math.max(bestWater,saved.bestWater||0,(saved.v||1)<3?saved.bestHard||0:0)}
+  saved=localGet();if(saved&&saved.best>best)best=saved.best;if(saved&&saved.bestEasy>bestEasy)bestEasy=saved.bestEasy;if(saved){bestHard=Math.max(bestHard,saved.bestHard3||0);bestWater=Math.max(bestWater,saved.bestWater||0,(saved.v||1)<3?saved.bestHard||0:0)}
   showHome('');
   let db=null,user=null;
   try{[db,user]=await Promise.all([window.claude?.use?.('db')??null,window.claude?.use?.('user')??null])}catch(e){}
   if(db&&user){try{const id=await user.id();if(id){saveDoc=db.doc('data/users/'+id+'/gloop');
     const snap=await saveDoc.get();const d=snap.exists?snap.data():null;
-    if(d){if((d.best||0)>best)best=d.best;if((d.bestEasy||0)>bestEasy)bestEasy=d.bestEasy;bestHard=Math.max(bestHard,d.bestHard2||0);bestWater=Math.max(bestWater,d.bestWater||0,d.bestHard||0);
+    if(d){if((d.best||0)>best)best=d.best;if((d.bestEasy||0)>bestEasy)bestEasy=d.bestEasy;bestHard=Math.max(bestHard,d.bestHard3||0);bestWater=Math.max(bestWater,d.bestWater||0,d.bestHard||0);
       const remote=d.save?JSON.parse(d.save):null;
       if(remote&&(!saved||remote.t>=saved.t))saved=remote;
       if(!remote&&d.t&&saved&&d.t>saved.t)saved=null}}}catch(e){saveDoc=null}}
   saved=fixSave(saved);
-  try{if(best>(+localStorage.getItem('gloop-best')||0))localStorage.setItem('gloop-best',best);if(bestEasy>(+localStorage.getItem('gloop-best-easy')||0))localStorage.setItem('gloop-best-easy',bestEasy);if(bestHard>(+localStorage.getItem('gloop-best-hard2')||0))localStorage.setItem('gloop-best-hard2',bestHard);if(bestWater>(+localStorage.getItem('gloop-best-hard')||0))localStorage.setItem('gloop-best-hard',bestWater)}catch(e){}
+  try{if(best>(+localStorage.getItem('gloop-best')||0))localStorage.setItem('gloop-best',best);if(bestEasy>(+localStorage.getItem('gloop-best-easy')||0))localStorage.setItem('gloop-best-easy',bestEasy);if(bestHard>(+localStorage.getItem('gloop-best-hard3')||0))localStorage.setItem('gloop-best-hard3',bestHard);if(bestWater>(+localStorage.getItem('gloop-best-hard')||0))localStorage.setItem('gloop-best-hard',bestWater)}catch(e){}
   if(paused&&!vs&&inLobby())showMenu();
 }
 // ================= multiplayer (test build) =================
@@ -1137,7 +1181,7 @@ async function loadSaves(){
 const BOT=(new URLSearchParams(location.search).get('bot')||'').toLowerCase()||null;
 const BOTDRAW=BOT&&new URLSearchParams(location.search).has('draw');   // for testing: let a bot frame draw its pit
 const MP_URL='/api/mp';
-let vs=null;
+vs=null;
 const STONE_CI=LEVELS;                 // colour slot for junk stones
 // junk stones by class: particles (the size of a 1, 4, 16, 32 and 128), weight (for blocking),
 // hits before it breaks, and what it breaks into (two of that class; none = gone)
