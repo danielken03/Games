@@ -209,8 +209,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .fpme small .on{display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--online);margin-right:5px}
 
 /* Games / Friends tabs (Dec 2026): a switch in the top bar; swipe the page to change too */
-.top{flex-wrap:wrap;row-gap:10px}
-.tabrow{order:3;flex:1 0 100%}
+.tabrow{margin:-6px 0 22px}
 .tabs{position:relative;max-width:420px;margin:0 auto;display:grid;grid-template-columns:1fr 1fr;padding:4px;border-radius:999px;background:var(--surface);border:1px solid var(--line)}
 .tabs button{position:relative;z-index:1;display:flex;align-items:center;justify-content:center;gap:7px;border:0;background:none;padding:9px 0;border-radius:999px;font:700 .95rem var(--body);color:var(--muted);transition:color .2s}
 .tabs button[aria-selected=true]{color:var(--accent-ink)}
@@ -223,7 +222,6 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .pane.idle{height:0;overflow:hidden;visibility:hidden}
 /* friends tab */
 .fsec{margin:0 0 20px}
-#pane-friends{padding-top:18px}
 .fh{display:flex;align-items:center;justify-content:space-between;margin:0 4px 10px;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
 .fh .cnt{letter-spacing:.02em;text-transform:none;font-weight:600;color:var(--online)}
 .fbox{background:var(--surface);border:1px solid var(--line);border-radius:var(--r);padding:6px 14px}
@@ -300,22 +298,22 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
       <div id="acctitems"></div>
     </div>
   </div>
+</header>
+
+<main>
+  <div class="hero">
+    <h1>Games</h1>
+    <p><b>kenndoesdev</b>.com</p>
+  </div>
   <div class="tabrow"><nav class="tabs" role="tablist" aria-label="Home sections">
     <span class="pill" id="tabpill" aria-hidden="true"></span>
     <button type="button" role="tab" id="tab-games" aria-controls="pane-games" aria-selected="true"><span>Games</span></button>
     <button type="button" role="tab" id="tab-friends" aria-controls="pane-friends" aria-selected="false" tabindex="-1"><span>Friends</span><span class="tb" id="tabbadge" hidden></span></button>
   </nav></div>
-</header>
-
-<main>
   <div class="rjbar" id="rjbar" hidden><p id="rjtext"></p><a id="rjgo" href="/">Rejoin</a></div>
   <p class="offbar" role="status"><b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.</p>
   <div class="pager" id="pager"><div class="track" id="track">
   <section class="pane" id="pane-games" role="tabpanel" aria-labelledby="tab-games">
-  <div class="hero">
-    <h1>Games</h1>
-    <p><b>kenndoesdev</b>.com</p>
-  </div>
   <ul class="games" id="games">
     <li class="game">
       <button class="info" type="button" data-dialog="dlg-gloop" aria-label="About Gloop Gloop">?</button>
