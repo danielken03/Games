@@ -110,7 +110,7 @@ A.linkGoogle=async()=>{
     if(e&&e.code==='auth/credential-already-in-use')return 'exists';
     throw e}};
 A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
-A.signOut=async()=>{if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
+A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
 A.setup=async(name,av)=>{const j=await api('setup',{name,av,dev:devKey()||undefined});await refresh();return j};
 A.deleteAccount=async()=>{
   await api('delete');
@@ -186,6 +186,35 @@ const GAMES={gloop:['Gloop Gloop','/gloop/'],ttt:['Tic Tac Toe','/tictactoe/'],d
   c4:['Four in a Row','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Ena','/cards/'],gf:['Go Fish','/gofish/'],gin:['Gin Rummy','/gin/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],cc:['Chinese Checkers','/chinesecheckers/'],pool:['Pool','/pool/'],
   golf:['Mini Golf','/golf/'],ff:['Face Finder','/facefinder/'],carrom:['Carrom','/carrom/'],wb:['WordBox','/wordbox/'],ws:['Wordsea','/wordsea/'],mj:['Mahjong','/mahjong/'],sudoku:['Sudoku','/sudoku/'],sol:['Solitaire','/solitaire/'],ms:['Minesweeper','/minesweeper/']};
 A.GAMES=GAMES;
+// ---------- phone notifications (Dec 2026): friend requests and game invites (server: lib/push.js) ----------
+// state(): 'on' | 'off' | 'denied' (blocked in the phone's settings) | 'ios-install' (iPhone in Safari: add to Home Screen first) | 'unsupported'
+const PUSH_OK=()=>'serviceWorker' in navigator&&'PushManager' in window&&'Notification' in window;
+const IOS=/iP(hone|ad|od)/.test(navigator.userAgent)||(navigator.platform==='MacIntel'&&navigator.maxTouchPoints>1);
+const STANDALONE=(()=>{try{return matchMedia('(display-mode: standalone)').matches||navigator.standalone===true}catch(e){return false}})();
+const u8=s=>{const b=atob((s+'='.repeat((4-s.length%4)%4)).replace(/-/g,'+').replace(/_/g,'/'));return Uint8Array.from(b,ch=>ch.charCodeAt(0))};
+const pushLang=()=>{try{return localStorage.getItem('hub-lang')==='zh'?'zh':'en'}catch(e){return 'en'}};
+A.push={
+  ios:IOS,standalone:STANDALONE,
+  state(){if(!PUSH_OK())return IOS&&!STANDALONE?'ios-install':'unsupported';
+    if(Notification.permission==='denied')return 'denied';
+    return Notification.permission==='granted'&&LS.get('push-on')?'on':'off'},
+  // call straight from a button tap (iPhones only allow the question then)
+  async enable(){const perm=await Notification.requestPermission();
+    if(perm!=='granted'){emit();return perm}
+    const reg=await navigator.serviceWorker.ready,{key}=await api('pushkey');
+    let sub=await reg.pushManager.getSubscription();
+    if(sub){const k=sub.options&&sub.options.applicationServerKey;if(k&&btoa(String.fromCharCode(...new Uint8Array(k))).replace(/\+/g,'-').replace(/\//g,'_').replace(/=+$/,'')!==key){await sub.unsubscribe();sub=null}}
+    if(!sub)sub=await reg.pushManager.subscribe({userVisibleOnly:true,applicationServerKey:u8(key)});
+    await api('pushsub',{sub:sub.toJSON(),lang:pushLang()});LS.set('push-on',1);emit();return 'granted'},
+  async disable(){await A.push.forget();LS.set('push-on',null);emit()},
+  // this account stops getting this device's notifications (sign-out, or turning them off)
+  async forget(){if(!PUSH_OK())return;const reg=await navigator.serviceWorker.getRegistration('/'),sub=reg&&await reg.pushManager.getSubscription();
+    if(sub&&A.profile)try{await api('pushunsub',{endpoint:sub.endpoint})}catch(e){}},
+  // after signing in (or a language change), link this device to the account again
+  async relink(){if(A.push.state()!=='on'||!A.profile)return;try{const reg=await navigator.serviceWorker.getRegistration('/'),sub=reg&&await reg.pushManager.getSubscription();
+    if(sub)await api('pushsub',{sub:sub.toJSON(),lang:pushLang()})}catch(e){}}
+};
+{let linked=null;A.on(()=>{const id=A.profile&&A.user&&A.user.uid;if(id&&id!==linked){linked=id;A.push.relink()}if(!A.profile)linked=null})}
 const here=(()=>{const seg=location.pathname.split('/')[1]||'';for(const k in GAMES)if(GAMES[k][1]==='/'+seg+'/')return k;return ''})();
 A.invites=[];A.requests=0;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
@@ -225,6 +254,7 @@ A.dismissInvite=id=>{dismissed.add(id);LS.set('games-inv-seen',[...dismissed].sl
 A.joinInvite=v=>{const gm=GAMES[v.game];if(!gm)return;A.dismissInvite(v.id);location.href=gm[1]+'?join='+encodeURIComponent(v.code)};
 // arriving from an invite: fill in the room code and join
 function autoJoin(){const code=new URLSearchParams(location.search).get('join');if(!code||!/^[A-Za-z0-9]{4}$/.test(code))return;
+  const inv=new URLSearchParams(location.search).get('inv');if(inv)A.ready.then(()=>{if(A.profile)A.dismissInvite(inv)});
   const go=()=>{const inp=document.getElementById('joincode'),btn=document.getElementById('joinroom');if(!inp||!btn)return;
     const multi=document.getElementById('tomulti');if(multi&&btn.offsetParent===null)multi.click();
     inp.value=code.toUpperCase();inp.dispatchEvent(new Event('input'));setTimeout(()=>btn.click(),150);

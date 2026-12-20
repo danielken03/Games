@@ -1525,4 +1525,16 @@ window.LANG_DICT={
 "Bots play one on one. Online, 2 to 4 players can play, taking turns around the table.":"电脑对战为一对一。在线对战可 2 到 4 人一起玩，按座位轮流画线。",
 "Play online with 2 to 4 players: quick match or a room code":"在线对战，2 到 4 人：快速匹配或使用房间码",
 "Type the 4-character code.":"请输入 4 位房间码。",
+// phone notifications (Dec 2026)
+"Get a notification when a friend sends a request or invites you to a game.":"好友发来请求或邀请你玩游戏时，收到通知。",
+"On iPhone, add Games to your Home Screen first: tap the Share button, then Add to Home Screen. Then open Games from your Home Screen and turn notifications on.":"在 iPhone 上，请先把 Games 添加到主屏幕：点“分享”按钮，再点“添加到主屏幕”。然后从主屏幕打开 Games，再开启通知。",
+"Turn on":"开启",
+"Not now":"以后再说",
+"Got it":"知道了",
+"Turn on notifications":"开启通知",
+"Turn off notifications":"关闭通知",
+"Notifications are blocked. You can allow them for Games in your phone's settings.":"通知已被阻止。你可以在手机设置中允许 Games 发送通知。",
+"Notifications are still off.":"通知仍然关闭。",
+"Notifications aren't available on this device.":"这台设备无法使用通知。",
+"This browser can't show notifications.":"这个浏览器无法显示通知。",
 };
