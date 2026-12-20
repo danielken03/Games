@@ -271,6 +271,16 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .frm{align-self:center;border:0;background:none;color:var(--faint);font:600 .85rem var(--body);text-decoration:underline;padding:4px 8px}
 .frm.sure{color:var(--danger)}
 #frmsg{margin:6px 0 0}#frmsg:empty{display:none}
+.fb .bst{position:absolute;left:-1px;top:-1px;width:22px;height:22px;border-radius:50%;background:var(--accent);color:var(--accent-ink);display:grid;place-items:center;border:3px solid var(--bg)}
+.fb .bst svg{width:11px;height:11px;fill:currentColor}
+.fhead>div{flex:1;min-width:0}
+.fstar{flex:none;display:flex;align-items:center;gap:6px;padding:8px 12px;border-radius:999px;border:1px solid var(--line2);background:var(--surface2);color:var(--muted);font:700 .8rem var(--body)}
+.fstar svg{width:16px;height:16px;fill:none;stroke:currentColor;stroke-width:2;stroke-linejoin:round}
+.fstar[aria-pressed=true]{background:rgba(255,209,102,.14);border-color:rgba(255,209,102,.5);color:var(--accent)}
+.fstar[aria-pressed=true] svg{fill:currentColor}
+.ginv .art{position:relative}
+.ginv .fv{position:absolute;right:3px;top:3px;width:18px;height:18px;border-radius:50%;background:rgba(0,0,0,.6);color:var(--accent);display:grid;place-items:center}
+.ginv .fv svg{width:11px;height:11px;fill:currentColor}
 </style>
 <script src="/firebase-config.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
@@ -1160,6 +1170,10 @@ try{frSel=localStorage.getItem('hub-frsel')}catch(e){}
 // the game tiles for invites come from the multiplayer cards, in the same order
 const INV_GAMES=[...document.querySelectorAll('#games > li.game > a')].map(a=>{const path=a.getAttribute('href'),key=Object.keys(Acct.GAMES).find(k=>Acct.GAMES[k][1]===path);
   return key&&{key,path,name:a.querySelector('h2').textContent.trim(),art:a.querySelector('.art').innerHTML}}).filter(Boolean);
+// favourite games first (in their usual order), then the rest
+const invGames=()=>[...INV_GAMES.filter(g=>favs.has(g.path)),...INV_GAMES.filter(g=>!favs.has(g.path))];
+// same order as the server: best friends, then most recently played with, then by name
+const sortFriends=()=>{if(FR)FR.friends.sort((x,y)=>(!!y.best-!!x.best)||((y.last||0)-(x.last||0))||x.name.localeCompare(y.name))};
 function friendsAuth(){const p=Acct.profile;$('frname').placeholder=T('Username');$('fr-out').hidden=!!p;$('fr-in').hidden=!p;
   $('frsignin').textContent=Acct.signedIn&&!p?T('Pick a username'):T('Sign in');
   if(p&&hubTab===1){paintInvites();if(!FR||Date.now()-frLast>20000)loadFriends()}}
@@ -1185,7 +1199,7 @@ function paintFriends(){const j=FR,fs=j.friends;
   const on=fs.filter(f=>f.online).length;$('frcount').textContent=on?T('{0} online').replace('{0}',on):'';
   if(!fs.some(f=>f.name===frSel))frSel=fs.length?fs[0].name:null;
   $('frstrip').innerHTML=`<button class="fb" type="button" id="fbadd" aria-expanded="${!$('faddrow').hidden}"><span class="ring"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></span><span class="nm">Add</span></button>`
-    +fs.map(f=>`<button class="fb" type="button" data-f="${esc(f.name)}" aria-selected="${f.name===frSel}" aria-label="${esc(f.name)}${f.online?', '+T('Online'):''}"><span class="ring">${Acct.avatar(f.av,58)}${f.online?'<i class="dot"></i>':''}</span><span class="nm notr">${esc(f.name)}</span></button>`).join('');
+    +fs.map(f=>`<button class="fb" type="button" data-f="${esc(f.name)}" aria-selected="${f.name===frSel}" aria-label="${esc(f.name)}${f.best?', '+T('Best friend'):''}${f.online?', '+T('Online'):''}"><span class="ring">${Acct.avatar(f.av,58)}${f.online?'<i class="dot"></i>':''}${f.best?`<i class="bst" title="${T('Best friend')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>`:''}</span><span class="nm notr">${esc(f.name)}</span></button>`).join('');
   if(!fs.length)$('faddrow').hidden=false;
   $('fbadd').onclick=()=>{const r=$('faddrow');r.hidden=!r.hidden;$('fbadd').setAttribute('aria-expanded',!r.hidden);if(!r.hidden)$('frname').focus()};
   for(const b of $('frstrip').querySelectorAll('[data-f]'))b.onclick=()=>{frSel=b.dataset.f;try{localStorage.setItem('hub-frsel',frSel)}catch(e){}
@@ -1205,11 +1219,13 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   if(!f){C.innerHTML=FR&&!FR.friends.length?'<p class="fempty">No friends yet. Add someone by their username, or add a player you\'ve just played under Recent players.</p>':'';return}
   const name=esc(f.name),q='?invite='+encodeURIComponent(f.name);
   C.innerHTML=`<div class="fcard">
-    <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr" id="fcname">${name}</b><small>${statusOf(f)}</small></div></div>
-    <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${INV_GAMES.map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}</span>${esc(g.name)}</a>`).join('')}</div></div>
+    <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr" id="fcname">${name}</b><small>${statusOf(f)}</small></div><button class="fstar" id="fcbest" type="button" aria-pressed="${!!f.best}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg><span>Best friend</span></button></div>
+    <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${invGames().map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}${favs.has(g.path)?'<i class="fv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>':''}</span>${esc(g.name)}</a>`).join('')}</div></div>
     <div><h3 class="fh"><span>Head to head</span></h3><div id="fch2h"><p class="h2hnone">Loading…</p></div></div>
     <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
     <button class="frm" id="fcrm" type="button">Remove friend</button></div>`;
+  $('fcbest').onclick=async()=>{const on=!f.best;f.best=on;sortFriends();paintFriends();
+    try{await Acct.api('fbest',{name:f.name,on})}catch(e){f.best=!on;sortFriends();paintFriends();$('frmsg').style.color='';$('frmsg').textContent=e.message}};
   $('fcrm').onclick=async()=>{const b=$('fcrm');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=T('Tap again to remove {0}').replace('{0}',f.name);return}
     b.disabled=true;try{await Acct.api('fremove',{name:f.name});frSel=null;FR=null;loadFriends()}catch(e){b.textContent=e.message}};
   const want=f.name;let j=frProf[want];
@@ -1235,6 +1251,7 @@ $('fradd').onclick=async()=>{const n=$('frname').value.trim();$('frmsg').textCon
 $('frname').addEventListener('keydown',e=>{if(e.key==='Enter')$('fradd').click()});
 Acct.on(()=>{if(!Acct.profile){FR=null;for(const k in frProf)delete frProf[k]}friendsAuth()});
 if(location.hash==='#friends')showTab(1);
+addEventListener('hashchange',()=>showTab(location.hash==='#friends'?1:0));
 // stats
 const STATS=[
   ['gloop','Gloop Gloop',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']],[['easy','Best Casual score'],['normal','Best Normal score'],['hard','Best Hard score']],'score'],

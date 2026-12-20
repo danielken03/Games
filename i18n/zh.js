@@ -1506,4 +1506,7 @@ window.LANG_DICT={
 "The invite didn't send. Try again.":"邀请没有发出，请重试。",
 "Couldn't make a room. Tap Create private room, then Invite a friend.":"无法创建房间。请点“创建私人房间”，再点“邀请好友”。",
 "No friends yet. Add friends on the Friends tab of the home screen.":"还没有好友。请在主页的“好友”标签中添加。",
+"Best friend":"挚友",
+"To add more players, tap Invite a friend under the room code.":"想加更多玩家，请点房间码下面的“邀请好友”。",
+"Only friends can be best friends.":"只有好友才能设为挚友。",
 };

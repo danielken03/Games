@@ -234,7 +234,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 // arriving from the hub's Friends tab (?invite=<name>): make a private room, then invite that friend to it
 function inviteNote(msg,ok){const n=document.createElement('div');n.className='acct-toast';n.setAttribute('role','status');
   n.innerHTML=`<span>${msg}</span><button class="${ok?'go':'no'}" type="button">OK</button>`;n.querySelector('button').onclick=()=>n.remove();
-  document.body.appendChild(n);if(ok)setTimeout(()=>n.remove(),7000)}
+  document.body.appendChild(n);if(ok)setTimeout(()=>n.remove(),10000)}
 async function autoInvite(){const to=new URLSearchParams(location.search).get('invite');if(!to||!here)return;
   history.replaceState(null,'',location.pathname);
   await A.ready;await new Promise(r=>setTimeout(r,900));
@@ -246,7 +246,7 @@ async function autoInvite(){const to=new URLSearchParams(location.search).get('i
   for(let i=0;i<60;i++){await new Promise(r=>setTimeout(r,250));
     for(const id of ['roomcode','lobbycode']){const el=document.getElementById(id),code=el&&(el.textContent||'').trim();
       if(el&&el.offsetParent!==null&&/^[A-Z0-9]{4}$/.test(code)){
-        try{await api('invite',{name:to,game:here,code});inviteNote(Lang_t('Invite sent to {0}. They\'ll get a pop-up to join your room.').replace('{0}',esc(to)),true)}
+        try{await api('invite',{name:to,game:here,code});inviteNote(Lang_t('Invite sent to {0}. They\'ll get a pop-up to join your room.').replace('{0}',esc(to))+(id==='lobbycode'?' '+Lang_t('To add more players, tap Invite a friend under the room code.'):''),true)}
         catch(e){inviteNote(esc(e.message||Lang_t('The invite didn\'t send. Try again.')))}
         return}}}
   inviteNote(Lang_t('Couldn\'t make a room. Tap Create private room, then Invite a friend.'))}
