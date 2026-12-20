@@ -172,6 +172,7 @@ window.LANG_DICT={
 "Casual":"休闲",
 "Normal":"普通",
 "Hard":"困难",
+"Water":"水流",
 "Easy":"简单",
 "Extreme":"极难",
 "Install the app":"安装应用",
