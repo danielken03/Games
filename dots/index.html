@@ -107,6 +107,28 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dlg ul{margin:0;padding-left:20px}
 .dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);padding:0;font-size:1.2rem}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
+/* online tables: 2 to 4 players */
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700}
+.stepper button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);font-size:1.3rem;font-weight:700;padding:0}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper b{font-family:var(--display);font-size:1.3rem;min-width:5.5em;text-align:center}
+.hint{text-align:center;color:var(--faint);font-size:.8rem;margin:0}
+.lobby .count{font-family:var(--display);font-size:1.3rem;font-weight:800;text-align:center;margin:0}
+.lobby .code{font-family:var(--display);font-weight:800;font-size:2.4rem;letter-spacing:.14em;color:var(--accent);text-align:center}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seat{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);min-width:0}
+.seat .mk{width:12px;height:12px;border-radius:50%;flex:none}
+.seat .nm{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.seat small{margin-left:auto;color:var(--faint);font-size:.72rem;font-weight:700;flex:none}
+.seat.empty{border-style:dashed;color:var(--faint)}
+.seat.empty .mk{background:none!important;border:2px dashed var(--line2)}
+.players.many{grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;align-items:stretch}
+.players.many small{min-height:1.2em}
+.players.many .pl{flex-direction:column;gap:3px;padding:8px 4px;text-align:center}
+.players.many .who{width:100%}
+.players.many .nm{font-size:.8rem}
+.players.many .sc{margin:0;font-size:1.3rem}
+.pl.out{opacity:.4}
 @media (prefers-reduced-motion:reduce){.ln,.box{animation:none;stroke-dashoffset:0;opacity:1}}
 </style>
 <script src="/firebase-config.js"></script>
@@ -118,7 +140,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 </head>
 <body>
 <header class="top">
-  <a class="iconbtn" href="/" aria-label="All games"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+  <a class="iconbtn" href="/" aria-label="All games" id="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
   <span class="t">Dots and Boxes</span>
   <button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button>
 </header>
@@ -142,32 +164,35 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="panel">
       <h2>Play online</h2>
       <label class="field">Your name<input id="name" maxlength="16" autocomplete="nickname" placeholder="Guest"></label>
-      <div id="mpmain" style="display:flex;flex-direction:column;gap:10px">
-        <button class="btn" id="findmatch" type="button">Find a match</button>
-        <button class="btn ghost" id="makeroom" type="button">Create private room</button>
-        <div class="joinrow">
-          <input id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code">
-          <button class="btn ghost" id="joinroom" type="button">Join room</button>
-        </div>
-      </div>
-      <div class="wait" id="wait" hidden>
-        <p id="waittitle">Looking for another player…</p>
-        <div class="code" id="roomcode" hidden></div>
-        <p id="waitinfo"></p>
-        <button class="btn ghost" id="cancel" type="button">Cancel</button>
+      <button class="btn" id="findmatch" type="button">Find a match</button>
+      <p class="hint" style="margin-top:4px">Private room size</p>
+      <div class="stepper"><button type="button" id="roomminus" aria-label="Fewer seats">−</button><b id="roomseats">4 seats</b><button type="button" id="roomplus" aria-label="More seats">+</button></div>
+      <button class="btn ghost" id="makeroom" type="button">Create private room</button>
+      <div class="joinrow">
+        <input id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code">
+        <button class="btn ghost" id="joinroom" type="button">Join room</button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
 
+  <!-- waiting for players -->
+  <section id="lobby" class="lobby" hidden>
+    <div class="panel">
+      <h2 id="lobbytitle">Finding players</h2>
+      <div class="code" id="lobbycode" hidden></div>
+      <p class="count" id="lobbycount"></p>
+      <div class="seats" id="lobbyseats"></div>
+      <p class="hint" id="lobbyhint"></p>
+      <button class="btn" id="startnow" type="button" hidden>Start now</button>
+      <button class="btn ghost" id="lobbyleave" type="button">Leave</button>
+    </div>
+  </section>
+
   <!-- game -->
   <section id="game" hidden>
-    <div class="players">
-      <div class="pl" id="plme"><span class="mk" id="mkme"></span><div class="who"><div class="nm" id="nmme">You</div><small id="smme"></small></div><b class="sc" id="scme">0</b></div>
-      <span class="vs">vs</span>
-      <div class="pl r" id="plopp"><span class="mk" id="mkopp"></span><div class="who"><div class="nm" id="nmopp">Bot</div><small id="smopp"></small></div><b class="sc" id="scopp">0</b></div>
-    </div>
+    <div class="players" id="players"></div>
     <p class="status" id="status" aria-live="polite">Your turn</p>
     <div class="boardwrap"><svg id="board" viewBox="0 0 420 420" role="group" aria-label="Board"></svg></div>
     <div class="actions" id="actions" hidden>
@@ -185,7 +210,8 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <li>Take turns drawing a line between two dots that sit next to each other.</li>
     <li>Draw the fourth side of a box and it's yours. Claiming a box gives you another turn.</li>
     <li>When every line is drawn, whoever owns the most boxes wins.</li>
-    <li>Careful: drawing the third side of a box hands it to your opponent.</li>
+    <li>Careful: drawing the third side of a box hands it to the next player.</li>
+    <li>Bots play one on one. Online, 2 to 4 players can play, taking turns around the table.</li>
   </ul>
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>
@@ -193,20 +219,20 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>
 (()=>{
 const $=id=>document.getElementById(id);
-const API='/api/dab';
-const GAME=API.split('/').pop(),GAME_TITLE=document.title.split(' · ')[0];
-// how long the other player waits for you after a refresh or app switch before winning
+const API='/api/dab',GAME='dab',GAME_TITLE='Dots and Boxes';
+// how long the others wait for you after a refresh or app switch before you're out
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 // ---------- sound (shared setting with every game on the site) ----------
 let ac=null;const soundOn=()=>{try{return localStorage.getItem('games-sound')==='on'}catch(e){return false}};
 addEventListener('pointerdown',()=>{if(soundOn()&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:false,passive:true});
-function blip(f,d=.1,type='sine',v=.08){if(!soundOn()||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
-  g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+function blip(f,d=.1,type='sine',v=.08){if(!soundOn()||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),gn=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
 
 // ---------- who am I ----------
-let PID='';try{PID=sessionStorage.getItem('dab-pid')||''}catch(e){}
-if(!/^[a-z0-9]{12}$/.test(PID)){PID=(()=>{const mk=()=>Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{let p=sessionStorage.getItem('games-pid');if(!p||!/^[a-z0-9]{12}$/.test(p)){p=mk();sessionStorage.setItem('games-pid',p)}return p}catch(e){return mk()}})();  // one id per browser tab, so going in and out of games doesn't count you twice
-addEventListener('pagehide',()=>{try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'bye',pid:PID})],{type:'application/json'}))}catch(e){}});try{sessionStorage.setItem('dab-pid',PID)}catch(e){}}
+// one id per browser tab, so going in and out of games doesn't count you twice
+let PID=(()=>{const mk=()=>Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{let p=sessionStorage.getItem('games-pid');if(!p||!/^[a-z0-9]{12}$/.test(p)){p=mk();sessionStorage.setItem('games-pid',p)}return p}catch(e){return mk()}})();
+addEventListener('pagehide',()=>{try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'bye',pid:PID})],{type:'application/json'}))}catch(e){}});
 let myName='';try{myName=localStorage.getItem('games-name')||localStorage.getItem('gloop-name')||''}catch(e){}
 if(!myName)myName='Guest '+(1000+Math.floor(Math.random()*9000));
 $('name').value=myName;
@@ -217,84 +243,36 @@ async function api(op,body){
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'The game server could not be reached.');e.status=r.status;throw e}return j}
 
 // ---------- online count ----------
-let serverOK=null;
-function showOnline(n,q){const el=$('online'),tx=el.querySelector('span');
-  if(serverOK===false){el.classList.add('off');tx.textContent='Online play unavailable · bots only'}
-  else if(n==null){el.classList.add('off');tx.textContent='Connecting…'}
-  else{el.classList.remove('off');tx.textContent=n+' online'+(q?' · '+q+' looking for a match':'')}}
-async function hello(){if(document.hidden||$('menu').hidden)return;
-  try{const j=await api('hello');serverOK=true;showOnline(j.online,j.queue)}catch(e){if(e.status===503||e.status===404)serverOK=false;showOnline(null)}}
+function showOnline(n){const el=$('online'),tx=el.querySelector('span');
+  if(n==null){el.classList.add('off');tx.textContent='Online play unavailable · bots only'}
+  else{el.classList.remove('off');tx.textContent=n+' online'}}
+async function hello(){if(document.hidden||($('menu').hidden&&$('lobby').hidden))return;
+  try{const j=await api('hello');showOnline(j.online)}catch(e){showOnline(null)}}
 hello();setInterval(hello,5000);
 
-// ---------- bot difficulty ----------
+// ---------- bot difficulty (bot games are always one on one) ----------
 let botLevel='easy';try{botLevel=localStorage.getItem('dab-bot')||'easy'}catch(e){}
 const BOTN={easy:'Easy',normal:'Normal',hard:'Hard'};if(!BOTN[botLevel])botLevel='easy';
 function paintBot(){for(const k in BOTN)$('bot'+k).setAttribute('aria-checked',botLevel===k?'true':'false');$('playbot').textContent='Play '+BOTN[botLevel]+' bot'}
 for(const k of ['easy','normal','hard'])$('bot'+k).onclick=()=>{botLevel=k;try{localStorage.setItem('dab-bot',k)}catch(e){}paintBot()};
 paintBot();
 
-// ---------- finding a match ----------
-let waiting=null;
-function setWait(w){waiting=w;$('mpmain').hidden=!!w;$('wait').hidden=!w;$('roomcode').hidden=!(w&&w.code);
-  if(w){$('waittitle').textContent=w.code?'Share this code with a friend':'Looking for another player…';$('roomcode').textContent=w.code||'';$('waitinfo').textContent=w.code?'Waiting for them to join…':'';$('cancel').focus()}}
-function stopWaiting(tell){if(!waiting)return;const w=waiting;clearInterval(w.timer);setWait(null);if(tell)api('cancel',{code:w.code||''}).catch(()=>{})}
-$('cancel').onclick=()=>stopWaiting(true);
-const fmtTime=s=>Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
-$('findmatch').onclick=()=>{
-  saveName();$('note').textContent='';const w={t0:Date.now()};setWait(w);
-  const poll=async op=>{if(waiting!==w||w.busy)return;w.busy=true;
-    try{const j=await api(op);if(waiting!==w)return;
-      if(j.mid){stopWaiting(false);startNet(j);return}
-      serverOK=true;showOnline(j.online,j.queue);$('waitinfo').textContent='Searching · '+fmtTime(Math.round((Date.now()-w.t0)/1000))}
-    catch(e){if(waiting===w){if(e.status===503)serverOK=false;stopWaiting(false);$('note').textContent=e.message;showOnline(null)}}
-    finally{w.busy=false}};
-  w.timer=setInterval(()=>poll('qpoll'),1000);poll('queue')};
-$('makeroom').onclick=async()=>{
-  saveName();$('note').textContent='';
-  try{const j=await api('room');const w={code:j.code};setWait(w);
-    w.timer=setInterval(async()=>{if(waiting!==w||w.busy)return;w.busy=true;
-      try{const r=await api('rpoll',{code:w.code});if(waiting===w&&r.mid){stopWaiting(false);startNet(r)}}catch(e){}finally{w.busy=false}},1000)}
-  catch(e){if(e.status===503)serverOK=false;$('note').textContent=e.message;showOnline(null)}};
-$('joinroom').onclick=async()=>{
-  saveName();const code=$('joincode').value.trim().toUpperCase();
-  if(code.length<4){$('note').textContent='Type the 4-character code.';$('joincode').focus();return}
-  $('note').textContent='';
-  try{const j=await api('join',{code});startNet(j)}catch(e){$('note').textContent=e.message}};
-$('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
+// ---------- private room size: 2 to 4 seats ----------
+let roomSeats=4;try{roomSeats=+localStorage.getItem('dab-roomseats')||4}catch(e){}if(!(roomSeats>=2&&roomSeats<=4))roomSeats=4;
+function paintRoomSeats(){$('roomseats').textContent=roomSeats+' seats';$('roomminus').disabled=roomSeats<=2;$('roomplus').disabled=roomSeats>=4}
+const setRoomSeats=n=>{roomSeats=n;try{localStorage.setItem('dab-roomseats',n)}catch(e){}paintRoomSeats()};
+$('roomminus').onclick=()=>setRoomSeats(Math.max(2,roomSeats-1));$('roomplus').onclick=()=>setRoomSeats(Math.min(4,roomSeats+1));
+paintRoomSeats();
 
-// ---------- link to an online opponent: poll the relay a few times a second ----------
-function netLink(mid){
-  const t={mid,out:[],oppAge:null,closed:false,busy:false,n:0};
-  // game messages are numbered and kept until the server takes them, so a rejoin can send them again (see /rejoin.js)
-  t.send=m=>{if(t.closed)return;if(window.Rejoin&&canRejoin()&&m&&!RJ_NOQ.has(m.t)){m.q=Rejoin.nextQ();Rejoin.pend(m)}t.out.push(m);if(window.Rejoin)Rejoin.log(true,m)};
-  t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
-    const since=t.since;
-    try{const j=await api('sync',{mid,msgs,since,snap:t.n%3===0?'1':undefined,hb:t.n%15===0?1:0});t.n++;t.oppAge=j.oppAge;if(since!=null)t.since=null;if(window.Rejoin)Rejoin.ack(msgs.filter(x=>x&&x.q).map(x=>x.q));
-      if(!t.closed&&g&&g.link===t)for(const m of j.msgs||[]){if(window.Emote&&Emote.take(m,g.oppName))continue;
-        if(m&&m.t==='timeout'){awayTooLong();continue}
-        if(m&&m.q&&window.Rejoin&&Rejoin.seen(m.q))continue;   // already had it (sent again after a rejoin)
-        if(window.Rejoin)Rejoin.log(false,m);onMessage(m)}
-      rjSave()}
-    catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
-    t.busy=false};
-  t.timer=setInterval(t.tick,350);t.tick();if(window.Emote)Emote.link(t,e=>({t:'emote',e}));
-  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer);if(t.out.length)api('sync',{mid,msgs:t.out.splice(0)}).catch(()=>{})};
-  return t}
-// closing or refreshing the page doesn't leave the game (see "rejoin" below): it only sends what's still waiting
-function flushOut(extra){const l=g&&g.link;if(!canRejoin()||!l||l.closed||l.dummy)return;const msgs=l.out.splice(0).concat(extra||[]);if(!msgs.length)return;
-  try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'sync',pid:PID,mid:l.mid,msgs})],{type:'application/json'}))}catch(e){}}
-addEventListener('pagehide',()=>{rjSave();flushOut()});
-document.addEventListener('visibilitychange',()=>{if(document.hidden){rjSave();flushOut()}});
-
-// ---------- the game ----------
+// ---------- the board ----------
 // 7 x 7 dots make 6 x 6 boxes. The first HL lines are horizontal (row r, col c -> r*N+c),
 // the rest are vertical (row r, col c -> HL+r*(N+1)+c).
-const N=6,M=30,S=(420-2*M)/N,HL=N*(N+1),NL=2*HL,NB=N*N,COL={A:'#ff7a9a',B:'#5ac8ff'};
+// lines[l] and boxes[k] hold 0 (empty) or seat+1. Each seat has its own color.
+const N=6,M=30,S=(420-2*M)/N,HL=N*(N+1),NL=2*HL,NB=N*N,COL=['#ff7a9a','#5ac8ff','#6fdc8c','#c39bff'];
 const ends=l=>{if(l<HL){const r=l/N|0,c=l%N;return [[c,r],[c+1,r]]}const v=l-HL,r=v/(N+1)|0,c=v%(N+1);return [[c,r],[c,r+1]]};   // [col,row] of each dot
 const boxSides=k=>{const r=k/N|0,c=k%N;return [r*N+c,(r+1)*N+c,HL+r*(N+1)+c,HL+r*(N+1)+c+1]};
 const lineBoxes=Array.from({length:NL},()=>[]);for(let k=0;k<NB;k++)for(const l of boxSides(k))lineBoxes[l].push(k);
 const P=v=>M+v*S;
-let g=null;   // {mode,level,link,seat,oppName,round,lines,boxes,turn,me,over,wins:{me,opp},last,myRe,oppRe,oppLeft}
 const board=$('board');
 function drawBoard(){
   let h='<g id="boxes"></g><g id="slots">';
@@ -310,91 +288,118 @@ function drawBoard(){
 drawBoard();
 board.addEventListener('click',e=>{const t=e.target.closest('[data-l]');if(t)tap(+t.dataset.l)});
 board.addEventListener('keydown',e=>{if((e.key==='Enter'||e.key===' ')&&e.target.dataset&&e.target.dataset.l!=null){e.preventDefault();tap(+e.target.dataset.l)}});
-function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
+const lineSVG=(l,k,anim)=>{const [[x1,y1],[x2,y2]]=ends(l);return `<line class="ln${anim?' last':''}" pathLength="100" x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}" stroke="${COL[k]}" style="color:${COL[k]}${anim?'':';animation:none;stroke-dashoffset:0'}"/>`};
+const boxSVG=(b,k,anim)=>{const r=b/N|0,c=b%N;return `<rect class="box" x="${P(c)+7}" y="${P(r)+7}" width="${S-14}" height="${S-14}" rx="9" fill="${COL[k]}" fill-opacity=".26" stroke="${COL[k]}" stroke-opacity=".5" stroke-width="2"${anim?'':' style="animation:none;opacity:1"'}/>`};
+// every line and box drawn as it is now (a new round, or a game put back after a reload)
+function redraw(){$('lines').innerHTML=g.lines.map((w,l)=>w?lineSVG(l,w-1,false):'').join('');$('boxes').innerHTML=g.boxes.map((w,b)=>w?boxSVG(b,w-1,false):'').join('');
+  board.querySelectorAll('.preview').forEach(p=>p.style.stroke=COL[g.me])}
+
+// ---------- the game ----------
+// g = {mode:'bot'|'net', me (your seat), seats:[{name,av,bot,gone}], round, wins[], first, lines[], boxes[], turn, over,
+//      winner (seat, or -1 for a draw), alone (everyone else left), again[] (online: who tapped Play again), lastRec,
+//      net only: tid, link, pend (your moves not yet back from the server), drops, note, ended}
+// Bot games are you (seat 0) against one bot. Online games have 2 to 4 seats; every page applies the same
+// moves in the order the server's message log has them, so nobody's page is in charge.
+let g=null;
+const live=k=>g.seats[k]&&!g.seats[k].gone;
+const liveSeats=()=>g.seats.map((s,k)=>k).filter(live);
+const nextSeat=k=>{const n=g.seats.length;for(let i=1;i<=n;i++){const j=(k+i)%n;if(live(j))return j}return k};
+const count=k=>g.boxes.filter(b=>b===k+1).length;
+function startBot(){saveName();const p=window.Acct&&Acct.profile;
+  g={mode:'bot',level:botLevel,me:0,seats:[{name:myName,av:p?p.av:null},{name:BOTN[botLevel]+' bot',bot:1}],round:1,wins:[0,0]};showGame();newRound()}
 $('playbot').onclick=startBot;
-function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
-  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
-function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;
-  $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
-$('leave2').onclick=leaveGame;
-// player A always moves first; online, seat a is A in odd rounds; against a bot you're A in odd rounds
+function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing')}
+function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
+// the first player moves round the table each round (against a bot, you start the odd rounds)
 function newRound(){
-  const aFirst=g.round%2===1;
-  g.me=g.mode==='bot'?(aFirst?'A':'B'):((g.seat==='a')===aFirst?'A':'B');
-  g.lines=Array(NL).fill('');g.boxes=Array(NB).fill('');g.turn='A';g.over=false;g.myRe=false;g.oppRe=false;g.last=-1;
-  $('mkme').style.background=COL[g.me];$('mkopp').style.background=COL[g.me==='A'?'B':'A'];
-  for(const id of ['lines','boxes'])$(id).innerHTML='';
-  board.querySelectorAll('.preview').forEach(p=>p.style.stroke=COL[g.me]);
-  $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
+  const n=g.seats.length;let first=(g.round-1)%n;if(!live(first))first=nextSeat(first);
+  g.first=first;g.turn=first;g.lines=Array(NL).fill(0);g.boxes=Array(NB).fill(0);g.over=false;g.winner=null;g.alone=false;g.again=[];g.note='';
+  redraw();$('again').disabled=false;
   render();if(g.mode==='bot'&&g.turn!==g.me)botMove()}
-const count=w=>g.boxes.filter(b=>b===w).length;
-function render(){
-  const mine=!g.over&&g.turn===g.me,opp=g.me==='A'?'B':'A';
-  board.classList.toggle('mine',mine);
-  board.querySelectorAll('.hitg').forEach(el=>{const l=+el.dataset.l,free=!g.lines[l];el.style.display=free?'':'none';el.firstChild.setAttribute('tabindex',mine&&free?'0':'-1')});
-  $('scme').textContent=count(g.me);$('scopp').textContent=count(opp);
-  $('smme').textContent=g.wins.me?g.wins.me+(g.wins.me===1?' win':' wins'):(g.me==='A'?'goes first':'');
-  $('smopp').textContent=g.wins.opp?g.wins.opp+(g.wins.opp===1?' win':' wins'):(opp==='A'?'goes first':'');
-  $('plme').classList.toggle('turn',mine);$('plopp').classList.toggle('turn',!g.over&&!mine);
-  const st=$('status');st.className='status';
-  if(!g.over)st.textContent=mine?'Your turn':(g.mode==='bot'?'Bot is thinking…':g.oppName+"'s turn")}
 function place(l,who){
   if(g.over||g.lines[l]||g.turn!==who)return false;
-  g.lines[l]=who;const [[x1,y1],[x2,y2]]=ends(l);
+  g.lines[l]=who+1;
   board.querySelectorAll('#lines .last').forEach(e=>e.classList.remove('last'));
-  $('lines').insertAdjacentHTML('beforeend',`<line class="ln last" pathLength="100" x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}" stroke="${COL[who]}" style="color:${COL[who]}"/>`);
+  $('lines').insertAdjacentHTML('beforeend',lineSVG(l,who,true));
   let got=0;
-  for(const k of lineBoxes[l])if(!g.boxes[k]&&boxSides(k).every(s=>g.lines[s])){g.boxes[k]=who;got++;
-    const r=k/N|0,c=k%N;$('boxes').insertAdjacentHTML('beforeend',`<rect class="box" x="${P(c)+7}" y="${P(r)+7}" width="${S-14}" height="${S-14}" rx="9" fill="${COL[who]}" fill-opacity=".26" stroke="${COL[who]}" stroke-opacity=".5" stroke-width="2"/>`)}
+  for(const k of lineBoxes[l])if(!g.boxes[k]&&boxSides(k).every(s=>g.lines[s])){g.boxes[k]=who+1;got++;$('boxes').insertAdjacentHTML('beforeend',boxSVG(k,who,true))}
   blip(got?700:(who===g.me?520:400),got?.14:.07,'triangle',.06);
-  if(!got)g.turn=who==='A'?'B':'A';   // claiming a box earns another turn
-  if(g.boxes.every(Boolean))endRound();
+  if(!got)g.turn=nextSeat(who);   // claiming a box earns another turn
+  if(g.boxes.every(Boolean))endRound(false);
   render();return true}
-function tap(l){if(!g||g.over||g.turn!==g.me||g.lines[l])return;
-  if(place(l,g.me)&&g.mode==='net')g.link.send({t:'move',r:g.round,i:l});
-  if(g.mode==='bot'&&!g.over&&g.turn!==g.me)botMove()}
-function endRound(){
-  g.over=true;const me=count(g.me),opp=NB-me,st=$('status');
-  if(window.Acct)Acct.record('dab',g.mode==='bot'?'bot_'+g.level:'online',me===opp?'d':me>opp?'w':'l');
-  if(me===opp){st.textContent=`Draw, ${me} to ${opp}`;blip(330,.25)}
-  else if(me>opp){g.wins.me++;st.textContent=`You win, ${me} to ${opp}!`;st.classList.add('win');blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
-  else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot wins, ':g.oppName+' wins, ')+`${opp} to ${me}`;st.classList.add('lose');blip(200,.4,'sawtooth',.06)}
+function tap(l){if(!g||g.over||g.ended||g.turn!==g.me||g.lines[l])return;
+  const r=g.round;if(!place(l,g.me))return;
+  if(g.mode==='net'){g.pend.push(r+':'+l);g.link.send({m:{t:'move',r,i:l}});rjSave()}
+  else if(!g.over&&g.turn!==g.me)botMove()}
+// the round is over: most boxes among the players still in wins (or the last one left)
+function endRound(alone){
+  g.over=true;g.alone=!!alone;const lv=liveSeats();
+  let top;if(alone)top=lv;else{const best=Math.max(...lv.map(count));top=lv.filter(k=>count(k)===best)}
+  g.winner=top.length===1?top[0]:-1;if(g.winner>=0)g.wins[g.winner]++;
+  if(g.lastRec!==g.round){g.lastRec=g.round;const me=g.me,res=g.winner===me?'w':g.winner<0&&top.includes(me)?'d':'l';
+    if(window.Acct)Acct.record('dab',g.mode==='bot'?'bot_'+g.level:'online',res);
+    // online ratings: everyone reports the winner; the server rates it once two agree
+    if(g.mode==='net'&&g.winner>=0&&window.Acct&&Acct.signedIn&&Acct.token){const round=g.round,winner=g.winner,tid=g.tid;
+      Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid,round,winner,token:t})}).catch(()=>{})}).catch(()=>{})}
+    if(res==='w'){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}else if(res==='d')blip(330,.25);else blip(200,.4,'sawtooth',.06)}
+  setTimeout(()=>{if(g&&g.over&&!$('again').disabled)$('again').focus()},50)}
+
+function paintPlayers(){const n=g.seats.length,bar=$('players');bar.classList.toggle('many',n>2);bar.style.setProperty('--n',n);
+  const order=[];for(let i=0;i<n;i++)order.push((g.me+i)%n);
+  const tile=(k,cls)=>{const s=g.seats[k],w=g.wins[k]||0;
+    const sub=s.gone?'Left':w?w+(w===1?' win':' wins'):k===g.first?'goes first':'';
+    return `<div class="pl${cls}${!g.over&&!g.ended&&g.turn===k&&!s.gone?' turn':''}${s.gone?' out':''}"><span class="mk" style="background:${COL[k]}"></span><div class="who"><div class="nm" data-k="${k}">${esc(k===g.me?myName:s.name)}</div><small>${sub}</small></div><b class="sc">${count(k)}</b></div>`};
+  bar.innerHTML=n===2?tile(order[0],'')+'<span class="vs">vs</span>'+tile(order[1],' r'):order.map(k=>tile(k,'')).join('');
+  if(window.Acct)bar.querySelectorAll('.nm').forEach(el=>{const k=+el.dataset.k;
+    if(k===g.me)Acct.badge(el,Acct.profile&&Acct.profile.av,!!Acct.profile);else Acct.badge(el,g.seats[k].av,g.mode==='net')})}
+function render(){
+  if(!g)return;const mine=!g.over&&!g.ended&&g.turn===g.me,n=g.seats.length,me=g.me;
+  board.classList.toggle('mine',mine);
+  board.querySelectorAll('.hitg').forEach(el=>{const l=+el.dataset.l,free=!g.lines[l];el.style.display=free?'':'none';el.firstChild.setAttribute('tabindex',mine&&free?'0':'-1')});
+  paintPlayers();
+  const st=$('status');
+  if(g.ended)return;   // you were away too long, or the table closed: the message stays
+  if(!g.over){st.className='status';st.textContent=mine?'Your turn':g.mode==='bot'?'Bot is thinking…':g.seats[g.turn].name+"'s turn";
+    $('actions').hidden=true;$('sub').textContent=g.note||'';return}
+  // round over
+  const w=g.winner;let t='',cls='';
+  if(g.alone&&w===me){t=n===2?g.seats[1-me].name+' left: you win':'Everyone else left: you win';cls='win'}
+  else if(n===2){const o=1-me,a=count(me),b=count(o);
+    if(w<0)t=`Draw, ${a} to ${b}`;else if(w===me){t=`You win, ${a} to ${b}!`;cls='win'}
+    else{t=g.mode==='bot'?`The bot wins, ${b} to ${a}`:`${g.seats[o].name} wins, ${b} to ${a}`;cls='lose'}}
+  else{if(w<0)t=`Tie at ${Math.max(...liveSeats().map(count))} boxes`;else if(w===me){t=`You win with ${count(me)} boxes!`;cls='win'}else{t=`${g.seats[w].name} wins with ${count(w)} boxes`;cls='lose'}}
+  st.textContent=t;st.className='status'+(cls?' '+cls:'');
   $('actions').hidden=false;
-  if(g.mode==='net'&&g.oppLeft){$('again').disabled=true;$('sub').textContent=g.oppName+' left.'}
-  setTimeout(()=>{if(g&&g.over)$('again').focus()},50)}
-$('again').onclick=()=>{if(!g)return;
+  if(g.mode==='bot'){$('again').disabled=false;$('sub').textContent='';return}
+  const lv=liveSeats(),others=lv.filter(k=>k!==me);
+  if(!others.length){$('again').disabled=true;$('sub').textContent=g.note||'';return}
+  if(g.again[me]){$('again').disabled=true;const wait=others.filter(k=>!g.again[k]).map(k=>g.seats[k].name);$('sub').textContent=wait.length?'Waiting for '+wait.join(', ')+'…':''}
+  else{$('again').disabled=false;const ready=others.filter(k=>g.again[k]);
+    $('sub').textContent=!ready.length?(g.note||''):ready.length===1?g.seats[ready[0]].name+' wants a rematch!':ready.length+' players want a rematch!'}}
+$('again').onclick=()=>{if(!g||!g.over||g.ended)return;
   if(g.mode==='bot'){g.round++;newRound();return}
-  g.myRe=true;g.link.send({t:'rematch',r:g.round});
-  if(g.oppRe){g.round++;newRound()}else{$('again').disabled=true;$('sub').textContent='Waiting for '+g.oppName+'…'}};
-function onMessage(m){
-  if(!g||!m)return;
-  if(m.t==='move'&&m.r===g.round&&Number.isInteger(m.i)&&m.i>=0&&m.i<NL)place(m.i,g.me==='A'?'B':'A');
-  else if(m.t==='rematch'&&m.r===g.round){g.oppRe=true;if(g.over){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(!g.over){if(window.Acct)Acct.oppLeft();g.over=true;g.wins.me++;const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';render();$('actions').hidden=false;}
-    $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
-// rejoin: every line and box redrawn as it was
-function gameSnap(){if(!g)return null;return {round:g.round,wins:g.wins,me:g.me,lines:g.lines,boxes:g.boxes,turn:g.turn,over:g.over,myRe:g.myRe,oppRe:g.oppRe,oppLeft:!!g.oppLeft,last:g.last,ui:uiSnap()}}
-function gameRestore(o){const ui=o.ui;Object.assign(g,o);delete g.ui;
-  $('mkme').style.background=COL[g.me];$('mkopp').style.background=COL[g.me==='A'?'B':'A'];
-  board.querySelectorAll('.preview').forEach(p=>p.style.stroke=COL[g.me]);
-  $('lines').innerHTML=g.lines.map((w,l)=>{if(!w)return '';const [[x1,y1],[x2,y2]]=ends(l);return `<line class="ln" pathLength="100" x1="${P(x1)}" y1="${P(y1)}" x2="${P(x2)}" y2="${P(y2)}" stroke="${COL[w]}" style="color:${COL[w]};animation:none;stroke-dashoffset:0"/>`}).join('');
-  $('boxes').innerHTML=g.boxes.map((w,k)=>{if(!w)return '';const r=k/N|0,c=k%N;return `<rect class="box" x="${P(c)+7}" y="${P(r)+7}" width="${S-14}" height="${S-14}" rx="9" fill="${COL[w]}" fill-opacity=".26" stroke="${COL[w]}" stroke-opacity=".5" stroke-width="2"/>`}).join('');
-  render();uiRestore(ui)}
-function gameReplayOwn(m){if(m.t==='move'&&m.r===g.round)place(m.i,g.me);else if(m.t==='rematch')rjRematch(m)}
+  if(g.again[g.me])return;g.link.send({m:{t:'again',r:g.round}});markAgain(g.me,g.round);rjSave()};
+// online: the next round starts once everyone still at the table has tapped Play again
+function markAgain(k,r){if(!g.over||r!==g.round)return;g.again[k]=true;checkAgain()}
+function checkAgain(){if(!g.over||g.ended)return;const lv=liveSeats();if(lv.length>=2&&lv.every(k=>g.again[k])){g.round++;newRound()}else render()}
+// a player who leaves (or stays away past the grace period) is out: their lines and boxes stay on the board
+function drop(k,why){const s=g.seats[k];if(!s||s.gone)return;s.gone=true;
+  g.note=s.name+(why==='away'?' was away too long and is out.':' left the game.');
+  if(!g.over){if(liveSeats().length<=1)endRound(true);else if(g.turn===k)g.turn=nextSeat(k);render()}
+  else checkAgain()}
 
 // ---------- bots ----------
 // Easy draws lines almost at random. Normal grabs free boxes and usually avoids drawing a box's third side.
 // Hard always does both, and when it has to give something away it gives away as little as it can, with the odd slip.
 let botTimer=null;
-function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if(g!==gg||g.over)return;const bm=g.me==='A'?'B':'A';
+function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if(g!==gg||g.over)return;const bm=1-g.me;if(g.turn!==bm)return;
   if(place(pick(g.lines,bm,g.level),bm)&&!g.over&&g.turn===bm)botMove()},420+Math.random()*380)}
 const sides=(L,k)=>boxSides(k).filter(s=>L[s]).length;
 const completes=(L,l)=>lineBoxes[l].some(k=>sides(L,k)===3);
 const gives=(L,l)=>lineBoxes[l].some(k=>sides(L,k)===2);   // drawing l would leave a box with 3 sides
 // how many boxes the opponent could grab in a row after we draw l
-function giveaway(L,l){const T=L.slice();T[l]='x';let n=0;for(;;){const f=T.findIndex((v,i)=>!v&&completes(T,i));if(f<0)return n;
-  for(const k of lineBoxes[f])if(sides(T,k)===3)n++;T[f]='x'}}
+function giveaway(L,l){const T=L.slice();T[l]=9;let n=0;for(;;){const f=T.findIndex((v,i)=>!v&&completes(T,i));if(f<0)return n;
+  for(const k of lineBoxes[f])if(sides(T,k)===3)n++;T[f]=9}}
 function pick(L,who,level){
   const free=L.map((v,i)=>v?-1:i).filter(i=>i>=0),rand=a=>a[Math.random()*a.length|0];
   const take=free.filter(l=>completes(L,l));
@@ -405,80 +410,129 @@ function pick(L,who,level){
   if(safe.length)return Math.random()<.05?rand(free):rand(safe);
   let best=free[0],bn=1e9;for(const l of free){const n=giveaway(L,l)+Math.random()*.5;if(n<bn){bn=n;best=l}}return best}
 
-// rejoin and bot refresh: let the bot move if it's its turn
-function botKick(){if(!g.over&&g.turn!==g.me)botMove()}
+// ---------- online: lobby (2 to 4 real players; empty seats stay empty) ----------
+let Lb=null;
+const note=t=>{$('note').textContent=t||''};
+function enterLobby(j){$('menu').hidden=true;$('lobby').hidden=false;document.body.classList.add('playing');
+  Lb={tid:j.tid};paintLobby(j);Lb.timer=setInterval(pollLobby,1000)}
+async function pollLobby(){if(!Lb||Lb.busy)return;Lb.busy=true;const L=Lb;
+  try{const j=await api('tpoll',{tid:L.tid});if(Lb!==L)return;
+    if(j.status==='started'){clearInterval(L.timer);Lb=null;beginOnline(j);return}
+    if(j.status==='closed'){clearInterval(L.timer);Lb=null;toMenu();note('The host closed the room.');return}
+    paintLobby(j)}
+  catch(e){if(Lb===L&&(e.status===404||e.status===403)){clearInterval(L.timer);Lb=null;toMenu();note('That table is gone.')}}
+  finally{L.busy=false}}
+function paintLobby(j){
+  const quick=j.kind==='quick',n=j.seats,have=j.players.length;
+  $('lobbytitle').textContent=quick?'Finding players':'Private room';$('lobbycode').hidden=quick;$('lobbycode').textContent=j.code||'';
+  const left=j.deadline?Math.max(0,Math.ceil((j.deadline-j.now)/1000)):null;
+  $('lobbycount').textContent=quick?(have<2?'Waiting for another player…':`${have} of ${n} players · starting in ${left}s`):`${have} of ${n} seats filled`;
+  let h='';for(let k=0;k<n;k++){const p=j.players[k];
+    h+=p?`<div class="seat"><span class="mk" style="background:${COL[k]}"></span><span class="nm">${esc(p.name)}</span>${k===j.seat?'<small>You</small>':''}</div>`:'<div class="seat empty"><span class="mk"></span><span class="nm">Open seat</span></div>'}
+  $('lobbyseats').innerHTML=h;
+  $('lobbyhint').textContent=quick?'More players can join until the timer runs out.':j.host?(have<2?'Share the code. You need at least 2 players to start.':'Start when everyone is in. Empty seats stay empty.'):'Waiting for the host to start.';
+  const canStart=have>=2&&(quick||j.host);$('startnow').hidden=!canStart;$('startnow').textContent=quick?'Start now':'Start game'}
+$('startnow').onclick=async()=>{const L=Lb;if(!L)return;try{const j=await api('start',{tid:L.tid});if(Lb===L&&j.status==='started'){clearInterval(L.timer);Lb=null;beginOnline(j)}}catch(e){}};
+function leaveLobby(){if(Lb){clearInterval(Lb.timer);api('leave',{tid:Lb.tid}).catch(()=>{});Lb=null}toMenu()}
+$('lobbyleave').onclick=leaveLobby;
+$('findmatch').onclick=async()=>{saveName();note('');try{enterLobby(await api('quick'))}catch(e){note(e.message)}};
+$('makeroom').onclick=async()=>{saveName();note('');try{enterLobby(await api('room',{seats:roomSeats}))}catch(e){note(e.message)}};
+$('joinroom').onclick=async()=>{saveName();note('');const code=$('joincode').value.trim().toUpperCase();
+  if(code.length!==4){note('Type the 4-character code.');$('joincode').focus();return}
+  try{enterLobby(await api('join',{code}))}catch(e){note(e.message)}};
+$('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
+
+// ---------- online: playing ----------
+// t.cur is how far into the table's message log this page has handled; it's saved with the game so a
+// reloaded page picks up exactly where it stopped
+function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false,busy:false,ages:[]};
+  t.send=m=>{if(!t.closed)t.out.push(m)};
+  t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
+    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];
+      if(!t.closed)for(const e of j.msgs||[]){if(!g||g.link!==t)break;t.cur=e.n+1;const s=g.seats[e.from];
+        if(!(window.Emote&&Emote.take(e.m,s&&s.name,e.from===g.me,e.from)))onNet(e)}
+      if(!t.closed&&g&&g.link===t){t.cur=j.next;rjSave()}}
+    catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
+    t.busy=false};
+  t.timer=setInterval(t.tick,350);t.tick();if(window.Emote)Emote.link(t,e=>({m:{t:'emote',e}}));
+  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
+  return t}
+function beginOnline(j){
+  g={mode:'net',tid:j.tid,me:j.seat,seats:j.players.map(p=>({name:p.name,av:p.av})),round:1,wins:j.players.map(()=>0),pend:[],drops:{}};
+  g.link=netLink(j.tid,0);showGame();newRound();rjTrack();blip(660,.12,'triangle')}
+function onNet(e){if(!g||g.mode!=='net'||g.ended)return;const m=e.m||{},k=e.from;
+  if(m.t==='move'){
+    if(k===g.me){const i=g.pend.indexOf(m.r+':'+m.i);if(i>=0){g.pend.splice(i,1);return}}   // our own move, already on the board
+    if(m.r===g.round&&Number.isInteger(m.i)&&m.i>=0&&m.i<NL)place(m.i,k)}
+  else if(m.t==='again')markAgain(k,m.r);
+  else if(m.t==='left'){if(k!==g.me)drop(k,'left')}
+  else if(m.t==='drop'&&Number.isInteger(m.k)){if(m.k===g.me)ended('You were away too long and are out of this game.');else drop(m.k,'away')}}
+// this page can't go on with the table: say why and keep the board as it was
+function ended(msg){if(!g||g.ended)return;g.ended=true;if(window.Rejoin){Rejoin.end();Rejoin.away(null)}
+  const st=$('status');st.textContent=msg;st.className='status lose';render();$('actions').hidden=false;$('again').disabled=true;$('sub').textContent=''}
+// a player who goes quiet gets the grace period to come back (everyone sees a countdown), then anyone's page puts them out
+setInterval(()=>{if(!g||g.mode!=='net'||!g.link||g.ended)return;const l=g.link,a=l.ages||[];
+  if(l.gone){ended('This game has ended.');return}
+  let who=null;
+  a.forEach((ms,k)=>{if(k===g.me||ms==null||!live(k))return;
+    if(ms>GRACE){if(!g.drops[k]){g.drops[k]=1;l.send({m:{t:'drop',k}})}return}
+    if(ms>15000&&!who)who={name:g.seats[k].name,left:GRACE-ms}});
+  if(window.Rejoin)Rejoin.away(who&&who.name,who&&who.left)},1000);
+
+// ---------- leaving ----------
+function leaveGame(){clearTimeout(botTimer);
+  if(g&&g.mode==='net'){if(window.Rejoin){Rejoin.end();Rejoin.away(null)}if(g.link)g.link.close();if(!g.ended)api('leave',{tid:g.tid}).catch(()=>{})}
+  if(g&&g.mode==='bot'&&window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME);
+  g=null;toMenu()}
+$('leave2').onclick=leaveGame;
+let botLeft=false;
+$('backbtn').addEventListener('click',async e=>{
+  if(!$('lobby').hidden){e.preventDefault();leaveLobby();return}
+  if(!g)return;
+  if(g.mode==='bot'){if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME);botLeft=true;return}
+  e.preventDefault();
+  // an online round that's still going: ask first
+  if(!g.over&&!g.ended&&liveSeats().length>1&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
+  if(window.Rejoin)Rejoin.end();const gg=g;
+  if(gg.link)gg.link.close();
+  if(!gg.ended)try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'leave',pid:PID,tid:gg.tid})],{type:'application/json'}))}catch(x){}
+  location.href='/'});
+// a page the browser brings back from its cache after the back arrow goes to the menu
+addEventListener('pageshow',e=>{if(e.persisted&&botLeft){botLeft=false;if(g&&g.mode==='bot')leaveGame()}});
+
+// ---------- rejoin (see /rejoin.js) ----------
+// Online, the whole game is saved with how far into the message log this page has read and anything not yet sent.
+const KEEP=['round','wins','first','lines','boxes','turn','over','winner','alone','again','lastRec','note'];
+function snap(){const s={v:2,me:g.me,seats:g.seats};for(const k of KEEP)s[k]=g[k];return s}
+function unsnap(s){for(const k of KEEP)g[k]=s[k];g.seats=s.seats;g.me=s.me;redraw();render()}
+function rjTrack(){if(!window.Rejoin)return;const others=g.seats.filter((s,k)=>k!==g.me);
+  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:g.tid,pid:PID,seat:g.me,oppName:others.length===1?others[0].name:'your friends',oppAv:others.length===1?others[0].av:undefined,myName,grace:GRACE});
+  rjSave()}
+function rjSave(){if(!window.Rejoin||!g||g.mode!=='net'||g.ended||!g.link)return;
+  const s=snap();s.tid=g.tid;s.pend=g.pend;s.drops=g.drops;s.cur=g.link.cur;s.out=g.link.out;Rejoin.save(JSON.parse(JSON.stringify(s)))}
+setInterval(rjSave,1000);addEventListener('pagehide',rjSave);document.addEventListener('visibilitychange',()=>{if(document.hidden){rjSave();botSaveNow()}});
+// opening the page with a game still waiting: put the player straight back in
+(()=>{if(!window.Rejoin)return;const R=Rejoin.load(GAME);
+  if(!R){if(Rejoin.expired)note('Your last game ended while you were away.');return}
+  const s=R.state;if(!s||s.v!==2||!s.tid){Rejoin.end(GAME);return}   // a game from before 4-player online
+  PID=R.pid;try{sessionStorage.setItem('games-pid',PID)}catch(e){}if(R.myName)myName=R.myName;
+  g={mode:'net',tid:s.tid,me:s.me,seats:s.seats,pend:s.pend||[],drops:s.drops||{}};showGame();
+  try{unsnap(s)}catch(e){Rejoin.end(GAME);location.reload();return}
+  Rejoin.track(R);g.link=netLink(s.tid,s.cur);for(const m of s.out||[])g.link.out.push(m)})();
+// bot games: a refresh puts you back where you were; leaving doesn't
+function botSaveNow(){if(!window.Rejoin||!Rejoin.botSave||!g||g.mode!=='bot'||botLeft)return;Rejoin.botSave(GAME,{level:g.level,s:snap()})}
+setInterval(botSaveNow,1000);addEventListener('pagehide',botSaveNow);
+$('leave2').addEventListener('click',()=>{if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME)});
+(()=>{if(!window.Rejoin||!Rejoin.botLoad||g)return;const d=Rejoin.botLoad(GAME);if(!d)return;
+  if(!d.s||d.s.v!==2){Rejoin.botEnd(GAME);return}
+  g={mode:'bot',level:d.level,me:0,seats:d.s.seats};
+  try{showGame();unsnap(d.s);if(!g.over&&g.turn!==g.me)botMove()}catch(e){console.error(e);Rejoin.botEnd(GAME);g=null;toMenu()}})();
+// local tests only: a look at the game state
+if(location.hostname==='localhost'&&/[?&]dabtest/.test(location.search))window.__dab={get g(){return g},tap,pick};
+
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
-
-// ---------- rejoin (see /rejoin.js) ----------
-// The game section supplies gameSnap() (its state when nothing is moving, else null), gameRestore(state)
-// and gameReplayOwn(msg) (redo one of your own moves without sending it).
-const canRejoin=()=>window.Rejoin&&typeof gameSnap==='function'&&typeof gameRestore==='function';
-const RJ_NOQ=new Set(['emote','leave','timeout']);
-// the status line, buttons and notes under the board, saved with the game and put back after it's redrawn
-function uiSnap(){const q=id=>document.getElementById(id);return {st:q('status').textContent,stc:q('status').className,ss:q('substatus')?q('substatus').innerHTML:'',sub:q('sub').textContent,act:!q('actions').hidden,ad:q('again').disabled}}
-function uiRestore(u){if(!u)return;const q=id=>document.getElementById(id);if(g.over){q('status').textContent=u.st;q('status').className=u.stc}
-  if(q('substatus'))q('substatus').innerHTML=u.ss;q('sub').textContent=u.sub;q('actions').hidden=!u.act;q('again').disabled=u.ad}
-// your own "Play again", redone after a reload
-function rjRematch(m){if(!g||m.r!==g.round)return;g.myRe=true;if(g.oppRe){g.round++;newRound()}else{$('again').disabled=true;$('sub').textContent='Waiting for '+g.oppName+'…'}}
-function rjTrack(j){if(!canRejoin())return;
-  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:j.mid,pid:PID,seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',oppAv:j.opp&&j.opp.av,myName,grace:GRACE});
-  setTimeout(rjSave,0)}
-function rjSave(){if(!canRejoin()||!g||g.mode!=='net'||!g.link||g.link.dummy)return;
-  let s=null;try{s=gameSnap()}catch(e){}Rejoin.save(s,{accN:window.Acct&&Acct.matchN?Acct.matchN():0})}
-setInterval(rjSave,1000);
-// local tests only: a look at the game state
-if(location.hostname==='localhost'&&/[?&]rjtest/.test(location.search))window.__rj={g:()=>g,snap:()=>typeof gameSnap==='function'?gameSnap():null};
-// the other player went quiet: show a countdown, and they lose once the grace period runs out
-setInterval(()=>{if(!canRejoin()||!g||g.mode!=='net'||!g.link||g.link.dummy)return;const l=g.link;
-  if(g.oppLeft||g.timedOut){Rejoin.away(null);return}
-  if(l.gone){Rejoin.away(null);onMessage({t:'leave'});return}
-  const a=l.oppAge;
-  if(a!=null&&a>15000){if(a>GRACE){Rejoin.away(null);l.send({t:'timeout'});onMessage({t:'leave'})}else Rejoin.away(g.oppName,GRACE-a)}
-  else Rejoin.away(null)},1000);
-// you were away longer than the grace period: the other player won
-function awayTooLong(){if(!g)return;g.timedOut=true;g.oppLeft=true;if(window.Rejoin){Rejoin.away(null);Rejoin.end()}
-  const st=$('status');if(!g.over){g.over=true;(g.wins||g.score).opp++;st.textContent='You were away too long. '+g.oppName+' wins.';st.className='status lose';try{render()}catch(e){}}
-  $('actions').hidden=false;$('again').disabled=true;$('sub').textContent=''}
-// the back arrow during an online game asks first, then leaves for good
-async function leaveForGood(){const l=g&&g.link;if(window.Rejoin)Rejoin.end();if(!l||l.closed)return;flushOut([{t:'leave'}]);l.closed=true;clearInterval(l.timer)}
-document.querySelector('header a.iconbtn[href="/"]').addEventListener('click',async e=>{
-  if(!canRejoin()||!g||g.mode!=='net'||!g.link)return;e.preventDefault();
-  if(!g.over&&!g.oppLeft&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
-  await leaveForGood();location.href='/'});
-$('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()});
-// opening the page with a match still waiting: put the player straight back in
-(async()=>{if(!canRejoin())return;const R=Rejoin.load(GAME);
-  if(!R){if(Rejoin.expired&&$('note'))$('note').textContent='Your last game ended while you were away.';return}
-  PID=R.pid;try{sessionStorage.setItem(GAME+'-pid',PID)}catch(e){}if(R.myName)myName=R.myName;window.__oppAv=R.oppAv;
-  if(window.Acct)Acct.match(API,R.mid,R.accN||0);
-  g={mode:'net',link:{dummy:true,mid:R.mid,send(){},out:[]},seat:R.seat,oppName:R.oppName,round:1,wins:{me:0,opp:0}};
-  showGame();
-  try{gameRestore(R.state)}catch(e){Rejoin.end();location.reload();return}
-  Rejoin.track(R);
-  // redo the moves made since the snapshot, one at a time (nothing is sent again)
-  const idle=()=>new Promise(r=>{const f=()=>!g||(!g.busy&&!(typeof queue!=='undefined'&&queue.length))?r():setTimeout(f,80);f()});
-  for(const e of R.ev||[]){await idle();if(!g)return;try{if(e.o)gameReplayOwn(e.m);else onMessage(e.m)}catch(x){}}
-  await idle();if(!g)return;
-  const gg=g;g.link=netLink(R.mid);if(g!==gg)return;
-  for(const m of R.pend||[])g.link.out.push(m);   // anything the reload cut off goes out again
-  g.link.since=R.qIn||0;                          // and anything that arrived as the page was closing comes again
-  rjSave()})();
-// ---------- bot games: a refresh puts you back where you were; leaving doesn't (see /rejoin.js) ----------
-// The game section supplies botKick() (let the bot move if it's its turn); gameSnap/gameRestore are shared with rejoin.
-const botOK=()=>window.Rejoin&&Rejoin.botSave&&typeof gameSnap==='function'&&typeof gameRestore==='function'&&typeof botKick==='function';
-function botSaveNow(){if(!botOK()||!g||g.mode!=='bot'||botLeft)return;let s=null;try{s=typeof botSnap==='function'?botSnap():gameSnap()}catch(e){}if(!s)return;
-  Rejoin.botSave(GAME,{level:g.level,oppName:g.oppName,round:g.round,wins:g.wins,score:g.score,game:g.game,s})}
-setInterval(botSaveNow,1000);addEventListener('pagehide',botSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)botSaveNow()});
-// leaving for good: the browser's back button mustn't bring the game back either
-let botLeft=false;
-document.querySelector('header a.iconbtn[href="/"]').addEventListener('click',()=>{if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME);if(g&&g.mode==='bot')botLeft=true});
-addEventListener('pageshow',e=>{if(e.persisted&&botLeft){botLeft=false;if(g&&g.mode==='bot')leaveGame()}});
-$('leave2').addEventListener('click',()=>{if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME)});
-(()=>{if(!botOK()||g)return;const d=Rejoin.botLoad(GAME);if(!d)return;
-  g={mode:'bot',level:d.level,oppName:d.oppName,round:d.round||1};if(d.wins)g.wins=d.wins;if(d.score)g.score=d.score;if(d.game)g.game=d.game;
-  try{if(typeof botPrep==='function')botPrep(d.s);showGame();gameRestore(d.s);botKick()}catch(e){console.error(e);Rejoin.botEnd(GAME);location.reload()}})();
 })();
 </script>
 </body>
