@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Solitaire · Games</title>
-<meta name="description" content="Spider Solitaire with two suits. Build each suit from King down to Ace.">
+<meta name="description" content="Solitaire: Spider with two suits, or Klondike (draw one). Build runs down from King to Ace.">
 <meta name="theme-color" content="#191919">
 <meta name="apple-mobile-web-app-capable" content="yes">
 <meta name="mobile-web-app-capable" content="yes">
@@ -61,6 +61,10 @@ body.playing .top{display:none}
 .dlg .streakline{color:var(--accent);font-weight:700}
 .back{display:block;text-align:center;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem;margin-top:6px}
 .cont small{font-weight:500;opacity:.75}
+.seg{display:grid;grid-template-columns:1fr 1fr;gap:4px;padding:4px;background:var(--bg);border:1px solid var(--line);border-radius:999px}
+.seg button{border:0;background:none;border-radius:999px;padding:10px 8px;font-weight:700;color:var(--muted)}
+.seg button[aria-pressed="true"]{background:var(--surface2);color:var(--ink);box-shadow:inset 0 0 0 1px var(--line2)}
+.mnote{margin:-4px 0 0;color:var(--muted);font-size:.85rem;text-align:center}
 
 /* game */
 /* the game fills the screen; on an upright phone it is turned sideways (body.rot) so the table is wide */
@@ -86,6 +90,7 @@ body.rot dialog{position:fixed;inset:auto;left:50%;top:50%;margin:0;transform:tr
 .slot.found{border-style:solid;border-color:#2c2c2c;background:rgba(255,255,255,.02)}
 .slot.stock{pointer-events:auto;cursor:pointer;display:grid;place-items:center;color:#4a4a4a}
 .slot.stock svg{width:45%;height:45%}
+.slot .sg{position:absolute;inset:0;display:grid;place-items:center;font-family:system-ui,sans-serif;font-size:calc(var(--cw)*.5);color:#3a3a3a}
 .card{position:absolute;left:0;top:0;width:var(--cw);height:var(--ch);border-radius:calc(var(--cw)*.12);background:var(--face);box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.18);transition:transform .22s cubic-bezier(.2,.7,.3,1);will-change:transform;touch-action:none;cursor:pointer;overflow:hidden}
 .card .c{position:absolute;left:calc(var(--cw)*.08);top:calc(var(--cw)*.04);font-family:var(--display);font-weight:800;font-size:calc(var(--cw)*.36);line-height:1;letter-spacing:-.04em;white-space:nowrap}
 .card .c i{font-style:normal;font-family:system-ui,sans-serif;font-size:.85em;margin-left:.06em}
@@ -131,9 +136,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 <main id="main">
   <section id="menu">
-    <div class="hero"><h1>Soli<span>taire</span></h1><p>Spider · two suits</p></div>
+    <div class="hero"><h1>Soli<span>taire</span></h1><p id="heromode">Spider · two suits</p></div>
     <div class="panel">
       <h2>Play</h2>
+      <div class="seg" role="group" aria-label="Game type"><button type="button" data-mode="spider" aria-pressed="true">Spider</button><button type="button" data-mode="klondike" aria-pressed="false">Klondike</button></div>
+      <p class="mnote" id="mnote">Build runs of one suit from King to Ace.</p>
       <button class="btn cont" id="contbtn" type="button" hidden>Continue game</button>
       <button class="btn" id="newgame" type="button">New game</button>
     </div>
@@ -142,7 +149,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="streak"><span class="flame" aria-hidden="true">🔥</span><div><b id="streakn">0 days</b><small id="streaknote">Win a game today to start a streak.</small></div><div class="sbest"><small>Best</small><b id="streakbest">0</b></div></div>
     </div>
     <div class="panel">
-      <h2>Your games</h2>
+      <h2 id="yourgames">Your Spider games</h2>
       <div class="bests"><div><small>Best time</small><b id="besttime">—</b></div><div><small>Won</small><b id="wins">0</b></div><div><small>Win rate</small><b id="rate">—</b></div></div>
       <button class="btn ghost" id="lbbtn" type="button">Leaderboard</button>
     </div>
@@ -169,7 +176,16 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
+  <ul data-how="klondike" hidden>
+    <li>Build the seven columns down in alternating colors: red on black, black on red.</li>
+    <li>Move cards up to the four suit piles, from Ace to King. Fill all four to win.</li>
+    <li>Only a King can go into an empty column.</li>
+    <li>Tap the deck to turn over one card. When it runs out, tap it again to start over. No limit.</li>
+    <li>Drag cards, or tap one to send it to the best spot.</li>
+    <li>Undo is free. You get 3 hints a game, and each one adds 10 seconds.</li>
+    <li>Restart deal plays the same cards again. The clock keeps running.</li>
+  </ul>
+  <ul data-how="spider">
     <li>Build runs down from King to Ace. A card can go on any card one higher, of either suit.</li>
     <li>Only a run of one suit moves together. Drag it, or tap it to send it to the best spot.</li>
     <li>A full run from King to Ace of one suit is cleared off the table. Clear all 8 to win.</li>
@@ -205,117 +221,212 @@ addEventListener('pointerdown',()=>{if(soundOn()&&!ac){try{ac=new (window.AudioC
 function blip(f,d=.08,type='sine',v=.06){if(!soundOn()||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),g=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
   g.gain.setValueAtTime(v,t);g.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(g).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
 
-// ---------- cards ----------
-// 104 cards: ids 0-51 are spades, 52-103 hearts (four of each card per suit)
-const suit=id=>id<52?0:1, rank=id=>id%13+1;
-const RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'],SY=['\u2660\uFE0E','\u2665\uFE0E'];   // text style, not emoji
-const HINTS=3,PENALTY=10,SAVE='sol-game',GKEY='sol',MODE='spider';
+const RK=['','A','2','3','4','5','6','7','8','9','10','J','Q','K'];
+const SY=['\u2660\uFE0E','\u2665\uFE0E','\u2666\uFE0E','\u2663\uFE0E'],SN=['spades','hearts','diamonds','clubs'];   // text style, not emoji
+const HINTS=3,PENALTY=10,SAVE='sol-game',GKEY='sol';
 function rng(a){return()=>{a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
-function dealFrom(seed){
-  const ids=[...Array(104).keys()],r=rng(seed);
-  for(let i=103;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}
-  // 54 cards on the table: six in the first four columns, five in the rest, top cards face up
-  const cols=Array.from({length:10},()=>[]);let k=0;
-  for(let row=0;row<6;row++)for(let c=0;c<10;c++){if(row===5&&c>=4)continue;cols[c].push(ids[k++])}
-  const up=Array(104).fill(0);for(const col of cols)up[col[col.length-1]]=1;
-  return {cols,stock:ids.slice(54),found:[],up}}
+function shuffled(n,seed){const ids=[...Array(n).keys()],r=rng(seed);for(let i=n-1;i>0;i--){const j=Math.floor(r()*(i+1));[ids[i],ids[j]]=[ids[j],ids[i]]}return ids}
+
+// ---------- the table: named piles of card ids, plus which cards are face up ----------
+// Every action is a list of small steps (move n cards from one pile to another, turn a card),
+// so Undo just runs the steps backwards, for both games.
+let S=null,H=[],V=null;
+const P_=pn=>S.p[pn],len=pn=>S.p[pn].length,topOf=pn=>{const a=S.p[pn];return a[a.length-1]};
+function mv(o,a,b,n){const m=S.p[a].splice(S.p[a].length-n);S.p[b].push(...m);o.push(['m',a,b,n,m]);return m}
+function fl(o,id,v){if(!!S.up[id]===!!v)return;S.up[id]=v?1:0;o.push(['f',id,v?1:0])}
+function unOps(o){for(let k=o.length-1;k>=0;k--){const x=o[k];if(x[0]==='m'){const m=S.p[x[2]].splice(S.p[x[2]].length-x[3]);S.p[x[1]].push(...m)}else S.up[x[1]]=x[2]?0:1}}
+const movedIn=o=>{const out=[];for(const x of o)if(x[0]==='m')out.push(...(x[4]||[]));return out};
+const isCol=pn=>pn[0]==='c',isFound=pn=>pn[0]==='f';
+function flipCol(o,pn){if(isCol(pn)&&len(pn)&&!S.up[topOf(pn)])fl(o,topOf(pn),1)}
+let stagger=null;   // extra delays for cards that fly after the main move (a finished Spider run)
+
+// ---------- Spider: two suits, 104 cards ----------
+const SPIDER={
+  key:'spider',n:104,cols:10,found:8,
+  suit:id=>id<52?0:1,rank:id=>id%13+1,
+  piles(){const p={s:[]};for(let c=0;c<10;c++)p['c'+c]=[];for(let k=0;k<8;k++)p['f'+k]=[];return p},
+  deal(seed){
+    const ids=shuffled(104,seed),p=this.piles(),up=Array(104).fill(0);let k=0;
+    // 54 cards on the table: six in the first four columns, five in the rest, top cards face up
+    for(let row=0;row<6;row++)for(let c=0;c<10;c++){if(row===5&&c>=4)continue;p['c'+c].push(ids[k++])}
+    for(let c=0;c<10;c++)up[p['c'+c][p['c'+c].length-1]]=1;p.s=ids.slice(54);return {p,up}},
+  // the lowest card in a column that can be picked up together with everything below it
+  runStart(pn){const col=S.p[pn],su=this.suit,rk=this.rank;let i=col.length-1;if(i<0)return 0;
+    while(i>0&&S.up[col[i-1]]&&su(col[i-1])===su(col[i])&&rk(col[i-1])===rk(col[i])+1)i--;return i},
+  pick(pn,i){return isCol(pn)&&i<len(pn)&&S.up[S.p[pn][i]]&&i>=this.runStart(pn)},
+  drop(pn,ids){return isCol(pn)&&(!len(pn)||this.rank(topOf(pn))===this.rank(ids[0])+1)},
+  // a full King-to-Ace run of one suit at the bottom of a column leaves the table
+  complete(o,pn){const col=S.p[pn],n=col.length;if(n<13||this.rank(col[n-1])!==1||this.runStart(pn)>n-13)return false;
+    let f=0;while(len('f'+f))f++;mv(o,pn,'f'+f,13);flipCol(o,pn);
+    stagger=new Map();S.p['f'+f].slice().reverse().forEach((id,k)=>stagger.set(id,140+k*35));return true},
+  after(o,from,to){this.complete(o,to)},
+  stock(o){
+    if(!len('s'))return '';
+    for(let c=0;c<10;c++)if(!len('c'+c))return 'Put a card in every empty column before dealing.';
+    for(let c=0;c<10;c++){const id=topOf('s');mv(o,'s','c'+c,1);fl(o,id,1)}
+    for(let c=0;c<10;c++)this.complete(o,'c'+c);return null},
+  won(){return len('f7')===13},
+  // every legal move, scored for hints
+  moves(){
+    const out=[],su=this.suit,rk=this.rank;
+    for(let c=0;c<10;c++){const pn='c'+c,col=S.p[pn];if(!col.length)continue;
+      for(let i=this.runStart(pn);i<col.length;i++){const id=col[i];
+        for(let d=0;d<10;d++){const dn='c'+d;if(d===c||!this.drop(dn,[id]))continue;
+          const empty=!len(dn),same=!empty&&su(topOf(dn))===su(id);
+          const above=i>0?col[i-1]:-1,aboveUp=above>=0&&S.up[above],fits=aboveUp&&rk(above)===rk(id)+1;
+          let sc;
+          if(fits&&su(above)===su(id))continue;                        // splitting a run of one suit gains nothing
+          if(empty){if(i===0)continue;sc=!aboveUp?6:1}                 // into a gap: worth it mostly to turn a card over
+          else if(i===0)sc=8;                                          // empties a column
+          else if(!aboveUp)sc=10;                                      // turns a card over
+          else if(fits)sc=same?5:-1;                                   // swapping one parent for another only helps onto its own suit
+          else sc=3;
+          if(same)sc+=4;
+          sc+=(col.length-i)*.05;
+          out.push({from:pn,i,to:dn,sc})}}}
+    return out.sort((a,b)=>b.sc-a.sc)},
+  stockHint(){if(!len('s'))return null;for(let c=0;c<10;c++)if(!len('c'+c))return 'No useful moves. Fill the empty column, then deal.';return 'Hint: deal a new row.'},
+  tap(pn,i){
+    const id=S.p[pn][i];let best=null;
+    for(let d=0;d<10;d++){const dn='c'+d;if(dn===pn||!this.drop(dn,[id]))continue;const empty=!len(dn);if(empty&&i===0)continue;
+      const sc=empty?1:this.suit(topOf(dn))===this.suit(id)?3:2;if(!best||sc>best.sc)best={to:dn,sc}}
+    return best&&best.to},
+  dealOrder(){const out=[];for(let row=0;row<6;row++)for(let c=0;c<10;c++){const id=S.p['c'+c][row];if(id!=null)out.push(id)}return out},
+  layout(W,H,side,gap){
+    if(side){
+      // wide table: the deck and finished runs sit in a rail on the left, the ten columns get the full height
+      const rg=Math.round(gap*1.5),w=Math.max(20,Math.min(96,Math.floor((W-gap*10-rg-4)/11),Math.floor(H/2.9/1.42))),h=Math.round(w*1.42);
+      const pad=Math.floor((W-(w*11+gap*10+rg))/2),fo=Math.max(4,Math.min(Math.round(h*.22),Math.floor((H-2*h-16-gap)/7)));
+      const base={s:{x:pad,y:H-h}};for(let c=0;c<10;c++)base['c'+c]={x:pad+(c+1)*(w+gap)+rg,y:0};for(let k=0;k<8;k++)base['f'+k]={x:pad,y:k*fo,slot:k===0};
+      return {w,h,ty:0,base,sx:g=>pad,sy:g=>H-h-g*4}}
+    const w=Math.min(88,Math.floor((W-gap*9-4)/10)),h=Math.round(w*1.42),pad=Math.floor((W-(w*10+gap*9))/2),x=c=>pad+c*(w+gap),ty=h+Math.max(10,gap*2),off=Math.max(4,Math.round(w*.14));
+    const base={s:{x:x(9),y:0}};for(let c=0;c<10;c++)base['c'+c]={x:x(c),y:ty};for(let k=0;k<8;k++)base['f'+k]={x:x(k),y:0};
+    return {w,h,ty,base,sx:g=>x(9)-g*off,sy:()=>0}}
+};
+
+// ---------- Klondike: one deck, draw one, unlimited passes ----------
+const KLONDIKE={
+  key:'klondike',n:52,cols:7,found:4,
+  suit:id=>Math.floor(id/13),rank:id=>id%13+1,red:id=>{const s=Math.floor(id/13);return s===1||s===2},
+  piles(){const p={s:[],w:[]};for(let c=0;c<7;c++)p['c'+c]=[];for(let k=0;k<4;k++)p['f'+k]=[];return p},
+  deal(seed){
+    const ids=shuffled(52,seed),p=this.piles(),up=Array(52).fill(0);let k=0;
+    // 1 to 7 cards in the seven columns, top card face up; 24 left in the deck
+    for(let row=0;row<7;row++)for(let c=row;c<7;c++)p['c'+c].push(ids[k++]);
+    for(let c=0;c<7;c++)up[p['c'+c][c]]=1;p.s=ids.slice(28);return {p,up}},
+  pick(pn,i){if(i>=len(pn))return false;const id=S.p[pn][i];
+    if(isCol(pn))return !!S.up[id];return (pn==='w'||isFound(pn))&&i===len(pn)-1},
+  drop(pn,ids){const id=ids[0];
+    if(isFound(pn))return ids.length===1&&this.suit(id)===+pn[1]&&this.rank(id)===len(pn)+1;
+    if(!isCol(pn))return false;
+    if(!len(pn))return this.rank(id)===13;                             // only a King goes into an empty column
+    const t=topOf(pn);return !!S.up[t]&&this.red(t)!==this.red(id)&&this.rank(t)===this.rank(id)+1},
+  after(){},
+  stock(o){
+    if(len('s')){const id=topOf('s');mv(o,'s','w',1);fl(o,id,1);return null}
+    if(!len('w'))return '';
+    // turn the used cards back over to start the deck again
+    while(len('w')){fl(o,topOf('w'),0);mv(o,'w','s',1)}return null},
+  won(){return len('f0')+len('f1')+len('f2')+len('f3')===52},
+  moves(){
+    const out=[],add=(from,i,to,sc)=>out.push({from,i,to,sc});
+    const toF=(pn,i)=>{const id=S.p[pn][i];const f='f'+this.suit(id);return i===len(pn)-1&&this.drop(f,[id])?f:null};
+    for(let c=0;c<7;c++){const pn='c'+c,col=S.p[pn];
+      for(let i=0;i<col.length;i++){if(!S.up[col[i]])continue;const id=col[i],reveal=i>0&&!S.up[col[i-1]];
+        const f=toF(pn,i);if(f)add(pn,i,f,(this.rank(id)<=2?12:8)+(reveal?3:0)+(i===0?1:0));
+        for(let d=0;d<7;d++){const dn='c'+d;if(d===c||!this.drop(dn,[id]))continue;
+          if(!len(dn)&&i===0)continue;                                 // a King already at the top of its column
+          if(i>0&&!reveal)continue;                                    // moving a run between two equal parents does nothing
+          add(pn,i,dn,reveal?10:7)}}}
+    if(len('w')){const f=toF('w',len('w')-1);if(f)add('w',len('w')-1,f,9);
+      const id=topOf('w');for(let d=0;d<7;d++){const dn='c'+d;if(this.drop(dn,[id]))add('w',len('w')-1,dn,len(dn)?5:4)}}
+    return out.sort((a,b)=>b.sc-a.sc)},
+  stockHint(){if(len('s'))return 'Hint: turn over a card from the deck.';if(len('w'))return 'Hint: tap the deck to start it again.';return null},
+  tap(pn,i){
+    const id=S.p[pn][i];
+    if(i===len(pn)-1&&!isFound(pn)){const f='f'+this.suit(id);if(this.drop(f,[id]))return f}
+    let best=null;
+    for(let d=0;d<7;d++){const dn='c'+d;if(dn===pn||!this.drop(dn,[id]))continue;const empty=!len(dn);if(empty&&isCol(pn)&&i===0)continue;
+      const sc=empty?1:2;if(!best||sc>best.sc)best={to:dn,sc}}
+    return best&&best.to},
+  dealOrder(){const out=[];for(let row=0;row<7;row++)for(let c=row;c<7;c++)out.push(S.p['c'+c][row]);return out},
+  // nothing left to turn over: the cards go up to their piles by themselves
+  canFinish(){if(len('s')||len('w'))return false;for(let c=0;c<7;c++)for(const id of S.p['c'+c])if(!S.up[id])return false;return !this.won()},
+  layout(W,H,side,gap){
+    if(side){
+      // wide table: deck and turned card on the left, the four suit piles in a 2×2 block on the right
+      const rg=Math.round(gap*1.5),w=Math.max(20,Math.min(100,Math.floor((W-gap*7-rg*2-4)/10),Math.floor(H/2.6/1.42))),h=Math.round(w*1.42);
+      const pad=Math.floor((W-(w*10+gap*7+rg*2))/2),cx=c=>pad+w+rg+c*(w+gap),fx=cx(6)+w+rg;
+      const base={s:{x:pad,y:0},w:{x:pad,y:h+gap*2}};for(let c=0;c<7;c++)base['c'+c]={x:cx(c),y:0};
+      for(let k=0;k<4;k++)base['f'+k]={x:fx+(k%2)*(w+gap),y:Math.floor(k/2)*(h+gap*2)};
+      return {w,h,ty:0,base}}
+    const w=Math.min(100,Math.floor((W-gap*6-4)/7)),h=Math.round(w*1.42),pad=Math.floor((W-(w*7+gap*6))/2),x=c=>pad+c*(w+gap),ty=h+Math.max(10,gap*2);
+    const base={s:{x:x(0),y:0},w:{x:x(1),y:0}};for(let c=0;c<7;c++)base['c'+c]={x:x(c),y:ty};for(let k=0;k<4;k++)base['f'+k]={x:x(3+k),y:0};
+    return {w,h,ty,base}}
+};
+const VARIANTS={spider:SPIDER,klondike:KLONDIKE};
+const NAMES={spider:'Spider',klondike:'Klondike'};
+const HERO={spider:'Spider · two suits',klondike:'Klondike · draw one'};
+const NOTE={spider:'Build runs of one suit from King to Ace.',klondike:'Build down in alternating colors. Ace to King on the suit piles.'};
+const bestKey=m=>m==='spider'?'sol-best':'sol-best-'+m,recKey=m=>m==='spider'?'sol-record':'sol-record-'+m;
 
 // ---------- game state ----------
-let S=null,H=[],seed=0,acc=0,since=0,pen=0,hints=HINTS,started=false,won=false,playing=false,tick=null,busy=false;
-const top=c=>S.cols[c][S.cols[c].length-1];
-// the lowest card in column c that can be picked up together with everything below it
-function runStart(c){const col=S.cols[c];let i=col.length-1;if(i<0)return 0;
-  while(i>0&&S.up[col[i-1]]&&suit(col[i-1])===suit(col[i])&&rank(col[i-1])===rank(col[i])+1)i--;return i}
-const canPick=(c,i)=>i<S.cols[c].length&&S.up[S.cols[c][i]]&&i>=runStart(c);
-const canDrop=(d,id)=>!S.cols[d].length||rank(top(d))===rank(id)+1;
-function flipTop(c){const col=S.cols[c];if(col.length&&!S.up[col[col.length-1]]){S.up[col[col.length-1]]=1;return true}return false}
-// a full King-to-Ace run of one suit at the bottom of a column leaves the table
-function complete(c){const col=S.cols[c],n=col.length;if(n<13||rank(col[n-1])!==1||runStart(c)>n-13)return null;
-  S.found.push(col.splice(n-13));return {c,flip:flipTop(c)}}
-function unComplete(x){const col=S.cols[x.c];if(x.flip)S.up[col[col.length-1]]=0;col.push(...S.found.pop())}
-function move(f,i,to){
-  const moved=S.cols[f].splice(i);S.cols[to].push(...moved);
-  const flip=flipTop(f),comp=complete(to);H.push({t:'m',f,to,n:moved.length,flip,comp});return {moved,comp}}
-function dealRow(){
-  const got=[];for(let c=0;c<10;c++){const id=S.stock.pop();S.up[id]=1;S.cols[c].push(id);got.push(id)}
-  const comps=[];for(let c=0;c<10;c++){const x=complete(c);if(x)comps.push(x)}
-  H.push({t:'d',comps});return got}
-function undoOne(){const h=H.pop();if(!h)return;
-  if(h.t==='m'){if(h.comp)unComplete(h.comp);const to=S.cols[h.to],moved=to.splice(to.length-h.n);if(h.flip)S.up[top(h.f)]=0;S.cols[h.f].push(...moved)}
-  else{for(let k=h.comps.length-1;k>=0;k--)unComplete(h.comps[k]);for(let c=9;c>=0;c--){const id=S.cols[c].pop();S.up[id]=0;S.stock.push(id)}}}
+let mode=store.get('sol-mode')==='klondike'?'klondike':'spider';
+let seed=0,acc=0,since=0,pen=0,hints=HINTS,started=false,won=false,playing=false,tick=null,busy=false,finishing=false;
 
-// ---------- every legal move, scored for hints and taps ----------
-function moves(){
-  const out=[];
-  for(let c=0;c<10;c++){const col=S.cols[c];if(!col.length)continue;
-    for(let i=runStart(c);i<col.length;i++){const id=col[i];
-      for(let d=0;d<10;d++){if(d===c||!canDrop(d,id))continue;
-        const empty=!S.cols[d].length,same=!empty&&suit(top(d))===suit(id);
-        const above=i>0?col[i-1]:-1,aboveUp=above>=0&&S.up[above],fits=aboveUp&&rank(above)===rank(id)+1;
-        let sc;
-        if(fits&&suit(above)===suit(id))continue;                        // splitting a run of one suit gains nothing
-        if(empty){if(i===0)continue;sc=!aboveUp?6:1}                     // into a gap: worth it mostly to turn a card over
-        else if(i===0)sc=8;                                              // empties a column
-        else if(!aboveUp)sc=10;                                          // turns a card over
-        else if(fits)sc=same?5:-1;                                       // swapping one parent for another only helps onto its own suit
-        else sc=3;
-        if(same)sc+=4;
-        sc+=(col.length-i)*.05;
-        out.push({c,i,d,sc})}}}
-  return out.sort((a,b)=>b.sc-a.sc)}
-
-// ---------- layout and drawing ----------
-const table=$('table'),els=[];let L=null;
-for(let id=0;id<104;id++){const e=document.createElement('div');e.className='card notr '+(suit(id)?'h':'s');e.dataset.id=id;
-  e.innerHTML=`<span class="c">${RK[rank(id)]}<i>${SY[suit(id)]}</i></span><span class="m">${SY[suit(id)]}</span>`;table.appendChild(e);els.push(e)}
-const slots=[];
-function mkSlot(cls){const e=document.createElement('div');e.className='slot notr '+cls;table.insertBefore(e,table.firstChild);return e}
-for(let c=0;c<10;c++)slots.push(mkSlot('col'));
-const fslots=[];for(let k=0;k<8;k++)fslots.push(mkSlot('found'));
-const sslot=mkSlot('stock');sslot.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M8 8l8 8"/></svg>';sslot.setAttribute('aria-label','Deck');
-function measure(){
-  const W=table.clientWidth,H=table.clientHeight,side=$('game').classList.contains('side'),gap=Math.max(3,Math.min(10,Math.round(W*.012)));
-  if(side){
-    // wide table: the deck and finished runs sit in a rail on the left, the ten columns get the full height
-    const rg=Math.round(gap*1.5);
-    const w=Math.max(20,Math.min(96,Math.floor((W-gap*10-rg-4)/11),Math.floor(H/2.9/1.42))),h=Math.round(w*1.42);
-    const pad=Math.floor((W-(w*11+gap*10+rg))/2),fo=Math.max(4,Math.min(Math.round(h*.22),Math.floor((H-2*h-16-gap)/7)));
-    table.style.setProperty('--cw',w+'px');table.style.setProperty('--ch',h+'px');
-    return {side,w,h,gap,ty:0,avail:H-4,x:c=>pad+(c+1)*(w+gap)+rg,fx:()=>pad,fy:k=>k*fo,sx:()=>pad,sy:g=>H-h-g*4}}
-  const w=Math.min(88,Math.floor((W-gap*9-4)/10)),h=Math.round(w*1.42),pad=Math.floor((W-(w*10+gap*9))/2);
-  const ty=h+Math.max(10,gap*2),avail=H-ty-6,off=Math.max(4,Math.round(w*.14)),x=c=>pad+c*(w+gap);
-  table.style.setProperty('--cw',w+'px');table.style.setProperty('--ch',h+'px');
-  return {side,w,h,gap,ty,avail,x,fx:k=>x(k),fy:()=>0,sx:g=>x(9)-g*off,sy:()=>0}}
+// ---------- cards and slots on the table ----------
+const table=$('table');let els=[],slotEl={},L=null,builtFor=null;
+function build(){
+  if(builtFor===V.key)return;builtFor=V.key;
+  for(const e of table.querySelectorAll('.card,.slot'))e.remove();els=[];slotEl={};
+  for(let id=0;id<V.n;id++){const e=document.createElement('div'),su=V.suit(id);e.className='card notr '+(su===1||su===2?'h':'s');e.dataset.id=id;
+    e.innerHTML=`<span class="c">${RK[V.rank(id)]}<i>${SY[su]}</i></span><span class="m">${SY[su]}</span>`;table.appendChild(e);els.push(e)}
+  const mk=(pn,cls)=>{const e=document.createElement('div');e.className='slot notr '+cls;table.insertBefore(e,table.firstChild);slotEl[pn]=e;return e};
+  for(const pn of Object.keys(V.piles())){
+    if(isCol(pn))mk(pn,'col');
+    else if(isFound(pn)){const e=mk(pn,'found');if(V===KLONDIKE)e.innerHTML=`<span class="sg">${SY[+pn[1]]}</span>`}
+    else if(pn==='s'){const e=mk(pn,'stock');e.setAttribute('aria-label','Deck');e.dataset.pile='s'}}
+  paintStockSlot()}
+function paintStockSlot(){const e=slotEl.s;if(!e)return;
+  const again=V===KLONDIKE&&S&&len('w');
+  e.innerHTML=again?'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M20 12a8 8 0 1 1-2.3-5.7"/><path d="M20 4v5h-5"/></svg>'
+    :'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="8"/><path d="M8 8l8 8"/></svg>';
+  e.style.color=again?'#8a877f':''}
 function spots(){
-  L=measure();const {w,h,ty,avail}=L,P=new Array(104);let deepest=0;
-  const fd0=Math.max(4,Math.round(h*.13)),ug0=Math.round(h*.3),ugMin=Math.round(h*.17);
-  for(let c=0;c<10;c++){const col=S.cols[c];let dn=0;while(dn<col.length&&!S.up[col[dn]])dn++;const upc=col.length-dn;
-    let fd=fd0,ug=ug0;
-    if(upc>1&&dn*fd+(upc-1)*ug+h>avail)ug=Math.max(ugMin,Math.floor((avail-h-dn*fd)/(upc-1)));
-    if(dn&&dn*fd+(upc-1)*ug+h>avail)fd=Math.max(2,Math.floor((avail-h-Math.max(0,upc-1)*ug)/dn));
-    let y=ty,last=ty;col.forEach((id,k)=>{P[id]={x:L.x(c),y,z:10+k,down:!S.up[id]};last=y;y+=S.up[id]?ug:fd});
-    deepest=Math.max(deepest,last+h)}
-  S.found.forEach((run,k)=>run.forEach((id,j)=>P[id]={x:L.fx(k),y:L.fy(k),z:10+k*20+(13-j),down:false}));   // the King shows on top
-  S.stock.forEach((id,j)=>{const g=Math.min(4,Math.floor(j/10));P[id]={x:L.sx(g),y:L.sy(g),z:10+j,down:true}});
+  const W=table.clientWidth,H=table.clientHeight,side=$('game').classList.contains('side'),gap=Math.max(3,Math.min(10,Math.round(W*.012)));
+  L=V.layout(W,H,side,gap);L.gap=gap;L.side=side;
+  table.style.setProperty('--cw',L.w+'px');table.style.setProperty('--ch',L.h+'px');
+  const {w,h}=L,P=new Array(V.n),fd0=Math.max(4,Math.round(h*.13)),ug0=Math.round(h*.3),ugMin=Math.round(h*.17);let deepest=0;
+  L.top={};
+  for(const pn of Object.keys(S.p)){const b=L.base[pn],a=S.p[pn];if(!b)continue;
+    if(isCol(pn)){
+      const avail=H-b.y-4;let dn=0;while(dn<a.length&&!S.up[a[dn]])dn++;const upc=a.length-dn;let fd=fd0,ug=ug0;
+      if(upc>1&&dn*fd+(upc-1)*ug+h>avail)ug=Math.max(ugMin,Math.floor((avail-h-dn*fd)/(upc-1)));
+      if(dn&&dn*fd+(upc-1)*ug+h>avail)fd=Math.max(2,Math.floor((avail-h-Math.max(0,upc-1)*ug)/dn));
+      let y=b.y,last=b.y;a.forEach((id,k)=>{P[id]={x:b.x,y,z:10+k,down:!S.up[id]};last=y;y+=S.up[id]?ug:fd});
+      L.top[pn]={x:b.x,y:last};deepest=Math.max(deepest,last+h)}
+    else if(pn==='s'&&L.sx){a.forEach((id,j)=>{const g=Math.min(4,Math.floor(j/10));P[id]={x:L.sx(g),y:L.sy(g),z:10+j,down:!S.up[id]}});L.top[pn]=b}
+    else{const k=isFound(pn)?+pn.slice(1):0,zb=isFound(pn)&&L.side&&V===SPIDER?10+k*20:10;
+      a.forEach((id,j)=>P[id]={x:b.x,y:b.y,z:V===SPIDER&&isFound(pn)?zb+(13-j):zb+j,down:!S.up[id]});   // a finished Spider run shows its King
+      L.top[pn]=b}}
   $('spacer').style.height=Math.max(deepest+6,0)+'px';
   return P}
 let zt=null;
 function draw(fly,delays){
   if(!S)return;const P=spots();
-  for(let c=0;c<10;c++){slots[c].style.transform=`translate(${L.x(c)}px,${L.ty}px)`}
-  for(let k=0;k<8;k++){fslots[k].style.transform=`translate(${L.fx(k)}px,${L.fy(k)}px)`;fslots[k].hidden=L.side&&k>0}
-  sslot.style.transform=`translate(${L.sx(0)}px,${L.sy(0)}px)`;sslot.style.visibility=S.stock.length?'hidden':'visible';
-  for(let id=0;id<104;id++){const e=els[id],p=P[id];if(!p){e.hidden=true;continue}e.hidden=false;
+  for(const pn in slotEl){const b=L.base[pn],e=slotEl[pn];if(!b){e.hidden=true;continue}e.hidden=b.slot===false;e.style.transform=`translate(${b.x}px,${b.y}px)`}
+  if(slotEl.s)slotEl.s.style.visibility=len('s')?'hidden':'visible';paintStockSlot();
+  for(let id=0;id<V.n;id++){const e=els[id],p=P[id];if(!p){e.hidden=true;continue}e.hidden=false;
     const t=`translate(${p.x}px,${p.y}px)`;e.style.setProperty('--t',t);e._x=p.x;e._y=p.y;e._z=p.z;
     const wasDown=e.classList.contains('down');e.classList.toggle('down',p.down);
     if(wasDown&&!p.down&&e._seen){e.classList.remove('flip');void e.offsetWidth;e.classList.add('flip')}
     e._seen=true;
     e.style.transitionDelay=e.style.animationDelay=delays&&delays.has(id)?delays.get(id)+'ms':'';
     e.style.transform=t;e.style.zIndex=fly&&fly.has(id)?500+p.z:p.z;
-    e.setAttribute('aria-label',p.down?'Face-down card':RK[rank(id)]+' of '+(suit(id)?'hearts':'spades'))}
-  if(fly){clearTimeout(zt);const wait=260+(delays?Math.max(0,...delays.values()):0);zt=setTimeout(()=>{for(const e of els)e.style.zIndex=e._z;for(const e of els)e.style.transitionDelay=e.style.animationDelay=''},wait)}
-  $('undobtn').disabled=!H.length||won;$('hintbtn').disabled=hints<=0||won;$('hintlbl').textContent=`Hint (${hints})`;
-  sslot.style.cursor=S.stock.length?'pointer':'default'}
+    e.setAttribute('aria-label',p.down?'Face-down card':RK[V.rank(id)]+' of '+SN[V.suit(id)])}
+  if(fly){clearTimeout(zt);const wait=260+(delays&&delays.size?Math.max(...delays.values()):0);zt=setTimeout(()=>{for(const e of els)e.style.zIndex=e._z;for(const e of els)e.style.transitionDelay=e.style.animationDelay=''},wait)}
+  $('undobtn').disabled=!H.length||won||finishing;$('hintbtn').disabled=hints<=0||won||finishing;$('hintlbl').textContent=`Hint (${hints})`;
+  if(slotEl.s)slotEl.s.style.cursor=len('s')||(V===KLONDIKE&&len('w'))?'pointer':'default'}
 // sideways on any upright screen: the game is turned a quarter turn so it plays landscape
 let rot=false;
 function orient(){
@@ -339,12 +450,18 @@ addEventListener('pagehide',()=>{pause();save()});
 function begin(){if(!started){started=true;run()}}
 
 // ---------- saving: a game in progress waits on the menu as Continue ----------
-function save(){if(!S||won)return;store.set(SAVE,{v:1,seed,S,H,acc:secs(),pen,hints,started})}
-function saved(){const g=store.get(SAVE);return g&&g.v===1&&g.S&&g.S.cols?g:null}
+function save(){if(!S||won)return;store.set(SAVE,{v:2,mode:V.key,seed,S,H,acc:secs(),pen,hints,started})}
+function saved(){const g=store.get(SAVE);if(!g)return null;
+  if(g.v===2&&g.S&&g.S.p&&VARIANTS[g.mode])return g;
+  // a Spider game saved before Klondike came: same cards, new pile names (its undo steps can't come along)
+  if(g.v===1&&g.S&&g.S.cols){const p={s:g.S.stock};g.S.cols.forEach((c,k)=>p['c'+k]=c);for(let k=0;k<8;k++)p['f'+k]=g.S.found[k]||[];
+    return {...g,v:2,mode:'spider',S:{p,up:g.S.up},H:[]}}
+  return null}
 
 // ---------- menu, streak and stats ----------
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
+// one streak for both games: a win in either counts for the day
 function streak(){const st=store.get('sol-streak')||{last:'',cur:0,best:0};const live=st.last===dayKey()||st.last===yesterday();return {...st,cur:live?st.cur:0}}
 function bumpStreak(){const st=streak(),today=dayKey();if(st.last===today)return {st,grew:false};
   st.cur=st.last===yesterday()?st.cur+1:1;st.last=today;st.best=Math.max(st.best||0,st.cur);store.set('sol-streak',st);
@@ -354,32 +471,40 @@ function paintMenu(){
   $('streakn').textContent=st.cur+(st.cur===1?' day':' days');$('streakbest').textContent=st.best||0;
   $('streaknote').textContent=done?"You've won today. See you tomorrow!":st.cur?'Win a game today to keep it going.':'Win a game today to start a streak.';
   document.querySelector('.streak').classList.toggle('on',st.cur>0);
-  const b=store.get('sol-best'),r=store.get('sol-record')||{w:0,l:0};
+  for(const b of document.querySelectorAll('.seg button'))b.setAttribute('aria-pressed',b.dataset.mode===mode?'true':'false');
+  $('heromode').textContent=HERO[mode];$('mnote').textContent=NOTE[mode];$('yourgames').textContent=`Your ${NAMES[mode]} games`;
+  const b=store.get(bestKey(mode)),r=store.get(recKey(mode))||{w:0,l:0};
   $('besttime').textContent=b?fmtT(b):'—';$('wins').textContent=r.w;$('rate').textContent=r.w+r.l?Math.round(r.w*100/(r.w+r.l))+'%':'—';
   const g=saved();$('contbtn').hidden=!g;
-  if(g)$('contbtn').innerHTML=`<span>Continue game</span> <small>${fmt((g.acc||0)+(g.pen||0))}</small>`}
-function tally(k){const r=store.get('sol-record')||{w:0,l:0};r[k]++;store.set('sol-record',r);if(window.Acct)Acct.record(GKEY,MODE,k)}
-$('lbbtn').onclick=()=>TimesLB.open(GKEY,MODE);
+  if(g)$('contbtn').innerHTML=`<span>${g.mode===mode?'Continue game':'Continue '+NAMES[g.mode]}</span> <small>${fmt((g.acc||0)+(g.pen||0))}</small>`;
+  paintHow(mode)}
+function paintHow(m){for(const u of document.querySelectorAll('[data-how]'))u.hidden=u.dataset.how!==m}
+function tally(m,k){const r=store.get(recKey(m))||{w:0,l:0};r[k]++;store.set(recKey(m),r);if(window.Acct)Acct.record(GKEY,m,k)}
+$('lbbtn').onclick=()=>TimesLB.open(GKEY,mode);
+for(const b of document.querySelectorAll('.seg button'))b.onclick=()=>{mode=b.dataset.mode;store.set('sol-mode',mode);paintMenu()};
 
 // ---------- starting, restarting, leaving ----------
 function show(){playing=true;document.body.classList.add('playing');$('menu').hidden=true;$('game').hidden=false;orient();
   try{screen.orientation.lock('landscape').catch(()=>{})}catch(e){}
-  $('toptitle').textContent='Solitaire';
+  paintHow(V.key);
   for(const e of els)e._seen=false;startClock();run()}
-function newGame(){
-  if(S&&started&&!won)tally('l');                    // walking away from a game counts as a loss
-  seed=(Math.random()*4294967296)>>>0;S=dealFrom(seed);H=[];acc=0;since=0;pen=0;hints=HINTS;started=false;won=false;
-  store.del(SAVE);show();say('');showTime();dealIn()}
+function useVariant(m){V=VARIANTS[m];build()}
+// walking away from an unfinished game counts as a loss
+function abandon(){const g=saved();if(g&&g.started)tally(g.mode,'l');store.del(SAVE)}
+function newGame(m){
+  abandon();useVariant(m||mode);
+  seed=(Math.random()*4294967296)>>>0;S=V.deal(seed);H=[];acc=0;since=0;pen=0;hints=HINTS;started=false;won=false;finishing=false;
+  show();say('');showTime();dealIn();save()}
 function restart(){
   // same cards in the same order; the clock, hints and penalties carry on
-  S=dealFrom(seed);H=[];show();say('Same deal again. The clock keeps running.');showTime();dealIn();save()}
-function resume(g){seed=g.seed;S=g.S;H=g.H||[];acc=g.acc||0;since=0;pen=g.pen||0;hints=g.hints==null?HINTS:g.hints;started=!!g.started;won=false;
-  show();say('');showTime();draw()}
+  S=V.deal(seed);H=[];finishing=false;show();say('Same deal again. The clock keeps running.');showTime();dealIn();save()}
+function resume(g){useVariant(g.mode);seed=g.seed;S=g.S;H=g.H||[];acc=g.acc||0;since=0;pen=g.pen||0;hints=g.hints==null?HINTS:g.hints;started=!!g.started;won=false;finishing=false;
+  show();say('');showTime();draw();checkFinish()}
 // the opening deal flies out of the deck
-function dealIn(){busy=true;const real=S,fake={cols:Array.from({length:10},()=>[]),stock:[...real.cols.flat(),...real.stock].reverse(),found:[],up:Array(104).fill(0)};
+function dealIn(){busy=true;const real=S,fake={p:V.piles(),up:Array(V.n).fill(0)};fake.p.s=[...Object.values(real.p).flat()].reverse();
   S=fake;draw();for(const e of els)e._seen=true;
   requestAnimationFrame(()=>requestAnimationFrame(()=>{S=real;const order=new Map();let k=0;
-    for(let row=0;row<6;row++)for(let c=0;c<10;c++){const id=S.cols[c][row];if(id!=null)order.set(id,k++*18)}
+    for(const id of V.dealOrder())order.set(id,k++*18);
     draw(new Set(order.keys()),order);setTimeout(()=>{busy=false},k*18+260);blip(520,.05,'triangle')}))}
 function toMenu(){pause();save();clearInterval(tick);playing=false;document.body.classList.remove('playing');orient();try{screen.orientation.unlock()}catch(e){}$('game').hidden=true;$('menu').hidden=false;$('toptitle').textContent='';paintMenu()}
 function ask(title,text,yes,fn){$('asktitle').textContent=title;$('asktext').textContent=text;$('askyes').textContent=yes;
@@ -388,69 +513,70 @@ function ask(title,text,yes,fn){$('asktitle').textContent=title;$('asktext').tex
 let sayT=null;function say(t,c){$('toast').textContent=t;$('toast').style.color=c||'';clearTimeout(sayT);if(t)sayT=setTimeout(()=>$('toast').textContent='',3500)}
 
 // ---------- actions ----------
-function afterMove(res){
-  const fly=new Set(res.moved||[]);let delays=null;
-  if(res.comp){const run=S.found[S.found.length-1];delays=new Map();run.slice().reverse().forEach((id,k)=>{fly.add(id);delays.set(id,140+k*35)});
-    blip(660,.12,'triangle',.07);setTimeout(()=>blip(880,.18,'triangle',.07),160)}
-  else blip(res.deal?520:600,.05,'triangle');
-  draw(fly,delays);save();
-  if(S.found.length===8)win();
-  else if(!S.stock.length&&!moves().length)say('No moves left. Undo or restart this deal.','var(--danger)')}
-function tryMove(c,i,d){if(!canPick(c,i)||d===c||!canDrop(d,S.cols[c][i]))return false;begin();const r=move(c,i,d);afterMove(r);return true}
-function tap(c,i){
-  const id=S.cols[c][i];let best=null;
-  for(let d=0;d<10;d++){if(d===c||!canDrop(d,id))continue;const empty=!S.cols[d].length;if(empty&&i===0)continue;
-    const sc=empty?1:suit(top(d))===suit(id)?3:2;if(!best||sc>best.sc)best={d,sc}}
-  if(best)tryMove(c,i,best.d);else nope(S.cols[c].slice(i))}
+function act(o,sound){
+  const fly=new Set(movedIn(o)),delays=stagger;stagger=null;
+  H.push(o);draw(fly,delays);save();
+  if(delays){blip(660,.12,'triangle',.07);setTimeout(()=>blip(880,.18,'triangle',.07),160)}else if(sound!==false)blip(600,.05,'triangle');
+  if(V.won())win();else{checkStuck();checkFinish()}}
+function checkStuck(){if(!len('s')&&!(V===KLONDIKE&&len('w'))&&!V.moves().length)say('No moves left. Undo or restart this deal.','var(--danger)')}
+function tryMove(from,i,to){
+  if(busy||!V.pick(from,i)||to===from)return false;const ids=S.p[from].slice(i);if(!V.drop(to,ids))return false;
+  begin();clearHint();const o=[];mv(o,from,to,ids.length);flipCol(o,from);V.after(o,from,to);act(o);return true}
+function tap(pn,i){const to=V.tap(pn,i);if(to)tryMove(pn,i,to);else nope(S.p[pn].slice(i))}
 function nope(ids){for(const id of ids){const e=els[id];e.classList.remove('nope');void e.offsetWidth;e.classList.add('nope')}blip(180,.1,'square',.03)}
-function deal(){
-  if(busy||won||!S.stock.length)return;
-  if(S.cols.some(c=>!c.length)){say('Put a card in every empty column before dealing.','var(--danger)');blip(180,.1,'square',.03);return}
-  begin();const got=dealRow(),d=new Map();got.forEach((id,k)=>d.set(id,k*45));
-  busy=true;setTimeout(()=>busy=false,10*45+200);
-  const fly=new Set(got),comps=H[H.length-1].comps;
-  draw(fly,d);blip(440,.06,'triangle');save();
-  if(comps.length){setTimeout(()=>{blip(660,.12,'triangle',.07);if(S.found.length===8)win()},700)}
-  else if(!S.stock.length&&!moves().length)say('No moves left. Undo or restart this deal.','var(--danger)')}
-function undo(){if(!H.length||won||busy)return;const h=H[H.length-1];
-  const fly=new Set();if(h.t==='m'){const to=S.cols[h.to];for(const id of to.slice(to.length-h.n))fly.add(id);if(h.comp)for(const id of S.found[S.found.length-1])fly.add(id)}
-  undoOne();draw(fly);blip(380,.05);save();say('')}
+function stockTap(){
+  if(busy||won||finishing)return;clearHint();const o=[],msg=V.stock(o);
+  if(msg){say(msg,'var(--danger)');blip(180,.1,'square',.03);return}if(!o.length)return;
+  begin();
+  if(V===SPIDER){const got=movedIn(o).slice(0,10),d=stagger||new Map();got.forEach((id,k)=>d.set(id,k*45));stagger=d;busy=true;setTimeout(()=>busy=false,10*45+200)}
+  blip(440,.06,'triangle');act(o,false)}
+// Klondike: once every card is face up and the deck is used up, the rest go up by themselves
+function checkFinish(){
+  if(V!==KLONDIKE||won||finishing||!V.canFinish())return;finishing=true;say('Finishing…');draw();
+  const step=()=>{if(!playing||won){finishing=false;return}
+    let best=null;for(let c=0;c<7;c++){const pn='c'+c;if(!len(pn))continue;const id=topOf(pn),f='f'+V.suit(id);if(V.drop(f,[id])&&(!best||V.rank(id)<best.r))best={pn,f,r:V.rank(id)}}
+    if(!best){finishing=false;return}
+    const o=[];mv(o,best.pn,best.f,1);H.push(o);draw(new Set(movedIn(o)));blip(500+best.r*30,.04,'triangle');
+    if(V.won()){finishing=false;save();win()}else setTimeout(step,90)};
+  setTimeout(step,250)}
+function undo(){if(!H.length||won||busy||finishing)return;const o=H[H.length-1];
+  const fly=new Set(movedIn(o));H.pop();unOps(o);draw(fly);blip(380,.05);save();say('')}
 let hintT=null;
 function hint(){
-  if(won||hints<=0||busy)return;clearHint();
-  const m=moves().filter(x=>x.sc>0)[0];let on=[];
-  if(m){on=S.cols[m.c].slice(m.i).map(id=>els[id]);on.push(S.cols[m.d].length?els[top(m.d)]:slots[m.d]);say('Hint: move the highlighted cards.')}
-  else if(S.stock.length){if(S.cols.some(c=>!c.length)){say('No useful moves. Fill the empty column, then deal.');return}
-    on=[els[S.stock[S.stock.length-1]]];say('Hint: deal a new row.')}
-  else{say('No useful moves left. Try Undo or restart this deal.','var(--danger)');return}   // nothing to show: the hint isn't used up
+  if(won||hints<=0||busy||finishing)return;clearHint();
+  const m=V.moves().filter(x=>x.sc>0)[0];let on=[];
+  if(m){on=S.p[m.from].slice(m.i).map(id=>els[id]);on.push(len(m.to)?els[topOf(m.to)]:slotEl[m.to]);say('Hint: move the highlighted cards.')}
+  else{const sh=V.stockHint();
+    if(sh&&sh.startsWith('Hint')){on=[len('s')?els[topOf('s')]:slotEl.s];say(sh)}
+    else{say(sh||'No useful moves left. Try Undo or restart this deal.',sh?'':'var(--danger)');return}}   // nothing to show: the hint isn't used up
   hints--;pen+=PENALTY;begin();showTime();save();
   const p=$('pen');p.classList.add('show');setTimeout(()=>p.classList.remove('show'),1600);
-  for(const e of on)e.classList.add('hint');hintT=setTimeout(clearHint,2200);draw();blip(740,.08)}
+  for(const e of on)if(e)e.classList.add('hint');hintT=setTimeout(clearHint,2200);draw();blip(740,.08)}
 function clearHint(){clearTimeout(hintT);for(const e of table.querySelectorAll('.hint'))e.classList.remove('hint')}
 function win(){
-  won=true;pause();clearInterval(tick);const total=Math.round((acc+pen)*10)/10;$('time').textContent=fmt(total);
-  store.del(SAVE);tally('w');
-  const best=store.get('sol-best'),isBest=!best||total<best;if(isBest)store.set('sol-best',total);
-  if(window.Acct)Acct.best(GKEY,MODE,total,true);
+  won=true;pause();clearInterval(tick);const total=Math.round((acc+pen)*10)/10,m=V.key;$('time').textContent=fmt(total);
+  store.del(SAVE);tally(m,'w');
+  const best=store.get(bestKey(m)),isBest=!best||total<best;if(isBest)store.set(bestKey(m),total);
+  if(window.Acct)Acct.best(GKEY,m,total,true);
   $('donerank').textContent=window.Acct&&Acct.profile?'Saving to the leaderboard…':'Sign in on the home screen to get on the leaderboard.';
-  TimesLB.submit(GKEY,MODE,total).then(r=>{if(r&&r.rank)$('donerank').textContent=r.best<total?`Your best stays #${r.rank} on the leaderboard.`:`#${r.rank} on the leaderboard!`;else if(window.Acct&&Acct.profile)$('donerank').textContent=''});
+  TimesLB.submit(GKEY,m,total).then(r=>{if(r&&r.rank)$('donerank').textContent=r.best<total?`Your best stays #${r.rank} on the leaderboard.`:`#${r.rank} on the leaderboard!`;else if(window.Acct&&Acct.profile)$('donerank').textContent=''});
   const sk=bumpStreak();$('donestreak').textContent=sk.grew?(sk.st.cur>1?`🔥 ${sk.st.cur}-day streak!`:'🔥 Your daily streak has started!'):`🔥 ${sk.st.cur}-day streak`;
   $('donetime').textContent=fmtT(total);$('doneline').textContent=isBest?'New best time!':`Your best: ${fmtT(best)}`;
   draw();blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),140);setTimeout(()=>$('done').showModal(),900)}
 
-// ---------- pointer: drag a run, or tap it to send it somewhere ----------
+// ---------- pointer: drag cards, or tap them to send them somewhere ----------
 let drag=null;
-function where(id){for(let c=0;c<10;c++){const i=S.cols[c].indexOf(id);if(i>=0)return {c,i}}return null}
+function where(id){for(const pn in S.p){const i=S.p[pn].indexOf(id);if(i>=0)return {pn,i}}return null}
 table.addEventListener('pointerdown',e=>{
-  if(!S||won||busy||e.button>0)return;
-  if(e.target===sslot){deal();return}
+  if(!S||won||busy||finishing||e.button>0)return;
+  if(e.target.closest('.slot.stock')){stockTap();return}
   const el=e.target.closest('.card');if(!el)return;const id=+el.dataset.id;
-  if(S.stock.includes(id)){deal();return}
   const w=where(id);if(!w)return;
+  if(w.pn==='s'){stockTap();return}
   if(!S.up[id])return;
-  if(!canPick(w.c,w.i)){nope([id]);return}
+  if(!V.pick(w.pn,w.i)){nope([id]);return}
   clearHint();
-  drag={c:w.c,i:w.i,ids:S.cols[w.c].slice(w.i),x0:e.clientX,y0:e.clientY,moved:false,pid:e.pointerId};
+  drag={pn:w.pn,i:w.i,ids:S.p[w.pn].slice(w.i),x0:e.clientX,y0:e.clientY,moved:false,pid:e.pointerId};
   try{el.setPointerCapture(e.pointerId)}catch(_){}
   e.preventDefault()});
 table.addEventListener('pointermove',e=>{
@@ -460,23 +586,26 @@ table.addEventListener('pointermove',e=>{
 function endDrag(e,cancel){
   if(!drag||e.pointerId!==drag.pid)return;const d=drag;drag=null;
   for(const id of d.ids)els[id].classList.remove('drag');
-  if(!d.moved){if(!cancel)tap(d.c,d.i);return}
-  if(!cancel){const lead=els[d.ids[0]],cx=lead._x+loc(e.clientX-d.x0,e.clientY-d.y0)[0]+L.w/2;
-    // drop on whichever legal column is closest to the middle of the card in hand
-    const order=[...Array(10).keys()].filter(c=>c!==d.c).sort((a,b)=>Math.abs(L.x(a)+L.w/2-cx)-Math.abs(L.x(b)+L.w/2-cx));
-    for(const t of order.slice(0,2))if(Math.abs(L.x(t)+L.w/2-cx)<L.w+L.gap&&canDrop(t,d.ids[0])&&!(d.i===0&&!S.cols[t].length)){tryMove(d.c,d.i,t);return}}
+  if(!d.moved){if(!cancel)tap(d.pn,d.i);return}
+  if(!cancel){const [dx,dy]=loc(e.clientX-d.x0,e.clientY-d.y0),lead=els[d.ids[0]],cx=lead._x+dx+L.w/2,cy=lead._y+dy+L.h/2;
+    // drop on whichever legal pile is closest to the middle of the card in hand
+    let best=null;
+    for(const pn in L.top){if(pn===d.pn||pn==='s'||pn==='w')continue;const t=L.top[pn],tx=t.x+L.w/2,ty=t.y+L.h/2;
+      const dist=Math.hypot((tx-cx)*1.4,(ty-cy)*(isCol(pn)?.5:1));
+      if(Math.abs(tx-cx)<L.w+L.gap&&(isCol(pn)||Math.abs(ty-cy)<L.h)&&V.drop(pn,d.ids)&&!(V===SPIDER&&d.i===0&&!len(pn))&&(!best||dist<best.dist))best={pn,dist}}
+    if(best&&tryMove(d.pn,d.i,best.pn))return}
   draw(new Set(d.ids))}
 table.addEventListener('pointerup',e=>endDrag(e,false));
 table.addEventListener('pointercancel',e=>endDrag(e,true));
 table.addEventListener('contextmenu',e=>e.preventDefault());
 
 // ---------- buttons ----------
-$('newgame').onclick=()=>{const g=saved();if(g&&g.started){S=g.S;started=true;won=false;ask('New game?','Your game in progress will count as a loss.','New game',newGame)}else{S=null;newGame()}};
+$('newgame').onclick=()=>{const g=saved();if(g&&g.started)ask('New game?','Your game in progress will count as a loss.','New game',()=>newGame(mode));else newGame(mode)};
 $('contbtn').onclick=()=>{const g=saved();if(g)resume(g)};
 $('undobtn').onclick=undo;$('hintbtn').onclick=hint;
-$('restartbtn').onclick=()=>{if(won)return;if(!H.length){say('Nothing to restart yet.');return}ask('Restart this deal?','The cards go back to how they were dealt. The clock keeps running.','Restart',restart)};
-$('newbtn').onclick=()=>{if(started&&!won)ask('New game?','This game will count as a loss.','New game',newGame);else newGame()};
-$('donenew').onclick=()=>{$('done').close();newGame()};
+$('restartbtn').onclick=()=>{if(won||finishing)return;if(!H.length){say('Nothing to restart yet.');return}ask('Restart this deal?','The cards go back to how they were dealt. The clock keeps running.','Restart',restart)};
+$('newbtn').onclick=()=>{if(finishing)return;if(started&&!won)ask('New game?','This game will count as a loss.','New game',()=>newGame(V.key));else newGame(V.key)};
+$('donenew').onclick=()=>{$('done').close();newGame(V.key)};
 $('donemenu').onclick=()=>{$('done').close();toMenu()};
 $('askno').onclick=()=>$('ask').close();
 $('backbtn').addEventListener('click',e=>{if(!$('game').hidden){e.preventDefault();if(won)store.del(SAVE);toMenu()}});
@@ -484,15 +613,15 @@ $('helpbtn').onclick=$('ghelp').onclick=()=>$('howto').showModal();
 $('gback').onclick=()=>{if(won)store.del(SAVE);toMenu()};
 for(const d of document.querySelectorAll('dialog')){d.addEventListener('click',e=>{if(e.target===d&&d.id!=='done')d.close()});for(const x of d.querySelectorAll('[data-close]'))x.onclick=()=>d.close()}
 addEventListener('keydown',e=>{if(!playing||document.querySelector('dialog[open]'))return;
-  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}else if(e.key==='d'||e.key==='D')deal();else if(e.key==='h'||e.key==='H')hint()});
+  if((e.ctrlKey||e.metaKey)&&e.key==='z'){e.preventDefault();undo()}else if(e.key==='d'||e.key==='D')stockTap();else if(e.key==='h'||e.key==='H')hint()});
 paintMenu();
 // a refresh mid-game picks the game straight back up
 {const g=saved(),nav=((performance.getEntriesByType&&performance.getEntriesByType('navigation')[0])||{}).type;if(g&&(nav==='reload'||nav==='back_forward'))resume(g)}
 
 // test hook
 if(/[?&]soltest=1/.test(location.search))window.__sol={
-  get:()=>({S,H,hints,pen,acc:secs(),won,started,seed}),moves,
-  set(st){S=st;H=[];started=true;run();draw()},move:(c,i,d)=>tryMove(c,i,d),deal,undo,hint,restart,newGame,dealFrom};
+  get:()=>({S,H,hints,pen,acc:secs(),won,started,seed,mode:V&&V.key,finishing}),moves:()=>V.moves(),
+  set(st){S=st;H=[];started=true;run();draw();checkFinish()},move:tryMove,stock:stockTap,undo,hint,restart,newGame,deal:(m,sd)=>VARIANTS[m].deal(sd),tap};
 })();
 </script>
 </body>
