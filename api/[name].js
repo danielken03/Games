@@ -26,6 +26,7 @@ const H = {
   'wb': require('../lib/fn/wb.js'),
   'cc': require('../lib/fn/cc.js'),
   'gin': require('../lib/fn/gin.js'),
+  'gloopt': require('../lib/fn/gloopt.js'),
 };
 module.exports = async (req, res) => {
   const m = /^\/api\/([a-z0-9]+)/.exec(req.url || '');

@@ -120,11 +120,14 @@ button:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
 .card .waitbig{font-family:var(--display);font-size:1.4rem;color:var(--ink)}
 .mpsep{width:100%;height:2px;background:var(--pit-edge);border-radius:2px;margin:6px 0 0;opacity:.7}
 #vsover .card h2.win{color:#8be9a0}
-.opp{grid-area:opp;display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.opp{grid-area:opp;display:flex;gap:8px;align-items:flex-start;min-width:0}
+.oppone{display:flex;flex-direction:column;align-items:center;gap:3px;min-width:0}
+.oppone.out{opacity:.45}
 .oppname{font-size:.7rem;font-weight:700;color:var(--muted);max-width:96px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
-#oppcv{width:84px;height:108px;display:block}
+.oppcv{width:84px;height:108px;display:block}
+.opp.many .oppcv{width:62px;height:80px}.opp.many .oppname{max-width:70px}
 body.vs header{grid-template-columns:1fr auto auto;grid-template-areas:"title stats opp" "btns btns opp"}
-@media (max-width:560px){body.vs header{grid-template-columns:1fr auto;grid-template-areas:"title opp" "stats opp" "btns opp"}#oppcv{width:66px;height:85px}}
+@media (max-width:560px){body.vs header{grid-template-columns:1fr auto;grid-template-areas:"title opp" "stats opp" "btns opp"}.oppcv{width:66px;height:85px}.opp.many .oppcv{width:46px;height:60px}.opp.many .oppname{max-width:52px;font-size:.62rem}.opp.many{gap:5px}}
 .mpcard .col,.mpcard .nameform{width:100%;min-width:0}
 .botslider{width:100%;display:flex;flex-direction:column;gap:4px}
 .botslider input{width:100%;accent-color:var(--accent);height:28px;margin:0;cursor:pointer}
@@ -216,6 +219,8 @@ body:not(.inlobby) #lobby{display:none}
 #lobby .note{margin:0;font-size:.85rem;color:var(--danger);min-height:1.2em;text-align:center}
 #lobby .note:empty{display:none}
 #lobby .note.ok{color:var(--muted)}
+#lobby .roomsz{display:flex;align-items:center;gap:10px;justify-content:space-between;font-size:.9rem;font-weight:600;color:var(--muted)}
+#lobby .roomsz .seg{flex:0 0 150px}
 #lobby .looks{display:grid;grid-template-columns:1fr 1fr;gap:10px}
 #lobby .looks button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px;border-radius:14px;border:1px solid var(--line2);background:var(--bg);font-weight:700;color:var(--muted)}
 #lobby .looks button[aria-checked="true"]{border:2px solid var(--accent);color:var(--ink);padding:9px}
@@ -277,6 +282,8 @@ body:not(.inlobby) #lobby{display:none}
     <label class="field">Your name<input id="mpname" type="text" maxlength="16" autocomplete="nickname" placeholder="Guest"></label>
     <div class="stack" id="mpmain">
       <button class="btn" id="findmatch" type="button">Find a match</button>
+      <div class="roomsz"><span>Private room for</span><div class="seg" role="radiogroup" aria-label="Room size">
+        <button id="rs2" type="button" role="radio" aria-checked="true">2</button><button id="rs3" type="button" role="radio" aria-checked="false">3</button><button id="rs4" type="button" role="radio" aria-checked="false">4</button></div></div>
       <button class="btn ghost" id="makeroom" type="button">Create private room</button>
       <div class="joinrow">
         <input id="joincode" type="text" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code">
@@ -285,8 +292,10 @@ body:not(.inlobby) #lobby{display:none}
     </div>
     <div class="wait" id="mpwait" hidden>
       <p id="waittitle">Searching…</p>
-      <div class="code" id="roomcode" hidden></div>
+      <div class="code notr" id="roomcode" hidden></div>
       <p id="waitinfo"></p>
+      <p id="waithint" hidden></p>
+      <button class="btn" id="tstart" type="button" hidden>Start game</button>
       <button class="btn ghost" id="mpcancel" type="button">Cancel</button>
     </div>
     <p class="note" id="mpnote" aria-live="polite"></p>
@@ -316,10 +325,7 @@ body:not(.inlobby) #lobby{display:none}
       <button id="saveexit" type="button">Save &amp; exit</button>
       <button id="leave" type="button" hidden>Leave match</button>
     </div>
-    <div class="opp" id="opp" hidden>
-      <div class="oppname" id="oppname">Opponent</div>
-      <canvas id="oppcv" aria-label="Your opponent's pit"></canvas>
-    </div>
+    <div class="opp" id="opp" hidden></div>
   </header>
   <div class="stage" id="stage">
     <div class="pit" id="pit">
@@ -1081,7 +1087,7 @@ function fit(){
   const pit=$('pit');pit.style.width=W*scale+'px';pit.style.height=H*scale+'px';
   for(const cv of [bg,fl,fg]){cv.style.width=W*scale+'px';cv.style.height=H*scale+'px';cv.width=Math.round(W*scale*dpr);cv.height=Math.round(H*scale*dpr)}
   if(sim)drawBg();
-  const oc=$('oppcv'),or=oc.getBoundingClientRect();if(or.width){oc.width=Math.round(or.width*dpr);oc.height=Math.round(or.height*dpr)}
+  for(const oc of document.querySelectorAll('.oppcv')){const or=oc.getBoundingClientRect();if(or.width){oc.width=Math.round(or.width*dpr);oc.height=Math.round(or.height*dpr)}}
 }
 window.addEventListener('resize',fit);
 // ---------- saving: your own private save in your Claude account, with this browser as a backup ----------
@@ -1248,6 +1254,14 @@ async function api(op,body){
   if(!r.ok){const e=new Error(j.error||'The game server could not be reached.');e.status=r.status;throw e}
   return j}
 
+// private rooms for 2 to 4 players go through the table lobby (lib/fn/gloopt.js); quick match stays on MP_URL
+const T_URL='/api/gloopt';
+async function apiT(op,body){
+  const r=await fetch(T_URL,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op,pid:PID,name:myName},body||{}))});
+  const j=await r.json().catch(()=>({}));
+  if(!r.ok){const e=new Error(j.error||'The game server could not be reached.');e.status=r.status;throw e}
+  return j}
+
 // ---------- online count ----------
 let serverOK=null;
 function showOnline(n,q){for(const id of ['online1']){const el=$(id),tx=el.querySelector('span');
@@ -1274,11 +1288,34 @@ for(const k of BOTKEYS)$('bot-'+k).onclick=()=>{botLevel=k;try{localStorage.setI
 
 // ---------- finding a match ----------
 let waiting=null;
-function setWait(w){waiting=w;$('mpmain').hidden=!!w;$('mpwait').hidden=!w;$('roomcode').hidden=!(w&&w.code);
+function setWait(w){waiting=w;$('mpmain').hidden=!!w;$('mpwait').hidden=!w;$('roomcode').hidden=!(w&&w.code);$('tstart').hidden=true;$('waithint').hidden=true;
   $('botlabel').textContent=w?'Play a bot while you wait':'Play a bot';
   if(w){$('waittitle').textContent=w.kind==='room'?'Share this code':'Searching…';$('roomcode').textContent=w.code||'';
     $('waitinfo').textContent=w.kind==='room'?'Waiting for your friend to join…':'Looking for another player…';$('mpcancel').focus()}}
-function stopWaiting(tell){if(!waiting)return;const w=waiting;clearInterval(w.timer);setWait(null);if(tell)api('cancel',{code:w.code||''}).catch(()=>{})}
+function stopWaiting(tell){if(!waiting)return;const w=waiting;clearInterval(w.timer);setWait(null);if(tell){if(w.table)apiT('leave',{tid:w.tid}).catch(()=>{});else api('cancel',{code:w.code||''}).catch(()=>{})}}
+let roomSeats=2;try{roomSeats=Math.max(2,Math.min(4,+localStorage.getItem('gloop-roomseats')||2))}catch(e){}
+function paintSeats(){for(const n of [2,3,4])$('rs'+n).setAttribute('aria-checked',n===roomSeats?'true':'false')}
+for(const n of [2,3,4])$('rs'+n).onclick=()=>{roomSeats=n;try{localStorage.setItem('gloop-roomseats',n)}catch(e){}paintSeats()};paintSeats();
+// waiting at a table: everyone polls; the host taps Start (a full room starts by itself)
+function tableWait(v){
+  const w={kind:'room',table:true,tid:v.tid,code:v.code,host:v.host,t0:Date.now()};setWait(w);paintTable(w,v);
+  w.timer=setInterval(async()=>{if(waiting!==w||w.busy)return;w.busy=true;
+    try{const r=await apiT('tpoll',{tid:w.tid});if(waiting!==w)return;
+      if(r.status==='started'){stopWaiting(false);startTable(r);return}
+      if(r.status==='closed'){stopWaiting(false);$('mpnote').textContent='The host closed the room.';return}
+      paintTable(w,r);
+      if(r.host&&r.players.length>=r.seats&&!w.starting){w.starting=true;apiT('start',{tid:w.tid}).catch(()=>{w.starting=false})}}
+    catch(e){if(waiting===w&&(e.status===404||e.status===403)){stopWaiting(false);$('mpnote').textContent='That room has closed.'}}
+    finally{w.busy=false}},1000)}
+function paintTable(w,v){
+  w.host=v.host;const n=v.players.length;
+  $('waittitle').textContent=v.host?'Share this code':'Room';
+  $('waitinfo').textContent=v.players.map(p=>p.name).join(', ')+' · '+n+'/'+v.seats;
+  $('waithint').hidden=false;$('waithint').textContent=v.host?(n<2?'Waiting for players to join…':'Start when everyone is in.'):'Waiting for the host to start…';
+  $('tstart').hidden=!v.host;$('tstart').disabled=n<2}
+$('tstart').onclick=async()=>{const w=waiting;if(!w||!w.table)return;$('tstart').disabled=true;
+  try{const r=await apiT('start',{tid:w.tid});if(r.status==='started'&&waiting===w){stopWaiting(false);startTable(r)}}
+  catch(e){$('mpnote').textContent=e.message;$('tstart').disabled=false}};
 $('mpcancel').onclick=()=>stopWaiting(true);
 $('findmatch').onclick=()=>{
   saveName();$('mpnote').textContent='';
@@ -1294,16 +1331,14 @@ $('findmatch').onclick=()=>{
   w.timer=setInterval(()=>poll('qpoll'),1000);poll('queue')};
 $('makeroom').onclick=async()=>{
   saveName();$('mpnote').textContent='Making a room…';
-  try{const j=await api('room');$('mpnote').textContent='';const w={kind:'room',code:j.code,t0:Date.now()};setWait(w);
-    w.timer=setInterval(async()=>{if(waiting!==w||w.busy)return;w.busy=true;
-      try{const r=await api('rpoll',{code:w.code});if(waiting===w&&r.mid){stopWaiting(false);startNet(r.mid,r.opp&&r.opp.name)}}catch(e){}
-      finally{w.busy=false}},1000)}
-  catch(e){if(e.status===503)serverOK=false;$('mpnote').textContent=e.message;showOnline(null)}};
+  try{const v=await apiT('room',{seats:roomSeats});$('mpnote').textContent='';tableWait(v)}
+  catch(e){if(e.status===503)serverOK=false;$('mpnote').textContent=e.message}};
 $('joinroom').onclick=async()=>{
   saveName();const code=$('joincode').value.trim().toUpperCase();
   if(code.length<4){$('mpnote').textContent='Type the 4-character code.';$('joincode').focus();return}
   $('mpnote').textContent='Joining…';
-  try{const j=await api('join',{code});stopWaiting(true);startNet(j.mid,j.opp&&j.opp.name)}catch(e){$('mpnote').textContent=e.message}};
+  try{const v=await apiT('join',{code});stopWaiting(true);$('mpnote').textContent='';if(v.status==='started')startTable(v);else tableWait(v)}
+  catch(e){$('mpnote').textContent=e.message}};
 $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
 $('playbot').onclick=()=>{
   stopWaiting(true);saveName();$('botnote').textContent='Starting the bot…';$('playbot').disabled=true;
@@ -1344,21 +1379,52 @@ function botBoot(){
   window.addEventListener('message',e=>{if(e.source!==up||!e.data||!e.data.gloop||!e.data.m)return;const m=e.data.m;
     if(m.t==='start')startVs(link,'You',{bot:BOT});else vsMessage(m)});
   up.postMessage({gloop:1,ready:1},location.origin)}
+// at a table: one log of messages for everyone (to: one seat, or all), plus each player's latest pit picture
+function tableLink(v){
+  const t={kind:'table',tid:v.tid,seat:v.seat,out:[],snap:null,cur:0,ages:[],closed:false,busy:false,fail:0};
+  t.send=(m,to)=>{if(!t.closed)t.out.push(to==null?{m}:{m,to})};
+  t.tick=async()=>{
+    if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0),snap=t.snap;t.snap=null;
+    try{const j=await apiT('sync',{tid:t.tid,since:t.cur,msgs,snap:snap||undefined,snaps:1});t.fail=0;t.cur=j.next;t.ages=j.ages||[];
+      if(!t.closed&&vs&&vs.link===t){for(const e of j.msgs||[])if(e.from!==t.seat)vsMessage(e.m,e.from);
+        for(const k in j.snaps||{}){try{vsSnap(JSON.parse(j.snaps[k]),+k)}catch(x){}}}}
+    catch(e){if(!t.closed)t.out.unshift(...msgs);t.fail++;if(e.status===404||e.status===403)t.gone=true}
+    t.busy=false};
+  t.timer=setInterval(t.tick,350);t.tick();
+  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer);const m=t.out.splice(0);if(m.length)apiT('sync',{tid:t.tid,since:t.cur,msgs:m}).catch(()=>{})};
+  t.leave=()=>apiT('leave',{tid:t.tid}).catch(()=>{});
+  return t}
+function startTable(v){
+  const opps=v.players.map((p,i)=>({seat:i,name:p.name})).filter(o=>o.seat!==v.seat);
+  startVs(tableLink(v),opps.map(o=>o.name).join(', '),{opps})}
 function startNet(mid,oppName){if(window.Acct)Acct.match(MP_URL,mid);startVs(netLink(mid),oppName||'Opponent',{})}
+window.addEventListener('pagehide',()=>{if(vs&&vs.link.kind==='table'&&!vs.link.closed){
+  try{navigator.sendBeacon(T_URL,new Blob([JSON.stringify({op:'leave',pid:PID,tid:vs.link.tid})],{type:'application/json'}))}catch(e){}}});
 window.addEventListener('pagehide',()=>{if(vs&&vs.link.kind==='net'&&!vs.link.closed){
   try{navigator.sendBeacon(MP_URL,new Blob([JSON.stringify({op:'sync',pid:PID,mid:vs.link.mid,msgs:[{t:'leave'}]})],{type:'application/json'}))}catch(e){}}});
 
 // ---------- a match ----------
 function startVs(link,oppName,opt){
   difficulty='normal';
+  // opps: everyone else in the match ({seat, name}); a one-on-one match has one. A table match (2 to 4 players) is
+  // last one standing: 'lose' tells the others you're out, and each attack goes to the next opponent still in.
+  const opps=(opt.opps||[{seat:1,name:oppName||'Opponent'}]).map(o=>({seat:o.seat,name:o.name,snap:null,out:!!o.left,left:!!o.left,re:false}));
   vs={link,oppName:oppName||'Opponent',bot:opt.bot||null,botLevel:opt.botLevel||null,count:3,t:0,incoming:[],drops:[],dropT:0,chain:null,ms:new Set(),
-      ended:false,oppSnap:null,snapT:0,rings:[],lastX:[],myRe:false,oppRe:false,oppLeft:false};
+      ended:false,snapT:0,rings:[],lastX:[],myRe:false,oppRe:false,oppLeft:false,
+      opps,multi:link.kind==='table',round:opt.round||1,aim:0,place:0,winSeat:null};
   reset();
-  if(!BOT){hideAll();document.body.classList.remove('inlobby');document.body.classList.add('vs');$('opp').hidden=false;$('oppname').textContent=vs.oppName;$('leave').hidden=false;$('saveexit').hidden=true;$('lbbtn').hidden=true;
+  if(!BOT){hideAll();document.body.classList.remove('inlobby');document.body.classList.add('vs');$('opp').hidden=false;buildOpps();$('leave').hidden=false;$('saveexit').hidden=true;$('lbbtn').hidden=true;
     $('beststat').hidden=true;$('modelabel').textContent='Time';$('mode').textContent='0:00';fit()}
   paused=false;over=false;blip(520,.12,'triangle',.06)}
+function buildOpps(){
+  const el=$('opp');el.innerHTML='';el.classList.toggle('many',vs.opps.length>1);
+  for(const o of vs.opps){const d=document.createElement('div');d.className='oppone'+(o.out?' out':'');
+    d.innerHTML='<div class="oppname notr"></div><canvas class="oppcv"></canvas>';o.el=d;o.nm=d.firstChild;o.cv=d.lastChild;o.nm.textContent=o.name;
+    o.cv.setAttribute('aria-label',o.name+"'s pit");el.appendChild(d)}}
 function leaveVs(){
-  if(!vs)return;const l=vs.link;if(!vs.ended||!vs.oppLeft)l.send({t:'leave'});vs=null;setTimeout(()=>l.close(),50);
+  if(!vs)return;const l=vs.link;
+  if(vs.multi){l.send({t:'leave'});l.leave()}else if(!vs.ended||!vs.oppLeft)l.send({t:'leave'});
+  vs=null;setTimeout(()=>l.close(),50);
   document.body.classList.remove('vs');$('opp').hidden=true;$('leave').hidden=true;$('saveexit').hidden=false;$('lbbtn').hidden=!LB_URL;$('beststat').hidden=false;$('modelabel').textContent='Mode';
   over=false;difficulty=homeDiff;reset();showMode();fit()}
 $('leave').onclick=()=>{leaveVs();showMp('You left the match.')};
@@ -1366,8 +1432,13 @@ $('vsmenu').onclick=()=>{leaveVs();showMp()};
 $('rematch').onclick=()=>{
   if(!vs)return;
   if(vs.link.kind==='bot'){restartVs();return}
+  if(vs.multi){vs.myRe=true;vs.link.send({t:'rematch',r:vs.round});if(!maybeRestart()){$('vsnote').textContent='Waiting for the others…';$('rematch').disabled=true}return}
   vs.myRe=true;vs.link.send({t:'rematch'});
   if(vs.oppRe)restartVs();else{$('vsnote').textContent='Waiting for '+vs.oppName+'…';$('rematch').disabled=true}};
+// a table rematch starts once everyone still at the table has tapped Play again
+function maybeRestart(){
+  const here=vs.opps.filter(o=>!o.left);if(!vs.myRe||!here.length||!here.every(o=>o.re))return false;
+  startVs(vs.link,vs.oppName,{opps:vs.opps.map(o=>({seat:o.seat,name:o.name,left:o.left})),round:vs.round+1});return true}
 function restartVs(){const l=vs.link,name=vs.oppName,lvl=vs.botLevel;if(l.kind==='bot')l.send({t:'start'});startVs(l,name,{botLevel:lvl})}
 
 function vsFrame(dt){
@@ -1384,8 +1455,11 @@ function vsFrame(dt){
   steerStones();
   // send a rough picture of my pit about twice a second
   if((vs.snapT-=dt)<=0){vs.snapT=.5;const sn=makeSnap();
-    if(vs.link.kind==='net')vs.link.snap=JSON.stringify(sn);else if(vs.link.kind==='parent')window.parent.postMessage({gloop:1,snap:sn},location.origin)}
-  if(vs.link.kind==='net'){const l=vs.link;
+    if(vs.link.kind==='net'||vs.link.kind==='table')vs.link.snap=JSON.stringify(sn);else if(vs.link.kind==='parent')window.parent.postMessage({gloop:1,snap:sn},location.origin)}
+  if(vs.multi){const l=vs.link;
+    for(const o of vs.opps){if(o.left)continue;const a=l.ages[o.seat];
+      if(l.gone||(a!=null&&a>12000)||(a==null&&vs.t>15))oppGone(o,o.name+(a==null&&!l.gone?" didn't connect.":' left the match.'))}}
+  else if(vs.link.kind==='net'){const l=vs.link;
     if(l.gone||(l.oppAge!=null&&l.oppAge>12000))vsWin(vs.oppName+' left the match.');
     else if(l.oppAge==null&&vs.t>15)vsWin(vs.oppName+" didn't connect.")}
   if(vs.bot&&!over)botThink(dt)}
@@ -1393,24 +1467,51 @@ function vsFrame(dt){
 function makeSnap(){const b=[];
   for(const o of sim.blobs.values()){if(!o.n)continue;b.push([Math.round(o.cx),Math.round(o.cy),Math.round(radOf(o.n)*.92),o.stone?-1:o.level])}
   return {s:score,p:pads.map(pd=>Math.round(Math.min(1,pd.p)*100)/100),q:vs.incoming.length+vs.drops.length,b}}
-function vsSnap(sn){if(!vs||!sn||!Array.isArray(sn.b))return;vs.oppSnap=sn;if(!BOT)$('oppname').textContent=vs.oppName+' · '+fmt(sn.s|0)}
+function vsSnap(sn,seat){if(!vs||!sn||!Array.isArray(sn.b))return;const o=seat==null?vs.opps[0]:vs.opps.find(x=>x.seat===seat);if(!o)return;
+  o.snap=sn;if(!BOT&&o.nm)o.nm.textContent=o.name+' · '+fmt(sn.s|0)}
 
-function vsMessage(m){
+function vsMessage(m,from){
   if(!vs||!m)return;
+  if(vs.multi){multiMessage(m,from);return}
   if(m.t==='atk'&&Array.isArray(m.s)){if(vs.ended)return;
     for(const c of m.s.slice(0,30)){const k=Math.max(1,Math.min(5,c|0));vs.incoming.push({c:k,at:vs.t+WARN})}
     blip(190,.16,'sawtooth',.05)}
   else if(m.t==='lose'){if(!vs.ended)vsWin('')}
   else if(m.t==='leave'){vs.oppLeft=true;if(!vs.ended&&window.Acct&&!BOT)Acct.oppLeft();if(!vs.ended)vsWin(vs.oppName+' left the match.');else if(!BOT){$('vsnote').textContent=vs.oppName+' left.';$('rematch').disabled=true}}
   else if(m.t==='rematch'){vs.oppRe=true;if(vs.ended&&!BOT){if(vs.myRe)restartVs();else $('vsnote').textContent=vs.oppName+' wants a rematch!'}}}
-function vsLose(){if(vs.ended)return;vs.ended=true;over=true;grab=null;vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);vsCard(false,'')}
-function vsWin(note){if(vs.ended)return;vs.ended=true;over=true;grab=null;blip(660,.3,'triangle',.1);setTimeout(()=>blip(990,.35,'triangle',.1),160);vsCard(true,note)}
+function multiMessage(m,from){
+  const o=vs.opps.find(x=>x.seat===from);if(!o)return;
+  if(m.t==='atk'&&Array.isArray(m.s)){if(vs.ended||m.r!==vs.round)return;
+    for(const c of m.s.slice(0,30)){const k=Math.max(1,Math.min(5,c|0));vs.incoming.push({c:k,at:vs.t+WARN})}
+    blip(190,.16,'sawtooth',.05)}
+  else if(m.t==='lose'){if(m.r!==vs.round||o.out)return;o.out=true;if(o.el)o.el.classList.add('out');
+    pops.push({x:W/2,y:H/2-60,t:-.3,txt:o.name+' is out'});roundCheck('')}
+  else if(m.t==='leave'||m.t==='left')oppGone(o,o.name+' left the match.');
+  else if(m.t==='rematch'){if(m.r!==vs.round)return;o.re=true;if(vs.ended&&!BOT&&!maybeRestart()&&!vs.myRe)$('vsnote').textContent=o.name+' wants to play again!'}}
+function oppGone(o,note){
+  if(o.left)return;o.left=true;const was=o.out;o.out=true;if(o.el)o.el.classList.add('out');
+  if(!vs.ended){if(!was)pops.push({x:W/2,y:H/2-60,t:-.3,txt:o.name+' left'});roundCheck(note)}
+  else if(!BOT){if(!vs.opps.some(x=>!x.left)){$('vsnote').textContent='Everyone else left.';$('rematch').disabled=true}else if(vs.myRe)maybeRestart()}}
+// last one standing wins; once the winner is known, signed-in players report it for ratings
+function roundCheck(note){
+  const alive=vs.opps.filter(o=>!o.out);
+  if(!vs.ended&&!alive.length){vsWin(note);return}
+  if(vs.ended&&vs.winSeat==null&&alive.length===1){vs.winSeat=alive[0].seat;reportWin(vs.winSeat);if(!BOT)$('vsnote').textContent=alive[0].name+' wins!'}}
+function reportWin(w){
+  const l=vs.link,round=vs.round;if(!(window.Acct&&Acct.signedIn&&Acct.token))return;
+  Acct.token().then(t=>{if(t)apiT('result',{tid:l.tid,round,winner:w,token:t}).catch(()=>{})}).catch(()=>{})}
+function vsLose(){if(vs.ended)return;vs.ended=true;over=true;grab=null;
+  if(vs.multi){vs.place=1+vs.opps.filter(o=>!o.out).length;vs.link.send({t:'lose',r:vs.round});blip(200,.6,'sawtooth',.12);vsCard(false,'');roundCheck('');return}
+  vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);vsCard(false,'')}
+function vsWin(note){if(vs.ended)return;vs.ended=true;over=true;grab=null;if(vs.multi){vs.place=1;vs.winSeat=vs.link.seat;reportWin(vs.winSeat)}blip(660,.3,'triangle',.1);setTimeout(()=>blip(990,.35,'triangle',.1),160);vsCard(true,note)}
+const ORD=['','1st','2nd','3rd','4th'];
+if(/[?&]gtest=1/.test(location.search))window.__gloop={lose:()=>vs&&vsLose(),vs:()=>vs};   // test hook
 function vsCard(win,note){
   if(BOT)return;
   if(window.Acct)Acct.record('gloop',vs.botLevel?'bot_'+vs.botLevel:'online',win?'w':'l');vs.myRe=false;vs.oppRe=false;
-  $('vstitle').textContent=win?'You win!':'You lost';$('vstitle').className=win?'win':'';
-  $('vsline').textContent='vs '+vs.oppName+' · '+fmtTime(vs.t|0);$('vsscore').textContent=fmt(score);
-  $('vsnote').textContent=note||'';$('rematch').disabled=vs.oppLeft||vs.link.closed;
+  $('vstitle').textContent=win?'You win!':vs.multi?"You're out":'You lost';$('vstitle').className=win?'win':'';
+  $('vsline').textContent=vs.multi?(win?'Last one standing':ORD[vs.place]+' place')+' · '+fmtTime(vs.t|0):'vs '+vs.oppName+' · '+fmtTime(vs.t|0);$('vsscore').textContent=fmt(score);
+  $('vsnote').textContent=note||'';$('rematch').disabled=vs.multi?!vs.opps.some(o=>!o.left)||vs.link.closed:vs.oppLeft||vs.link.closed;
   $('vsover').hidden=false;$('rematch').focus()}
 
 // ---------- merges, attacks, junk ----------
@@ -1433,8 +1534,10 @@ function sendJunk(list,why){
   const m=margin(),want=Math.min(Math.round(6*m),Math.ceil(list.length*m));
   while(list.length<want)list.push(list[list.length-1]);list=list.slice(0,want);
   // chains always attack in full; only floating-row merges block incoming junk
-  const send=list;vs.link.send({t:'atk',s:send});
-  pops.push({x:W/2,y:150,t:-.2,txt:(why?why+' · ':'')+'sent '+send.length,big:send.length>=4})}
+  const send=list;let to='';
+  if(vs.multi){const alive=vs.opps.filter(o=>!o.out);if(!alive.length)return;const tg=alive[vs.aim++%alive.length];vs.link.send({t:'atk',s:send,r:vs.round},tg.seat);to=' → '+tg.name}
+  else vs.link.send({t:'atk',s:send});
+  pops.push({x:W/2,y:150,t:-.2,txt:(why?why+' · ':'')+'sent '+send.length+to,big:send.length>=4})}
 function makeStone(cls,id){const b=sim.blobs.get(id),S=STONES[cls];b.level=-1000-id;b.stone=cls;b.hits=S.hits;b.dmg=0;b.ci=STONE_CI;return b}
 // junk shoots in from the top in its own lane (clear of the floating row and the last few stones),
 // then brakes just above the pile so it settles instead of shoving what's there
@@ -1501,19 +1604,20 @@ function drawVsHud(c){
   if(vs.count>0){const n=Math.ceil(vs.count),f=vs.count-Math.floor(vs.count);c.save();
     c.font=`${90+f*50}px "Bagel Fat One", sans-serif`;c.textAlign='center';c.textBaseline='middle';c.lineWidth=12;c.strokeStyle=LOOK.dot;c.fillStyle=LOOK.score;
     c.globalAlpha=Math.min(1,f*2+.3);c.strokeText(n,W/2,H/2);c.fillText(n,W/2,H/2);c.restore()}}
-function drawOpp(){
-  const cv=$('oppcv'),w=cv.width,h=cv.height;if(!w||!h)return;const c=cv.getContext('2d'),k=Math.min(w/W,h/H);
+function drawOpp(){for(const o of vs.opps)if(o.cv)drawOppPit(o.cv,o.snap,vs.ended||o.out)}
+function drawOppPit(cv,sn,dim){
+  const w=cv.width,h=cv.height;if(!w||!h)return;const c=cv.getContext('2d'),k=Math.min(w/W,h/H);
   c.setTransform(1,0,0,1,0,0);c.clearRect(0,0,w,h);c.setTransform(k,0,0,k,(w-W*k)/2,(h-H*k)/2);
   c.fillStyle=LOOK.frame;c.beginPath();c.roundRect?c.roundRect(0,0,W,H,34):c.rect(0,0,W,H);c.fill();
   pitPath(c);c.closePath();c.fillStyle=LOOK.floor;c.fill();pitPath(c);c.strokeStyle=LOOK.edge;c.lineWidth=10;c.lineJoin='round';c.stroke();
-  const sn=vs.oppSnap;c.textAlign='center';c.textBaseline='middle';
+  c.textAlign='center';c.textBaseline='middle';
   if(!sn){c.fillStyle=LOOK.edge;c.font='90px "Bagel Fat One", sans-serif';c.fillText('…',W/2,H/2);return}
   sn.p.forEach((p,i)=>{c.fillStyle=p>=1?'#ff5a6a':`hsl(${LOOK.padHue*(1-p)},${30+50*p}%,${LOOK.padLight}%)`;c.beginPath();c.arc(i?R:L,PADY,PADR*1.2,0,7);c.fill()});
   for(const [x,y,r,lv] of sn.b){c.fillStyle=lv<0?LOOK.stone:COLORS[Math.min(lv,LEVELS-1)];c.beginPath();c.arc(x,y,r,0,7);c.fill()}
   c.fillStyle='#fff';
   for(const [x,y,r,lv] of sn.b)if(r>40&&lv>=0){c.font=Math.min(110,r*.9)+'px "Bagel Fat One", sans-serif';c.fillText(label(lv),x,y)}
   if(sn.q){c.fillStyle='#ff5a6a';c.font='80px "Bagel Fat One", sans-serif';c.fillText('+'+sn.q,W/2,70)}
-  if(vs.ended){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,0,W,H)}}
+  if(dim){c.fillStyle='rgba(0,0,0,.45)';c.fillRect(0,0,W,H)}}
 
 // ---------- the bot's brain (runs inside the bot frame) ----------
 // levels differ in speed, aim, and how much they plan chains
