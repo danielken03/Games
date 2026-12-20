@@ -235,9 +235,9 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 function inviteNote(msg,ok){const n=document.createElement('div');n.className='acct-toast';n.setAttribute('role','status');
   n.innerHTML=`<span>${msg}</span><button class="${ok?'go':'no'}" type="button">OK</button>`;n.querySelector('button').onclick=()=>n.remove();
   document.body.appendChild(n);if(ok)setTimeout(()=>n.remove(),10000)}
-async function autoInvite(){const to=new URLSearchParams(location.search).get('invite');if(!to||!here)return;
-  history.replaceState(null,'',location.pathname);
-  await A.ready;await new Promise(r=>setTimeout(r,900));
+// arriving from the hub's Friends tab (?invite=<name>): show an Invite button; tapping it makes a private room and invites that friend
+async function sendInvite(to){
+  await A.ready;
   if(!A.profile){inviteNote(Lang_t('Sign in on the home screen to invite friends.'));return}
   const mk=document.getElementById('makeroom');if(!mk){inviteNote(Lang_t('This game can\'t make a private room right now.'));return}
   const multi=document.getElementById('tomulti');if(multi&&mk.offsetParent===null)multi.click();
@@ -250,6 +250,15 @@ async function autoInvite(){const to=new URLSearchParams(location.search).get('i
         catch(e){inviteNote(esc(e.message||Lang_t('The invite didn\'t send. Try again.')))}
         return}}}
   inviteNote(Lang_t('Couldn\'t make a room. Tap Create private room, then Invite a friend.'))}
+function autoInvite(){const to=new URLSearchParams(location.search).get('invite');if(!to||!here)return;
+  history.replaceState(null,'',location.pathname);
+  const bar=document.createElement('div');bar.className='acct-toast';bar.setAttribute('role','status');
+  bar.innerHTML=`<span>${esc(Lang_t('Invite {0} to a private room').replace('{0}',to))}<small>${esc(Lang_t('Tap Invite to open a private room and send the invite.'))}</small></span><button class="go" type="button">${esc(Lang_t('Invite'))}</button><button class="no" type="button" aria-label="${esc(Lang_t('Dismiss'))}">✕</button>`;
+  bar.querySelector('.no').onclick=()=>bar.remove();
+  bar.querySelector('.go').onclick=()=>{bar.remove();sendInvite(to)};
+  // goes away once a game starts some other way
+  const watch=setInterval(()=>{if(!bar.isConnected){clearInterval(watch);return}if(document.body.classList.contains('playing')){bar.remove();clearInterval(watch)}},500);
+  document.body.appendChild(bar)}
 const Lang_t=s=>window.Lang&&Lang.t?Lang.t(s):s;
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoInvite);else autoInvite();
 // on a private room screen: an "Invite a friend" button under the code

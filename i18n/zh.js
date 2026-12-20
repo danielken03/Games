@@ -1509,4 +1509,6 @@ window.LANG_DICT={
 "Best friend":"挚友",
 "To add more players, tap Invite a friend under the room code.":"想加更多玩家，请点房间码下面的“邀请好友”。",
 "Only friends can be best friends.":"只有好友才能设为挚友。",
+"Invite {0} to a private room":"邀请 {0} 加入私人房间",
+"Tap Invite to open a private room and send the invite.":"点“邀请”即可创建私人房间并发送邀请。",
 };
