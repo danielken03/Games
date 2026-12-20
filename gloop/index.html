@@ -134,6 +134,20 @@ body.vs header{grid-template-columns:1fr auto auto;grid-template-areas:"title st
 .card .helpbtn{position:absolute;min-width:0;flex:none;top:12px;right:12px;width:34px;height:34px;padding:0;border-radius:50%;font-family:var(--display);font-size:1.15rem;line-height:1;background:var(--btn);color:var(--accent);border:2px solid var(--pit-edge)}
 .card .helpbtn.xclose{color:var(--ink);font-family:inherit;font-size:1.4rem}
 #howto{background:rgba(4,5,10,.72);z-index:5}
+#hardinfo{background:rgba(10,10,10,.72);z-index:6;overflow-y:auto;align-items:flex-start;padding:10px 0}
+.hicard{width:min(420px,calc(100% - 20px));padding:18px 18px 16px;gap:10px;margin:auto}
+.hicard h2{color:var(--accent);font-size:1.6rem}
+.hirow{display:grid;grid-template-columns:132px 1fr;gap:10px;align-items:center;text-align:left;width:100%}
+.hirow p{margin:0;font-size:.86rem;line-height:1.35;color:var(--muted)}
+.hirow p b{color:var(--ink)}
+.hiart{text-align:center;line-height:1.9;white-space:nowrap}
+.gc{display:inline-grid;place-items:center;min-width:20px;height:20px;padding:0 3px;margin:0 1px;border-radius:50%;font:800 .66rem/1 Figtree,system-ui,sans-serif;font-style:normal;color:#141414;vertical-align:middle;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18)}
+.gc.w{border-radius:12px}
+.ar{color:var(--muted);margin:0 3px;font-size:.8rem}
+.hiart .x{color:var(--ink);font-size:.8rem;margin-left:2px}
+.himerge{display:inline-block;background:var(--accent);color:var(--card-btn-ink);font-weight:800;border-radius:999px;padding:6px 16px;font-size:.85rem}
+#higo{margin-top:4px;min-width:160px}
+@media (max-width:380px){.hirow{grid-template-columns:112px 1fr}.gc{min-width:17px;height:17px;font-size:.58rem}}
 .howcard{width:min(380px,calc(100% - 24px));padding:20px 20px 16px;touch-action:pan-y;user-select:none}
 .howcard h2{color:var(--accent);font-size:1.7rem}
 .howstep{font-size:.75rem;font-weight:700;letter-spacing:.08em;text-transform:uppercase}
@@ -330,6 +344,18 @@ body:not(.inlobby) #lobby{display:none}
       </div>
     </div>
     <div class="peek" id="peek" hidden aria-label="Tap to show your score again"></div>
+    <div class="over" id="hardinfo" hidden role="dialog" aria-modal="true" aria-labelledby="hititle">
+      <div class="card hicard">
+        <h2 id="hititle">How Hard works</h2>
+        <div class="hirow"><div class="hiart"><span class="himerge">Merge</span></div><p><b>Nothing merges on its own.</b> Tap Merge to merge every group of matching gloops that are touching.</p></div>
+        <div class="hirow"><div class="hiart"><i class="gc" data-v="3"></i><i class="gc" data-v="3"></i><b class="ar">→</b><i class="gc" data-v="6"></i><br><i class="gc" data-v="3"></i><i class="gc" data-v="3"></i><i class="gc" data-v="3"></i><b class="ar">→</b><i class="gc" data-v="9"></i></div><p><b>Only matching numbers merge.</b> 2 make double, 3 make triple.</p></div>
+        <div class="hirow"><div class="hiart"><i class="gc" data-v="3"></i><i class="gc" data-v="6"></i><i class="gc" data-v="9"></i><br><i class="gc" data-v="5"></i><i class="gc" data-v="10"></i><i class="gc" data-v="20"></i></div><p><b>Two families.</b> The 3s are neon, the 5s are pastel.</p></div>
+        <div class="hirow"><div class="hiart"><i class="gc" data-v="3"></i><b class="x notr">×5</b><b class="ar">→</b><i class="gc" data-v="15"></i><br><i class="gc" data-v="5"></i><i class="gc" data-v="5"></i><i class="gc" data-v="5"></i><b class="ar">→</b><i class="gc" data-v="15"></i></div><p><b>They meet in gold.</b> Five 3s or three 5s make a 15, and gold numbers keep growing.</p></div>
+        <div class="hirow"><div class="hiart"><i class="gc" data-v="3"></i><b class="x notr">×6</b><b class="ar">→</b><i class="gc" data-v="9"></i><i class="gc" data-v="9"></i></div><p><b>Up to 5 at a time.</b> A bigger group splits into smaller ones.</p></div>
+        <div class="hirow"><div class="hiart"><i class="gc" data-v="3"></i><i class="gc" data-v="5"></i> + <i class="gc" data-v="6"></i></div><p><b>Only numbers you've made fall in.</b> 3s and 5s always, plus anything you've built this game.</p></div>
+        <button id="higo" type="button">Got it</button>
+      </div>
+    </div>
     <div class="over" id="vsover" hidden>
       <div class="card">
         <h2 id="vstitle">You win!</h2>
@@ -888,7 +914,7 @@ function release(){
 }
 function launch(b,ux,uy){b.hover=false;b.age=0;b.slick=Math.round((difficulty==='water'?0.8:0.45)*STEP_HZ);sim.setVel(b.id,ux,uy);refill=Math.max(refill,.3)}
 fg.addEventListener('pointerup',release);fg.addEventListener('pointercancel',release);
-$('again').onclick=()=>{reset();paused=false};
+$('again').onclick=()=>{reset();paused=false;hardInfo()};
 
 
 let touching=[];   // Hard: matching pairs touching right now (from the last physics frame)
@@ -1109,8 +1135,13 @@ $('resume').onclick=()=>{
 };
 $('newgame').onclick=()=>{
   if(saved&&saved.sim&&!newArmed){newArmed=true;$('newgame').textContent='Tap again to replace your saved game';return}
-  difficulty=homeDiff;reset();showMode();startGame();
+  difficulty=homeDiff;reset();showMode();startGame();hardInfo();
 };
+// Hard explainer (owner's request): shown at the start of every new Hard game; the game waits until Got it
+function hardInfo(){if(!isHard())return;
+  for(const g of document.querySelectorAll('#hardinfo .gc')){const v=+g.dataset.v;g.textContent=v;g.style.background=COLORS[hardCi(v)];g.classList.toggle('w',v>=10)}
+  paused=true;$('hardinfo').hidden=false;$('higo').focus()}
+$('higo').onclick=()=>{$('hardinfo').hidden=true;if(!over&&!inLobby())paused=false};
 $('saveexit').onclick=async()=>{
   if(paused||over)return;paused=true;$('saveexit').disabled=true;$('saveexit').textContent='Saving…';
   const ok=await saveNow();$('saveexit').disabled=false;$('saveexit').textContent='Save & exit';
@@ -1230,7 +1261,7 @@ async function hello(){
 setInterval(hello,5000);
 
 // ---------- screens ----------
-function hideAll(){for(const id of ['vsover','over','lb','peek','howto'])$(id).hidden=true}
+function hideAll(){for(const id of ['vsover','over','lb','peek','howto','hardinfo'])$(id).hidden=true}
 function showMenu(){showMp('')}
 function showMp(msg){showHome('');$('mpname').value=myName;setWait(null);$('mpnote').textContent=msg||'';$('botnote').textContent='';paintBots()}
 $('mpname').addEventListener('change',saveName);
