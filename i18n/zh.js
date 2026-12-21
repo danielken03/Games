@@ -412,7 +412,7 @@ window.LANG_DICT={
 "Tap a card to pick it up. Tap it again, or tap the pile in the middle, to play it.":"点一张牌把它拿起来。再点一次，或点中间的牌堆，就能打出。",
 "Can't play? Tap the deck to draw one. If it fits it's picked up for you, so you can play it right away, or keep it.":"出不了牌？点牌库摸一张。如果能出，它会自动被拿起，你可以马上打出，也可以留着。",
 "The arrows around the pile show which way play is going. <b>Skip</b> skips the next player. <b>Reverse</b> turns play around and flips the arrows (with two players it works like Skip). <b>+{0}</b> makes the next player draw {1} and miss their turn.":"牌堆周围的箭头表示出牌方向。<b>跳过</b>会跳过下一位玩家。<b>反转</b>会改变出牌方向并翻转箭头（两人游戏时效果同跳过）。<b>+{0}</b> 会让下一位玩家摸 {1} 张并跳过回合。",
-"<b>Wild</b> lets you pick the color. <b>Wild +{0}</b> also makes the next player draw {1} and miss their turn, but you can only play it when you have no card of the current color.":"<b>万能牌</b>让你选择颜色。<b>万能 +{0}</b> 还会让下一位玩家摸 {1} 张并跳过回合，但只有在你没有当前颜色的牌时才能打出。",
+"<b>Wild</b> lets you pick the color. <b>Wild +{0}</b> also makes the next player draw {1} and miss their turn. Both can be played at any time.":"<b>万能牌</b>让你选择颜色。<b>万能 +{0}</b> 还会让下一位玩家摸 {1} 张并跳过回合。两种万能牌随时都能打出。",
 "When you're down to one card, tap <b>Last card!</b> If someone catches you before you do (and before the next player moves), you draw {0}.":"当你只剩一张牌时，点<b>最后一张！</b>如果在你点之前（且在下一位玩家行动之前）被人抓到，你要摸 {0} 张。",
 "First to play all their cards wins the round.":"先出完所有手牌的人赢下本局。",
 "<b>Disclaimer:</b> this game was made with the help of AI. It's an original take on the classic color-matching card game.":"<b>声明：</b>本游戏在 AI 的帮助下制作。它是对经典配色卡牌游戏的原创演绎。",
@@ -1598,5 +1598,5 @@ window.LANG_DICT={
 "{0} played {1} → {2} ({3} cards owed).":"{0} 打出了{1} → {2}（累计 {3} 张）。",
 "You played {0} ({1} cards owed).":"你打出了{0}（累计 {1} 张）。",
 "You played {0} → {1} ({2} cards owed).":"你打出了{0} → {1}（累计 {2} 张）。",
-"<b>Stacking:</b> hit with a +{0} or +{1}? Play your own +{2} or +{3} (any color) to pass it on, and the total grows. The first player who can't add one draws the whole total and misses their turn. You can also tap the deck to take it.":"<b>叠加：</b>被 +{0} 或 +{1} 打中了？打出你自己的 +{2} 或 +{3}（任何颜色）把它传下去，总数会累加。第一个接不上的玩家要摸走全部累计的牌，并跳过回合。你也可以点牌库直接摸走。",
+"<b>Stacking:</b> hit with a +{0} or +{1}? Play your own +{2} (any color) or +{3} to pass it on, and the total grows. The first player who can't add one draws the whole total and misses their turn. You can also tap the deck to take it.":"<b>叠加：</b>被 +{0} 或 +{1} 打中了？打出你自己的 +{2}（任何颜色）或 +{3} 把它传下去，总数会累加。第一个接不上的玩家要摸走全部累计的牌，并跳过回合。你也可以点牌库直接摸走。",
 };

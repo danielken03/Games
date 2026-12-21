@@ -283,8 +283,8 @@ main.wide{padding-bottom:10px}
     <li>Tap a card to pick it up. Tap it again, or tap the pile in the middle, to play it.</li>
     <li>Can't play? Tap the deck to draw one. If it fits it's picked up for you, so you can play it right away, or keep it.</li>
     <li>The arrows around the pile show which way play is going. <b>Skip</b> skips the next player. <b>Reverse</b> turns play around and flips the arrows (with two players it works like Skip). <b>+2</b> makes the next player draw 2 and miss their turn.</li>
-    <li><b>Stacking:</b> hit with a +2 or +4? Play your own +2 or +4 (any color) to pass it on, and the total grows. The first player who can't add one draws the whole total and misses their turn. You can also tap the deck to take it.</li>
-    <li><b>Wild</b> lets you pick the color. <b>Wild +4</b> also makes the next player draw 4 and miss their turn, but you can only play it when you have no card of the current color.</li>
+    <li><b>Stacking:</b> hit with a +2 or +4? Play your own +2 (any color) or +4 to pass it on, and the total grows. The first player who can't add one draws the whole total and misses their turn. You can also tap the deck to take it.</li>
+    <li><b>Wild</b> lets you pick the color. <b>Wild +4</b> also makes the next player draw 4 and miss their turn. Both can be played at any time.</li>
     <li>When you're down to one card, tap <b>Last card!</b> If someone catches you before you do (and before the next player moves), you draw 2.</li>
     <li>First to play all their cards wins the round.</li>
   </ul>
@@ -373,7 +373,7 @@ function Engine(seats,emit){
   E.top=()=>E.discard[E.discard.length-1];
   // +2 and +4 stack: while cards are owed, only another +2 or +4 can be played on them
   const stacker=id=>{const v=card(id).v;return v==='d2'||v==='w4'};E.stacker=stacker;
-  E.playable=(k,id)=>{const c=card(id),t=card(E.top());if(E.stack>0)return stacker(id);if(c.v==='w4')return !E.hands[k].some(x=>card(x).c===E.color);return c.c==='w'||c.c===E.color||c.v===t.v};
+  E.playable=(k,id)=>{const c=card(id),t=card(E.top());if(E.stack>0)return stacker(id);return c.c==='w'||c.c===E.color||c.v===t.v};
   E.newRound=()=>{E.round++;E.deck=shuffle(DECK.map(c=>c.id));E.hands=seats.map(()=>[]);E.discard=[];E.over=false;E.winner=-1;E.pend=null;E.catchable=-1;E.called=seats.map(()=>false);E.dir=1;E.stack=0;
     for(let i=0;i<7;i++)for(let k=0;k<seats.length;k++)E.hands[k].push(E.deck.pop());
     // flip until a number card shows
@@ -582,7 +582,7 @@ function describe(l,me){if(!l)return '';const who=k=>k===me?'You':V.seats[k].nam
   if(l.a==='call')return who(l.k)+(l.k===me?' called last card!':' called last card!');
   if(l.a==='catch')return `${who(l.k)} caught ${l.t===me?'you':V.seats[l.t].name}! +2 cards.`;
   if(l.a==='start')return 'New round. Match the top card.';return ''}
-function playableLocal(id){const c=card(id),t=card(V.top);if(V.stack>0)return c.v==='d2'||c.v==='w4';if(c.v==='w4')return !H.cards.some(x=>card(x).c===V.color);return c.c==='w'||c.c===V.color||c.v===t.v}
+function playableLocal(id){const c=card(id),t=card(V.top);if(V.stack>0)return c.v==='d2'||c.v==='w4';return c.c==='w'||c.c===V.color||c.v===t.v}
 let picking=null;
 // tap a card to pick it up; tap it again (or the pile) to play it
 function tapCard(id){if(!G||!G.okSet||!G.okSet.has(id))return;
