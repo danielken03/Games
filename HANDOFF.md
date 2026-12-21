@@ -161,7 +161,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **WordBox:** more details to work out with the owner (first version Dec 2026).
 - **Mahjong:** more styles as modes (e.g. Malaysian with animal tiles), added as new `MJ.styles` modules.
 - **Yahtzee:** port from the owner's Android project once it's uploaded. The dice animation comes from that project.
-- **Ena:** custom cards mode, once the owner shares card ideas. (Dec 2026: tap a card to pick it, tap it again or the pile to play; cards fly between hands, deck and pile; pile sits mid-screen.)
+- **Ena:** custom cards mode, once the owner shares card ideas (they will build on the stacking rule). (Dec 2026: tap a card to pick it, tap it again or the pile to play; cards fly between hands, deck and pile; pile sits mid-screen. **Stacking** (owner's rule, Dec 2026): a +2 or +4 adds to `E.stack` and passes the turn on; while cards are owed only a +2 or +4 of any color can be played (the usual Wild +4 color limit is lifted). A player with no +2 or +4 draws the whole total automatically and misses their turn; a player who has one may still tap the deck to take it.)
 - **Sea Battle:** ship art from the owner. (Dec 2026: classes reworked to Bomber, Scout and Gunner, with drag-aimed Bomb, Airstrike and Torpedo.)
 - **Art:** avatar art from the owner (16 placeholder avatars for now). Face Finder faces could also be replaced with custom art.
 - **Privacy policy page:** needed for Google sign-in branding.

@@ -135,6 +135,7 @@ main.wide{padding-bottom:10px}
 .pile{position:relative;border:0;padding:0;background:none}
 .pile .cnt{position:absolute;bottom:-20px;left:50%;transform:translateX(-50%);font-size:.72rem;color:var(--faint);font-weight:700;white-space:nowrap}
 .pile.can .card{box-shadow:0 0 0 3px var(--accent),0 6px 16px rgba(0,0,0,.4)}
+#deckcnt.owe{color:var(--accent);font-weight:800}
 #discard{width:84px;height:124px;border-radius:16px;transition:outline-color .15s}
 #discard .pc{position:absolute;inset:0;display:block}
 #discard .swatch{z-index:5}
@@ -282,6 +283,7 @@ main.wide{padding-bottom:10px}
     <li>Tap a card to pick it up. Tap it again, or tap the pile in the middle, to play it.</li>
     <li>Can't play? Tap the deck to draw one. If it fits it's picked up for you, so you can play it right away, or keep it.</li>
     <li>The arrows around the pile show which way play is going. <b>Skip</b> skips the next player. <b>Reverse</b> turns play around and flips the arrows (with two players it works like Skip). <b>+2</b> makes the next player draw 2 and miss their turn.</li>
+    <li><b>Stacking:</b> hit with a +2 or +4? Play your own +2 or +4 (any color) to pass it on, and the total grows. The first player who can't add one draws the whole total and misses their turn. You can also tap the deck to take it.</li>
     <li><b>Wild</b> lets you pick the color. <b>Wild +4</b> also makes the next player draw 4 and miss their turn, but you can only play it when you have no card of the current color.</li>
     <li>When you're down to one card, tap <b>Last card!</b> If someone catches you before you do (and before the next player moves), you draw 2.</li>
     <li>First to play all their cards wins the round.</li>
@@ -363,20 +365,24 @@ const cardName=id=>{const c=card(id);return c.c==='w'?(c.v==='w4'?'Wild +4':'Wil
 // players see only the public table plus their own hand
 function Engine(seats,emit){
   const E={seats,hands:seats.map(()=>[]),deck:[],discard:[],color:null,dir:1,turn:0,called:seats.map(()=>false),catchable:-1,
-    wins:seats.map(()=>0),over:false,winner:-1,pend:null,last:null,round:0,deadline:0};
+    wins:seats.map(()=>0),over:false,winner:-1,pend:null,last:null,round:0,deadline:0,stack:0};
   const nextOf=(k,steps=1)=>{let s=k;for(let i=0;i<steps;i++)s=(s+E.dir+seats.length)%seats.length;return s};
   E.nextOf=nextOf;
   function drawOne(){if(!E.deck.length){const top=E.discard.pop();E.deck=shuffle(E.discard);E.discard=[top]}return E.deck.pop()}
   E.draw=(k,n)=>{const got=[];for(let i=0;i<n;i++){const c=drawOne();if(c==null)break;E.hands[k].push(c);got.push(c)}if(E.hands[k].length!==1)E.called[k]=false;return got};
   E.top=()=>E.discard[E.discard.length-1];
-  E.playable=(k,id)=>{const c=card(id),t=card(E.top());if(c.v==='w4')return !E.hands[k].some(x=>card(x).c===E.color);return c.c==='w'||c.c===E.color||c.v===t.v};
-  E.newRound=()=>{E.round++;E.deck=shuffle(DECK.map(c=>c.id));E.hands=seats.map(()=>[]);E.discard=[];E.over=false;E.winner=-1;E.pend=null;E.catchable=-1;E.called=seats.map(()=>false);E.dir=1;
+  // +2 and +4 stack: while cards are owed, only another +2 or +4 can be played on them
+  const stacker=id=>{const v=card(id).v;return v==='d2'||v==='w4'};E.stacker=stacker;
+  E.playable=(k,id)=>{const c=card(id),t=card(E.top());if(E.stack>0)return stacker(id);if(c.v==='w4')return !E.hands[k].some(x=>card(x).c===E.color);return c.c==='w'||c.c===E.color||c.v===t.v};
+  E.newRound=()=>{E.round++;E.deck=shuffle(DECK.map(c=>c.id));E.hands=seats.map(()=>[]);E.discard=[];E.over=false;E.winner=-1;E.pend=null;E.catchable=-1;E.called=seats.map(()=>false);E.dir=1;E.stack=0;
     for(let i=0;i<7;i++)for(let k=0;k<seats.length;k++)E.hands[k].push(E.deck.pop());
     // flip until a number card shows
     let c;do{c=E.deck.pop();if(card(c).v.length>1||card(c).c==='w'){E.deck.unshift(c);c=null}}while(c==null);
     E.discard.push(c);E.color=card(c).c;E.turn=(E.round-1)%seats.length;E.last={k:-1,a:'start'};startTurn();emit()};
   function startTurn(){E.deadline=Date.now()+30000}
-  function advance(steps){E.turn=nextOf(E.turn,steps);E.pend=null;startTurn()}
+  function advance(steps){E.turn=nextOf(E.turn,steps);E.pend=null;startTurn();
+    // the next player owes cards and has no +2 or +4 to pass them on: they draw them all and lose their turn
+    if(E.stack>0&&!E.hands[E.turn].some(stacker)){const v=E.turn,n=E.stack;E.stack=0;E.draw(v,n);if(E.last){E.last.hit=v;E.last.n=n}E.turn=nextOf(v);startTurn()}}
   // a player acting closes the window for catching whoever just went to one card
   function closeCatch(k){if(E.catchable>=0&&k!==E.catchable)E.catchable=-1}
   E.act=(k,a)=>{
@@ -394,16 +400,18 @@ function Engine(seats,emit){
       let steps=1;
       if(c.v==='skip')steps=2;
       else if(c.v==='rev'){E.dir*=-1;if(seats.length===2)steps=2}
-      else if(c.v==='d2'){const v=nextOf(k);E.draw(v,2);E.last.hit=v;steps=2}
-      else if(c.v==='w4'){const v=nextOf(k);E.draw(v,4);E.last.hit=v;steps=2}
+      else if(c.v==='d2'||c.v==='w4'){E.stack+=c.v==='d2'?2:4;E.last.stack=E.stack}
       advance(steps);emit();return true}
-    if(a.a==='draw'){if(E.pend!=null)return false;closeCatch(k);const [id]=E.draw(k,1);E.last={k,a:'draw'};
+    if(a.a==='draw'){if(E.pend!=null)return false;closeCatch(k);
+      // owing cards: drawing takes them all and ends the turn
+      if(E.stack>0){const n=E.stack;E.stack=0;E.draw(k,n);E.last={k,a:'take',n};advance(1);emit();return true}
+      const [id]=E.draw(k,1);E.last={k,a:'draw'};
       if(id!=null&&E.playable(k,id)){E.pend=id;E.deadline=Date.now()+15000}else advance(1);emit();return true}
     if(a.a==='keep'){if(E.pend==null)return false;E.last={k,a:'keep'};advance(1);emit();return true}
     return false};
   // what everyone may see
   E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,count:E.hands[k].length,called:E.called[k],wins:E.wins[k],gone:!!s.gone})),
-    top:E.top(),color:E.color,dir:E.dir,turn:E.turn,catchable:E.catchable,deck:E.deck.length,over:E.over,winner:E.winner,last:E.last,round:E.round,left:Math.max(0,E.deadline-Date.now())});
+    top:E.top(),color:E.color,dir:E.dir,turn:E.turn,catchable:E.catchable,deck:E.deck.length,stack:E.stack,over:E.over,winner:E.winner,last:E.last,round:E.round,left:Math.max(0,E.deadline-Date.now())});
   E.handOf=k=>({cards:E.hands[k].slice(),pend:k===E.turn?E.pend:null});
   return E}
 
@@ -527,7 +535,7 @@ function render(){
     const mini=t.querySelector('.ct i'),to=cardBox((mini||t).getBoundingClientRect(),28,42);
     for(let i=0;i<Math.min(4,s.count-was);i++){const f=flyCard('<span class="card back"><span class="win"></span></span>',deckR,to,{delay:i*110,dur:380,o1:.2});f.a.finished.then(()=>f.w.remove()).catch(()=>f.w.remove())}});
   prevCounts=V.seats.map(s=>s.count);
-  $('deckcnt').textContent=V.deck+' left';
+  $('deckcnt').textContent=V.stack>0&&myTurn?'Draw '+V.stack:V.deck+' left';$('deckcnt').classList.toggle('owe',V.stack>0&&myTurn);
   const canDraw=myTurn&&H.pend==null;$('drawpile').classList.toggle('can',canDraw);$('drawpile').disabled=!canDraw;
   // my hand
   if(sentId!=null&&!H.cards.includes(sentId))sentId=null;
@@ -561,19 +569,20 @@ function render(){
     $('again').hidden=!(G.mode!=='guest');$('sub').textContent=G.mode==='guest'?'Waiting for the host to start the next round…':'';
     if(G.lastRecorded!==V.round){G.lastRecorded=V.round;if(window.Acct)Acct.record('cards',G.mode==='bots'?'bots':'online',w===me?'w':'l');if(G.mode!=='bots'&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:w,token:t})}).catch(()=>{})});if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}}
   else{st.className='status';$('actions').hidden=true;$('sub').textContent='';
-    st.textContent=myTurn?(H.pend!=null?'Play the card you drew?':'Your turn'):V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
+    st.textContent=myTurn?(H.pend!=null?'Play the card you drew?':V.stack>0?`Stack a +2 or +4, or draw ${V.stack}`:'Your turn'):V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
     $('substatus').textContent=describe(V.last,me)}
   // turn timer (online only)
   const timed=G.mode!=='bots'&&!V.over;$('timer').hidden=!timed;
   if(timed){const bar=$('timerbar'),left=V.left||0,tot=H.pend!=null&&V.turn===me?15000:30000;bar.style.transition='none';bar.style.transform=`scaleX(${Math.min(1,left/tot)})`;bar.offsetWidth;bar.style.transition=`transform ${left}ms linear`;bar.style.transform='scaleX(0)'}}
 function describe(l,me){if(!l)return '';const who=k=>k===me?'You':V.seats[k].name;
-  if(l.a==='play'){const c=card(l.id);let t=`${who(l.k)} played ${cardName(l.id)}`;if(c.c==='w')t+=` → ${CNAME[l.color]}`;if(l.hit!=null)t+=`. ${who(l.hit)} ${l.hit===me?'draw':'draws'} ${c.v==='w4'?4:2}`;return t+'.'}
+  if(l.a==='play'){const c=card(l.id);let t=`${who(l.k)} played ${cardName(l.id)}`;if(c.c==='w')t+=` → ${CNAME[l.color]}`;if(l.hit!=null)t+=`. ${who(l.hit)} ${l.hit===me?'draw':'draws'} ${l.n}`;else if(l.stack)t+=` (${l.stack} cards owed)`;return t+'.'}
+  if(l.a==='take')return `${who(l.k)} ${l.k===me?'draw':'draws'} ${l.n}.`;
   if(l.a==='draw')return who(l.k)+(l.k===me?' drew a card.':' drew a card.');
   if(l.a==='keep')return who(l.k)+(l.k===me?' kept the card.':' kept the card.');
   if(l.a==='call')return who(l.k)+(l.k===me?' called last card!':' called last card!');
   if(l.a==='catch')return `${who(l.k)} caught ${l.t===me?'you':V.seats[l.t].name}! +2 cards.`;
   if(l.a==='start')return 'New round. Match the top card.';return ''}
-function playableLocal(id){const c=card(id),t=card(V.top);if(c.v==='w4')return !H.cards.some(x=>card(x).c===V.color);return c.c==='w'||c.c===V.color||c.v===t.v}
+function playableLocal(id){const c=card(id),t=card(V.top);if(V.stack>0)return c.v==='d2'||c.v==='w4';if(c.v==='w4')return !H.cards.some(x=>card(x).c===V.color);return c.c==='w'||c.c===V.color||c.v===t.v}
 let picking=null;
 // tap a card to pick it up; tap it again (or the pile) to play it
 function tapCard(id){if(!G||!G.okSet||!G.okSet.has(id))return;
@@ -693,7 +702,7 @@ setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
-const ENG=['hands','deck','discard','color','dir','turn','called','catchable','wins','over','winner','pend','last','round','deadline'];
+const ENG=['hands','deck','discard','color','dir','turn','called','catchable','wins','over','winner','pend','last','round','deadline','stack'];
 function enaSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
   const st={mode:G.mode,me:G.me,tid:G.tid,cur:G.link.cur,lastRecorded:G.lastRecorded};
