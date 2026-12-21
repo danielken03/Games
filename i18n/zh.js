@@ -1590,4 +1590,13 @@ window.LANG_DICT={
 "Spider or Klondike. Build runs from King down to Ace.":"蜘蛛纸牌或经典纸牌。从 K 往下排到 A。",
 "Two ways to play. <b>Spider</b> (two suits): build runs of one suit from King down to Ace and clear all eight. <b>Klondike</b> (draw one): build down in alternating colors and move every card up to its suit pile, Ace to King.":"两种玩法。<b>蜘蛛纸牌</b>（两种花色）：把同一花色从 K 排到 A，清掉全部八列。<b>经典纸牌</b>（每次翻一张）：按红黑交替往下排，再把所有牌按花色从 A 到 K 移到花色堆上。",
 "Pick Spider or Klondike on the menu. Spider: drag a run of one suit onto a card one higher, tap the deck to deal a new row, and clear eight King-to-Ace runs of one suit. Klondike: build down in alternating colors, only Kings go in empty columns, tap the deck to turn over a card, and move all four suits up from Ace to King. Tap any card to send it to the best spot.":"在菜单里选蜘蛛纸牌或经典纸牌。蜘蛛纸牌：把同一花色的连续牌拖到大一点的牌上，点牌堆发一行新牌，清掉八列同花色从 K 到 A 的牌。经典纸牌：按红黑交替往下排，只有 K 能放进空列，点牌堆翻一张牌，再把四种花色从 A 到 K 移上去。点任何一张牌都能让它自动移到最好的位置。",
+"Stack a +{0} or +{1}, or draw {2}":"跟一张 +{0} 或 +{1}，或者摸 {2} 张",
+"Draw {0}":"摸 {0} 张",
+"{0} draws {1}.":"{0} 摸 {1} 张。",
+"You draw {0}.":"你摸 {0} 张。",
+"{0} played {1} ({2} cards owed).":"{0} 打出了{1}（累计 {2} 张）。",
+"{0} played {1} → {2} ({3} cards owed).":"{0} 打出了{1} → {2}（累计 {3} 张）。",
+"You played {0} ({1} cards owed).":"你打出了{0}（累计 {1} 张）。",
+"You played {0} → {1} ({2} cards owed).":"你打出了{0} → {1}（累计 {2} 张）。",
+"<b>Stacking:</b> hit with a +{0} or +{1}? Play your own +{2} or +{3} (any color) to pass it on, and the total grows. The first player who can't add one draws the whole total and misses their turn. You can also tap the deck to take it.":"<b>叠加：</b>被 +{0} 或 +{1} 打中了？打出你自己的 +{2} 或 +{3}（任何颜色）把它传下去，总数会累加。第一个接不上的玩家要摸走全部累计的牌，并跳过回合。你也可以点牌库直接摸走。",
 };
