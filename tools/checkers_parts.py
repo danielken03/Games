@@ -31,7 +31,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>Reach the far side and your piece is crowned a king. Kings move and jump backwards too.</li>
     <li>Win by capturing every piece or leaving your opponent with no moves. Black moves first, and you swap colors every round.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------

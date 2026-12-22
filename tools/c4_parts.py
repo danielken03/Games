@@ -67,7 +67,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>Red always goes first, and you swap colors every round.</li>
     <li>If the board fills up with no four in a row, it's a draw.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
 // 7 columns x 6 rows; cell (c,r) with r=0 at the top. Red always moves first.

@@ -54,7 +54,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>When every line is drawn, whoever owns the most boxes wins.</li>
     <li>Careful: drawing the third side of a box hands it to your opponent.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
 // 7 x 7 dots make 6 x 6 boxes. The first HL lines are horizontal (row r, col c -> r*N+c),

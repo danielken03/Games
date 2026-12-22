@@ -14,7 +14,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 ## Design rules
 
 - Background is **#191919** everywhere.
-- The AI disclaimer is in the hub's **About** box and in each game's own How to play box. The hub's game info cards (`dlg-<key>`) don't show it (owner's request, Dec 2026); don't add it to new ones.
+- The AI disclaimer appears **only** in the hub's About box (owner's request, Dec 2026). Don't add it to game info cards or How to play boxes.
 - **No chat feature, ever.** This is for anti-bullying reasons. Players can only send friend requests and game invites. Any in-game communication must use preset buttons.
 - Keep the owner's email address private.
 - Usernames: unique, case-insensitive, ASCII only.

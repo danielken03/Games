@@ -63,7 +63,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>The first to 100 wins the game and gets 100 more, plus 25 for every hand they won. A game won without the loser taking a single hand scores double.</li>
     <li>Tap a card to pick it, then tap it again or tap the discard pile to discard it. Your melds are tinted: the first blue, the second red and the third yellow.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------

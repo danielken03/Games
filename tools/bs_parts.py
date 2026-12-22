@@ -151,7 +151,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg guide"
   <div class="howart" id="howart" aria-hidden="true"></div>
   <p class="howtext" id="howtext"></p>
   <div class="hownav"><button class="navb ghost" id="howprev" type="button" aria-label="Previous">‹</button><div class="howdots" id="howdots"></div><button class="navb" id="hownext" type="button" aria-label="Next">›</button></div>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- rules ----------

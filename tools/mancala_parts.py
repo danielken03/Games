@@ -57,7 +57,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>If your last stone lands in an empty pit on your side, you capture it plus every stone in the pit straight across.</li>
     <li>When one side runs out of stones, the other player keeps what's left on their side. Most stones in your store wins.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
 // Kalah rules. Pits 0-5 are player A's (store 6), pits 7-12 are player B's (store 13).

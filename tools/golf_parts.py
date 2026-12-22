@@ -165,7 +165,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li><b>Solo:</b> the same 9 or 18 holes every time. Fewest strokes goes on the leaderboard (a hole ends at 10 strokes).</li>
     <li><b>Online:</b> 2 to 4 players play each hole at the same time; a hole ends at 3 over par. 5 holes are picked at random from the course. Fewest total strokes wins.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------

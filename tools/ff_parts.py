@@ -62,7 +62,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>Think you know? Tap <b>Make a guess</b>, pick a face, and confirm. Guess right and you win, guess wrong and you lose.</li>
     <li>There's no chat. Every question comes from the buttons.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
 // 24 fixed people. Fields: n name, g gender, s skin 0-4, hc hair color ('' when bald), hl long/short/bald,

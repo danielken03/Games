@@ -22,7 +22,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li><b>Fouls:</b> pocketing the striker ends your turn and one of your pocketed coins comes back to the middle.</li>
     <li>Pocket all 9 of your coins to win, but the queen has to be covered first. If your last coin goes in before that, it comes back.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------

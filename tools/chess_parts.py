@@ -54,7 +54,6 @@ HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
     <li>It's a draw by stalemate, three repetitions, 50 moves without a capture or pawn move, or when neither side can checkmate.</li>
     <li>White moves first, and you swap colors every round.</li>
   </ul>
-  <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------
