@@ -235,6 +235,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .fb[aria-selected=true]{color:var(--ink)}.fb[aria-selected=true] .ring{border-color:var(--accent)}
 .fb:active .ring{transform:scale(.93)}
 .fb .dot{position:absolute;right:0;bottom:0;width:16px;height:16px;border-radius:50%;background:var(--online);border:3px solid var(--bg)}
+.fb .dot.busy,.fhead .on.busy{background:#ff9f43}
 .fb .nm{max-width:74px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .fb .plus{width:100%;height:100%;border-radius:50%;border:2px dashed var(--line2);display:grid;place-items:center;color:var(--accent);background:var(--surface)}
 .fb .plus svg{width:24px;height:24px}
@@ -1182,7 +1183,7 @@ function paintInvites(){const L=$('frinv'),inv=Acct.invites||[];L.hidden=!inv.le
   for(const b of L.querySelectorAll('[data-j]'))b.onclick=()=>Acct.joinInvite(inv[+b.dataset.j]);
   for(const b of L.querySelectorAll('[data-d]'))b.onclick=()=>Acct.dismissInvite(inv[+b.dataset.d].id)}
 const row=(f,sub,btns)=>`<div class="fr">${Acct.avatar(f.av,32)}<span>${esc(f.name)}<small>${sub}</small></span>${btns}</div>`;
-const statusOf=f=>f.online?`<i class="on"></i>${f.game?esc(T('Playing {0}').replace('{0}',T(GN(f.game)))):T('Online')}`:T('Offline');
+const statusOf=f=>f.busy?`<i class="on busy"></i>${esc(f.game&&Acct.GAMES[f.game]?T('In a game · {0}').replace('{0}',T(GN(f.game))):T('In a game'))}`:f.online?`<i class="on"></i>${T('Online')}`:T('Offline');
 async function loadFriends(){if(frBusy)return;frBusy=true;
   if(!FR)$('frstrip').innerHTML='<p class="fempty">Loading…</p>';
   try{const j=await Acct.api('friends');FR=j;frLast=Date.now();Acct.requests=j.incoming.length;paintAcct();paintFriends()}
@@ -1196,7 +1197,7 @@ function paintFriends(){const j=FR,fs=j.friends;
   const on=fs.filter(f=>f.online).length;$('frcount').textContent=on?T('{0} online').replace('{0}',on):'';
   if(!fs.some(f=>f.name===frSel))frSel=fs.length?fs[0].name:null;
   $('frstrip').innerHTML=`<button class="fb" type="button" id="fbadd" aria-expanded="${!$('faddrow').hidden}"><span class="ring"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></span><span class="nm">Add</span></button>`
-    +fs.map(f=>`<button class="fb" type="button" data-f="${esc(f.name)}" aria-selected="${f.name===frSel}" aria-label="${esc(f.name)}${f.best?', '+T('Best friend'):''}${f.online?', '+T('Online'):''}"><span class="ring">${Acct.avatar(f.av,58)}${f.online?'<i class="dot"></i>':''}${f.best?`<i class="bst" title="${T('Best friend')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>`:''}</span><span class="nm notr">${esc(f.name)}</span></button>`).join('');
+    +fs.map(f=>`<button class="fb" type="button" data-f="${esc(f.name)}" aria-selected="${f.name===frSel}" aria-label="${esc(f.name)}${f.best?', '+T('Best friend'):''}${f.busy?', '+T('In a game'):f.online?', '+T('Online'):''}"><span class="ring">${Acct.avatar(f.av,58)}${f.online?`<i class="dot${f.busy?' busy':''}"></i>`:''}${f.best?`<i class="bst" title="${T('Best friend')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>`:''}</span><span class="nm notr">${esc(f.name)}</span></button>`).join('');
   if(!fs.length)$('faddrow').hidden=false;
   $('fbadd').onclick=()=>{const r=$('faddrow');r.hidden=!r.hidden;$('fbadd').setAttribute('aria-expanded',!r.hidden);if(!r.hidden)$('frname').focus()};
   for(const b of $('frstrip').querySelectorAll('[data-f]'))b.onclick=()=>{frSel=b.dataset.f;try{localStorage.setItem('hub-frsel',frSel)}catch(e){}
