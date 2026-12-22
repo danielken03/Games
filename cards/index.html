@@ -154,10 +154,22 @@ main.wide{padding-bottom:10px}
 .card .cn{position:absolute;font-family:var(--display);font-weight:800;font-size:12px;line-height:1}
 .card.big .cn{font-size:15px}
 .card .cn.a{top:4px;left:6px}.card .cn.b{bottom:4px;right:6px;transform:rotate(180deg)}
+.howsub{margin:14px 0 4px;font-size:1rem}
 .card.r{--cc:#e5484d}.card.y{--cc:#e8b520}.card.g{--cc:#2fa866}.card.b{--cc:#3b7cf0}
 .card.w{--cc:#262626}
 .card.w .win{background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)}
 .card.w .sym{color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.6)}
+.card .cn svg{width:1em;height:1em;display:block}
+.card .all{display:flex;flex-direction:column;align-items:center;line-height:.9}
+.card .all small{font-size:.36em;letter-spacing:.08em;margin-top:2px}
+.card.w .sym svg{filter:drop-shadow(0 1px 2px rgba(0,0,0,.6))}
+.modepick{margin:2px 0 4px}
+.react{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+.btn.shieldbtn{display:inline-flex;align-items:center;gap:8px}
+.btn.shieldbtn svg{width:20px;height:20px}
+.targets{display:grid;gap:8px}
+.targets button{display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 16px;border-radius:14px;border:1px solid var(--line);background:var(--bg);color:var(--ink);font-weight:700;font-size:1rem}
+.targets button span{color:var(--muted);font-weight:600;font-size:.9rem}
 .card.back{background:repeating-linear-gradient(45deg,#2a2a2a 0 6px,#232323 0 12px);box-shadow:inset 0 0 0 3px #3d3d3d,0 4px 10px rgba(0,0,0,.35)}
 .card.back .win{inset:30% 18%;background:none;border:2px solid #555;border-radius:999px}
 .card.back .win::after{content:"";width:14px;height:14px;border-radius:50%;background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)}
@@ -202,6 +214,14 @@ main.wide{padding-bottom:10px}
       <h1><span class="r">E</span><span class="y">n</span><span class="b">a</span></h1>
       <p class="hint" style="margin-top:6px">Greek for “one”</p>
       <span class="online off" id="online"><i></i><span>Connecting…</span></span>
+    </div>
+    <div class="panel">
+      <h2>Deck</h2>
+      <div class="seg modepick" id="modepick" role="radiogroup" aria-label="Deck">
+        <button type="button" role="radio" data-mode="classic" aria-checked="true">Classic</button>
+        <button type="button" role="radio" data-mode="custom" aria-checked="false">Custom</button>
+      </div>
+      <p class="hint" id="modehint"></p>
     </div>
     <div class="panel">
       <h2>Play bots</h2>
@@ -256,6 +276,10 @@ main.wide{padding-bottom:10px}
     <div class="bar">
       <button class="btn lastbtn" id="lastcard" type="button" hidden>Last card!</button>
       <button class="btn ghost" id="keep" type="button" hidden>Keep it</button>
+      <div class="react" id="react" hidden>
+        <button class="btn shieldbtn" id="shieldbtn" type="button"></button>
+        <button class="btn ghost" id="allowbtn" type="button"></button>
+      </div>
     </div>
     <div class="actions" id="actions" hidden>
       <button class="btn" id="again" type="button">Next round</button>
@@ -275,6 +299,11 @@ main.wide{padding-bottom:10px}
   </div>
 </div></dialog>
 
+<dialog id="targetpick" class="cp" aria-labelledby="tptitle"><div class="dlg">
+  <h3 id="tptitle">Swap hands with…</h3>
+  <div class="targets" id="targets"></div>
+</div></dialog>
+
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
@@ -287,6 +316,15 @@ main.wide{padding-bottom:10px}
     <li><b>Wild</b> lets you pick the color. <b>Wild +4</b> also makes the next player draw 4 and miss their turn. Both can be played at any time.</li>
     <li>When you're down to one card, tap <b>Last card!</b> If someone catches you before you do (and before the next player moves), you draw 2.</li>
     <li>First to play all their cards wins the round.</li>
+  </ul>
+  <h4 class="howsub">Custom cards</h4>
+  <ul>
+    <li>Pick <b>Custom</b> on the menu for bot games and private rooms. Quick match is always Classic.</li>
+    <li><b>Clear</b> (X): every other card of its color in your hand goes down with it. Their effects don't count. The next player must play that color or a Wild.</li>
+    <li><b>Swap</b>: trade your whole hand with a player you choose. It only goes on its own color.</li>
+    <li><b>Shield</b>: blocks an attack. Owed +2s and +4s go back to whoever added the last one, and a Swap aimed at you is cancelled. You can Shield a Shield. Any Shield blocks any attack; its color becomes the new color.</li>
+    <li><b>+1 All</b>: every other player draws 1. A player who Shields it sends their 1 back to you.</li>
+    <li><b>Wild Skip</b> and <b>Wild Reverse</b> replace the plain Wild: pick a color, then skip the next player or turn play around.</li>
   </ul>
   <p class="ai"><b>Disclaimer:</b> this game was made with the help of AI. It's an original take on the classic color-matching card game.</p>
 </div></dialog>
@@ -345,73 +383,146 @@ function paintRoomSeats(){$('roomseats').textContent=roomSeats+' seats';$('roomm
 $('roomminus').onclick=()=>{roomSeats=Math.max(2,roomSeats-1);store.set('cards-roomseats',roomSeats);paintRoomSeats()};
 $('roomplus').onclick=()=>{roomSeats=Math.min(8,roomSeats+1);store.set('cards-roomseats',roomSeats);paintRoomSeats()};
 paintRoomSeats();
+// Classic or Custom cards, for bot games and private rooms (quick match is always Classic)
+let cardMode=store.get('cards-mode')==='custom'?'custom':'classic';
+function paintMode(){for(const b of $('modepick').querySelectorAll('[data-mode]'))b.setAttribute('aria-checked',b.dataset.mode===cardMode?'true':'false');
+  $('modehint').textContent=cardMode==='custom'?'Adds Clear, Swap, Shield, +1 All, Wild Skip and Wild Reverse. Used for bot games and private rooms.':'The classic deck. Quick match always uses it.'}
+for(const b of $('modepick').querySelectorAll('[data-mode]'))b.onclick=()=>{cardMode=b.dataset.mode;store.set('cards-mode',cardMode);paintMode();blip(520,.04,'triangle',.03)};
+paintMode();
 
 // ---------- the deck ----------
-// 108 cards: per color one 0, two each of 1-9, Skip, Reverse and +2; then 4 Wild and 4 Wild +4
+// Classic, 108 cards: per color one 0, two each of 1-9, Skip, Reverse and +2; then 4 Wild and 4 Wild +4.
+// Custom (owner's cards, Dec 2026): the same, minus the 4 plain Wilds, plus per color one Clear, Swap, Shield and +1 All,
+// and 2 Wild Skip and 2 Wild Reverse. New cards come after the classic ones so old saves keep their ids.
 const COLORS=['r','y','g','b'],CNAME={r:'Red',y:'Yellow',g:'Green',b:'Blue'};
 const DECK=(()=>{const d=[];for(const c of COLORS){d.push({c,v:'0'});for(let k=0;k<2;k++){for(let n=1;n<=9;n++)d.push({c,v:String(n)});d.push({c,v:'skip'},{c,v:'rev'},{c,v:'d2'})}}
-  for(let k=0;k<4;k++)d.push({c:'w',v:'wild'},{c:'w',v:'w4'});return d.map((x,id)=>({...x,id}))})();
+  for(let k=0;k<4;k++)d.push({c:'w',v:'wild',only:'classic'},{c:'w',v:'w4'});
+  for(const c of COLORS)d.push({c,v:'clr',only:'custom'},{c,v:'swap',only:'custom'},{c,v:'shd',only:'custom'},{c,v:'all1',only:'custom'});
+  for(let k=0;k<2;k++)d.push({c:'w',v:'wskip',only:'custom'},{c:'w',v:'wrev',only:'custom'});
+  return d.map((x,id)=>({...x,id}))})();
+const deckFor=mode=>DECK.filter(c=>!c.only||c.only===mode).map(c=>c.id);
 const card=id=>DECK[id];
 const shuffle=a=>{for(let i=a.length-1;i>0;i--){const j=Math.random()*(i+1)|0;[a[i],a[j]]=[a[j],a[i]]}return a};
+// Clear and Swap only go on their own color (never on another Clear or Swap of a different color)
+const NOSYM=new Set(['clr','swap']);
 const ICON={skip:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round"><circle cx="12" cy="12" r="8"/><path d="M6.5 17.5l11-11"/></svg>',
-  rev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/></svg>'};
-const short=c=>c.v==='skip'?'⊘':c.v==='rev'?'⇄':c.v==='d2'?'+2':c.v==='wild'?'W':c.v==='w4'?'+4':c.v;
-function cardHTML(id,cls='',col){const c=card(id),sym=c.v==='skip'||c.v==='rev'?ICON[c.v]:c.v==='wild'?'':short(c);
+  rev:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/></svg>',
+  clr:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.6" stroke-linecap="round"><path d="M6 6l12 12M18 6L6 18"/></svg>',
+  swap:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M8 3v17l-3.5-3.5M16 21V4l3.5 3.5"/></svg>',
+  shd:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round"><path d="M12 2.5l8 3.2v5.6c0 5-3.4 8.8-8 10.2-4.6-1.4-8-5.2-8-10.2V5.7z" fill="currentColor" fill-opacity=".18"/><path d="M12 7v9M8.5 11h7" stroke-linecap="round"/></svg>'};
+ICON.wskip=ICON.skip;ICON.wrev=ICON.rev;
+const short=c=>({skip:'⊘',rev:'⇄',d2:'+2',wild:'W',w4:'+4',wskip:'⊘',wrev:'⇄',all1:'+1'})[c.v]||c.v;
+function cardHTML(id,cls='',col){const c=card(id);
+  const sym=ICON[c.v]?ICON[c.v]:c.v==='wild'?'':c.v==='all1'?'<span class="all">+1<small>ALL</small></span>':short(c);
+  const cn=['clr','swap','shd'].includes(c.v)?ICON[c.v]:short(c);
   const shown=c.c==='w'&&col?col:'';
-  return `<span class="card ${c.c} ${cls}" data-id="${id}" ${shown?`style="box-shadow:0 0 0 3px ${({r:'#e5484d',y:'#e8b520',g:'#2fa866',b:'#3b7cf0'})[shown]},0 4px 10px rgba(0,0,0,.35)"`:''}><span class="cn a">${short(c)}</span><span class="win"><span class="sym">${sym}</span></span><span class="cn b">${short(c)}</span></span>`}
-const cardName=id=>{const c=card(id);return c.c==='w'?(c.v==='w4'?'Wild +4':'Wild'):CNAME[c.c]+' '+({skip:'Skip',rev:'Reverse',d2:'+2'}[c.v]||c.v)};
+  return `<span class="card ${c.c} ${cls}" data-id="${id}" ${shown?`style="box-shadow:0 0 0 3px ${({r:'#e5484d',y:'#e8b520',g:'#2fa866',b:'#3b7cf0'})[shown]},0 4px 10px rgba(0,0,0,.35)"`:''}><span class="cn a">${cn}</span><span class="win"><span class="sym">${sym}</span></span><span class="cn b">${cn}</span></span>`}
+const WNAME={wild:'Wild',w4:'Wild +4',wskip:'Wild Skip',wrev:'Wild Reverse'};
+const VNAME={skip:'Skip',rev:'Reverse',d2:'+2',clr:'Clear',swap:'Swap',shd:'Shield',all1:'+1 All'};
+const cardName=id=>{const c=card(id);return c.c==='w'?WNAME[c.v]:CNAME[c.c]+' '+(VNAME[c.v]||c.v)};
 
 // ---------- the rules engine: runs on the host (you, against bots; the first player, online) ----------
 // players see only the public table plus their own hand
-function Engine(seats,emit){
-  const E={seats,hands:seats.map(()=>[]),deck:[],discard:[],color:null,dir:1,turn:0,called:seats.map(()=>false),catchable:-1,
-    wins:seats.map(()=>0),over:false,winner:-1,pend:null,last:null,round:0,deadline:0,stack:0};
+// E.react: someone outside their turn is being asked to Shield or allow (a Swap, or cards to draw).
+// E.chain: what's left to do once reactions are done (the rest of a +1 All, then moving the turn on).
+function Engine(seats,emit,mode){
+  const E={seats,mode:mode==='custom'?'custom':'classic',hands:seats.map(()=>[]),deck:[],discard:[],color:null,dir:1,turn:0,called:seats.map(()=>false),catchable:-1,
+    wins:seats.map(()=>0),over:false,winner:-1,pend:null,last:null,round:0,deadline:0,stack:0,stackBy:-1,react:null,chain:null};
   const nextOf=(k,steps=1)=>{let s=k;for(let i=0;i<steps;i++)s=(s+E.dir+seats.length)%seats.length;return s};
   E.nextOf=nextOf;
   function drawOne(){if(!E.deck.length){const top=E.discard.pop();E.deck=shuffle(E.discard);E.discard=[top]}return E.deck.pop()}
   E.draw=(k,n)=>{const got=[];for(let i=0;i<n;i++){const c=drawOne();if(c==null)break;E.hands[k].push(c);got.push(c)}if(E.hands[k].length!==1)E.called[k]=false;return got};
   E.top=()=>E.discard[E.discard.length-1];
-  // +2 and +4 stack: while cards are owed, only another +2 or +4 can be played on them
+  // +2 and +4 stack: while cards are owed, only another +2 or +4 (or a Shield) can be played on them
   const stacker=id=>{const v=card(id).v;return v==='d2'||v==='w4'};E.stacker=stacker;
-  E.playable=(k,id)=>{const c=card(id),t=card(E.top());if(E.stack>0)return stacker(id);return c.c==='w'||c.c===E.color||c.v===t.v};
-  E.newRound=()=>{E.round++;E.deck=shuffle(DECK.map(c=>c.id));E.hands=seats.map(()=>[]);E.discard=[];E.over=false;E.winner=-1;E.pend=null;E.catchable=-1;E.called=seats.map(()=>false);E.dir=1;E.stack=0;
+  const shields=k=>E.hands[k].filter(id=>card(id).v==='shd');E.shields=shields;
+  // the Shield to use when blocking: the color you hold most of
+  E.bestShield=k=>{const sh=shields(k);if(!sh.length)return null;const n=c=>E.hands[k].filter(x=>card(x).c===c).length;return sh.slice().sort((a,b)=>n(card(b).c)-n(card(a).c))[0]};
+  E.playable=(k,id)=>{const c=card(id),t=card(E.top());
+    if(E.stack>0)return stacker(id)||c.v==='shd';
+    if(c.c==='w'||c.c===E.color)return true;
+    if(NOSYM.has(c.v)||NOSYM.has(t.v))return false;
+    return c.v===t.v};
+  E.newRound=()=>{E.round++;E.deck=shuffle(deckFor(E.mode));E.hands=seats.map(()=>[]);E.discard=[];E.over=false;E.winner=-1;E.pend=null;E.catchable=-1;E.called=seats.map(()=>false);E.dir=1;E.stack=0;E.stackBy=-1;E.react=null;E.chain=null;
     for(let i=0;i<7;i++)for(let k=0;k<seats.length;k++)E.hands[k].push(E.deck.pop());
     // flip until a number card shows
     let c;do{c=E.deck.pop();if(card(c).v.length>1||card(c).c==='w'){E.deck.unshift(c);c=null}}while(c==null);
-    E.discard.push(c);E.color=card(c).c;E.turn=(E.round-1)%seats.length;E.last={k:-1,a:'start'};startTurn();emit()};
+    E.discard.push(c);E.color=card(c).c;E.turn=(E.round-1)%seats.length;E.last={k:-1,a:'start',mode:E.mode};startTurn();emit()};
   function startTurn(){E.deadline=Date.now()+30000}
   function advance(steps){E.turn=nextOf(E.turn,steps);E.pend=null;startTurn();
-    // the next player owes cards and has no +2 or +4 to pass them on: they draw them all and lose their turn
-    if(E.stack>0&&!E.hands[E.turn].some(stacker)){const v=E.turn,n=E.stack;E.stack=0;E.draw(v,n);if(E.last){E.last.hit=v;E.last.n=n}E.turn=nextOf(v);startTurn()}}
+    // the next player owes cards and has no +2, +4 or Shield: they draw them all and lose their turn
+    if(E.stack>0&&!E.hands[E.turn].some(stacker)&&!shields(E.turn).length){const v=E.turn,n=E.stack;E.stack=0;E.draw(v,n);if(E.last){E.last.hit=v;E.last.n=n}E.turn=nextOf(v);startTurn()}}
+  const hits=(v,n)=>{if(E.last)(E.last.hits=E.last.hits||[]).push([v,n])};
+  // v has to draw n because of `by`: a player holding a Shield is asked first
+  function askHit(v,by,n){if(shields(v).length){E.react={kind:'hit',to:v,by,n,deadline:Date.now()+10000};return}
+    E.draw(v,n);if(E.catchable===v)E.catchable=-1;hits(v,n)}
+  function doSwap(a,b){[E.hands[a],E.hands[b]]=[E.hands[b],E.hands[a]];
+    // nobody gets caught over a hand they were just handed
+    for(const x of [a,b]){E.called[x]=E.hands[x].length===1;if(E.catchable===x)E.catchable=-1}}
+  // carry on once nobody is being asked anything
+  function resume(){while(!E.react&&E.chain&&!E.over){const ch=E.chain;
+    if(ch.all&&ch.all.left.length){askHit(ch.all.left.shift(),ch.all.by,1);continue}
+    E.chain=null;advance(ch.steps)}}
+  function win(k){E.over=true;E.winner=k;E.wins[k]++;E.catchable=-1;E.react=null;E.chain=null;E.stack=0}
+  // a card leaving k's hand onto the pile (also used for Shields played outside your turn)
+  function lay(k,id,color){E.hands[k].splice(E.hands[k].indexOf(id),1);E.discard.push(id);E.color=color;
+    if(E.hands[k].length===1&&!E.called[k])E.catchable=k;
+    if(E.hands[k].length!==1&&E.hands[k].length!==0)E.called[k]=false}
   // a player acting closes the window for catching whoever just went to one card
   function closeCatch(k){if(E.catchable>=0&&k!==E.catchable)E.catchable=-1}
   E.act=(k,a)=>{
     if(E.over&&a.a!=='call')return false;
     if(a.a==='call'){if(E.hands[k].length>2||E.called[k])return false;E.called[k]=true;if(E.catchable===k)E.catchable=-1;E.last={k,a:'call'};emit();return true}
     if(a.a==='catch'){const t=a.target;if(E.catchable!==t||t===k||E.hands[t].length!==1)return false;E.catchable=-1;E.draw(t,2);E.last={k,a:'catch',t};emit();return true}
+    // answering a Swap or an attack
+    if(E.react){const r=E.react;if(k!==r.to)return false;
+      if(a.a==='shield'){const id=a.id!=null?a.id:E.bestShield(k);if(id==null||!E.hands[k].includes(id)||card(id).v!=='shd')return false;
+        closeCatch(k);E.react=null;lay(k,id,card(id).c);E.last={k,a:'block',id,vs:r.kind,by:r.by,n:r.n,color:E.color};
+        if(!E.hands[k].length){win(k);emit();return true}
+        if(r.kind==='hit')askHit(r.by,k,r.n);   // it bounces back to whoever sent it
+        resume();emit();return true}
+      if(a.a==='allow'){E.react=null;
+        if(r.kind==='swap'){doSwap(r.by,k);E.last={k:r.by,a:'swapped',t:k}}
+        else{E.draw(k,r.n);if(E.catchable===k)E.catchable=-1;E.last={k,a:'take',n:r.n}}
+        resume();emit();return true}
+      return false}
     if(k!==E.turn)return false;
     if(a.a==='play'){const id=a.id;if(!E.hands[k].includes(id))return false;if(E.pend&&E.pend!==id)return false;if(!E.playable(k,id))return false;
       const c=card(id);if(c.c==='w'&&!COLORS.includes(a.color))return false;
+      let target=null;
+      if(c.v==='swap'){target=seats.length===2?1-k:a.target;if(!(target>=0&&target<seats.length&&target!==k))return false}
       closeCatch(k);
-      E.hands[k].splice(E.hands[k].indexOf(id),1);E.discard.push(id);E.color=c.c==='w'?a.color:c.c;E.last={k,a:'play',id,color:E.color};
-      if(E.hands[k].length===1&&!E.called[k])E.catchable=k;
-      if(E.hands[k].length!==1&&E.hands[k].length!==0)E.called[k]=false;
-      if(!E.hands[k].length){E.over=true;E.winner=k;E.wins[k]++;E.catchable=-1;emit();return true}
+      // Clear: every other card of its color goes down with it (their effects don't count)
+      let cleared=0;
+      if(c.v==='clr'){const same=E.hands[k].filter(x=>x!==id&&card(x).c===c.c);cleared=same.length;E.hands[k]=E.hands[k].filter(x=>!same.includes(x));E.discard.push(...same)}
+      lay(k,id,c.c==='w'?a.color:c.c);E.last={k,a:'play',id,color:E.color};if(cleared)E.last.cleared=cleared;
+      if(!E.hands[k].length){win(k);emit();return true}
+      // a Shield on your own turn while cards are owed sends them back to whoever added last
+      if(c.v==='shd'&&E.stack>0){const n=E.stack,by=E.stackBy;E.stack=0;E.stackBy=-1;E.last={k,a:'block',id,vs:'stack',by,n,color:E.color};
+        E.chain={steps:1};askHit(by,k,n);resume();emit();return true}
       let steps=1;
-      if(c.v==='skip')steps=2;
-      else if(c.v==='rev'){E.dir*=-1;if(seats.length===2)steps=2}
-      else if(c.v==='d2'||c.v==='w4'){E.stack+=c.v==='d2'?2:4;E.last.stack=E.stack}
+      if(c.v==='skip'||c.v==='wskip')steps=2;
+      else if(c.v==='rev'||c.v==='wrev'){E.dir*=-1;if(seats.length===2)steps=2}
+      else if(c.v==='d2'||c.v==='w4'){E.stack+=c.v==='d2'?2:4;E.stackBy=k;E.last.stack=E.stack}
+      else if(c.v==='swap'){E.last.target=target;E.chain={steps:1};
+        if(shields(target).length)E.react={kind:'swap',to:target,by:k,deadline:Date.now()+10000};
+        else{doSwap(k,target);E.last.swapped=true}
+        resume();emit();return true}
+      else if(c.v==='all1'){const left=[];for(let s=nextOf(k);s!==k;s=nextOf(s))left.push(s);E.chain={steps:1,all:{by:k,left}};resume();emit();return true}
       advance(steps);emit();return true}
+    if(E.react)return false;
     if(a.a==='draw'){if(E.pend!=null)return false;closeCatch(k);
       // owing cards: drawing takes them all and ends the turn
-      if(E.stack>0){const n=E.stack;E.stack=0;E.draw(k,n);E.last={k,a:'take',n};advance(1);emit();return true}
+      if(E.stack>0){const n=E.stack;E.stack=0;E.stackBy=-1;E.draw(k,n);E.last={k,a:'take',n};advance(1);emit();return true}
       const [id]=E.draw(k,1);E.last={k,a:'draw'};
       if(id!=null&&E.playable(k,id)){E.pend=id;E.deadline=Date.now()+15000}else advance(1);emit();return true}
     if(a.a==='keep'){if(E.pend==null)return false;E.last={k,a:'keep'};advance(1);emit();return true}
     return false};
   // what everyone may see
   E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,count:E.hands[k].length,called:E.called[k],wins:E.wins[k],gone:!!s.gone})),
-    top:E.top(),color:E.color,dir:E.dir,turn:E.turn,catchable:E.catchable,deck:E.deck.length,stack:E.stack,over:E.over,winner:E.winner,last:E.last,round:E.round,left:Math.max(0,E.deadline-Date.now())});
+    mode:E.mode,react:E.react?{kind:E.react.kind,to:E.react.to,by:E.react.by,n:E.react.n}:null,
+    top:E.top(),color:E.color,dir:E.dir,turn:E.turn,catchable:E.catchable,deck:E.deck.length,stack:E.stack,over:E.over,winner:E.winner,last:E.last,round:E.round,
+    left:Math.max(0,(E.react?E.react.deadline:E.deadline)-Date.now())});
   E.handOf=k=>({cards:E.hands[k].slice(),pend:k===E.turn?E.pend:null});
   return E}
 
@@ -419,15 +530,19 @@ function Engine(seats,emit){
 // Easy plays any card that fits and often forgets to call its last card.
 // Normal holds on to wild cards, follows the color it has most of, and punishes players who are nearly out.
 // Hard also picks colors to starve the next player and catches forgotten last cards quickly.
+// Custom cards: Swap goes to whoever has the fewest cards (only when that helps), Clear is worth more the more it clears,
+// Shields are saved for blocking.
 const BOT={easy:{forget:.4,catchP:.25,catchMs:[1800,2800]},normal:{forget:.15,catchP:.55,catchMs:[1100,1900]},hard:{forget:0,catchP:.9,catchMs:[500,1000]}};
 function botChoose(E,k,lvl){
   const hand=E.hands[k],ok=(E.pend!=null?[E.pend]:hand).filter(id=>E.playable(k,id));
   if(!ok.length)return null;
-  const rnd=a=>a[Math.random()*a.length|0];
+  const rnd=a=>a[Math.random()*a.length|0],n=E.seats.length;
+  const others=[];for(let s=0;s<n;s++)if(s!==k)others.push(s);
+  const fewest=others.slice().sort((a,b)=>E.hands[a].length-E.hands[b].length)[0];
   const count={r:0,y:0,g:0,b:0};for(const id of hand){const c=card(id);if(c.c!=='w')count[c.c]++}
   const bestColor=()=>{let b='r';for(const c of COLORS)if(count[c]>count[b]||(count[c]===count[b]&&Math.random()<.3))b=c;return b};
-  if(lvl==='easy'){const id=rnd(ok);return {id,color:card(id).c==='w'?rnd(COLORS):undefined}}
-  const nxt=E.nextOf(k),nextLow=E.hands[nxt].length<=2;
+  if(lvl==='easy'){const id=rnd(ok);return {id,color:card(id).c==='w'?rnd(COLORS):undefined,target:card(id).v==='swap'?rnd(others):undefined}}
+  const nxt=E.nextOf(k),nextLow=E.hands[nxt].length<=2,anyLow=others.some(s=>E.hands[s].length<=2);
   let best=null,bv=-1e9;
   for(const id of ok){const c=card(id);let v=0;
     if(c.c==='w')v-=c.v==='w4'?(nextLow?-8:6):4;           // keep wilds for when they're needed
@@ -435,11 +550,19 @@ function botChoose(E,k,lvl){
     if(c.v==='d2'||c.v==='skip'||c.v==='rev')v+=nextLow?6:1;
     if(c.v==='d2'&&nextLow)v+=4;
     if(/^\d$/.test(c.v))v+=+c.v*.1;
+    if(c.v==='clr')v+=(count[c.c]-1)*3;
+    if(c.v==='swap'){const gain=hand.length-1-E.hands[fewest].length;v+=gain>0?gain*2.5:-20}
+    if(c.v==='all1')v+=2+(anyLow?3:0);
+    if(c.v==='shd')v+=E.stack>0?(lvl==='hard'?12:3):-6;  // a Shield is for blocking
     if(lvl==='hard'&&hand.length<=3&&c.c!=='w')v+=2;      // empty the hand while it's short
     v+=Math.random()*(lvl==='hard'?.5:2);
     if(v>bv){bv=v;best=id}}
   let color;if(card(best).c==='w'){color=bestColor();if(count[color]===0)color=rnd(COLORS)}
-  return {id:best,color}}
+  return {id:best,color,target:card(best).v==='swap'?fewest:undefined}}
+// a bot being asked to block: Swaps only when the swap is bad for it; attacks almost always
+function botReact(E,lvl){const r=E.react,k=r.to;
+  if(r.kind==='swap'){const bad=E.hands[r.by].length>E.hands[k].length;return lvl==='easy'?Math.random()<.5:bad}
+  return lvl==='easy'?Math.random()<.6:true}
 
 // ---------- running a game ----------
 // mode 'bots': everything runs here. mode 'host': runs here and sends each player their view.
@@ -448,7 +571,7 @@ let G=null;
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
   const seats=[{name:myName,av:p?p.av:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
-  G={mode:'bots',me:0,link:null};G.E=Engine(seats,()=>onEngine());showGame();G.E.newRound()}
+  G={mode:'bots',me:0,link:null};G.E=Engine(seats,()=>onEngine(),cardMode);showGame();G.E.newRound()}
 $('playbots').onclick=startBots;
 function onEngine(resend){
   // host: send everyone the public table and their own hand
@@ -460,23 +583,27 @@ function runBots(){if(!G||!G.E)return;const E=G.E;
   if(E.catchable>=0){for(let k=0;k<E.seats.length;k++){const s=E.seats[k];if(!s.bot||k===E.catchable)continue;const b=BOT[s.bot];
     if(Math.random()<b.catchP){const t=E.catchable,ms=b.catchMs[0]+Math.random()*(b.catchMs[1]-b.catchMs[0]);const gg=G;botTimers.push(setTimeout(()=>{if(G===gg&&E.catchable===t)E.act(k,{a:'catch',target:t})},ms))}}}
   if(E.over)return;
+  if(E.react){const r=E.react,rs=E.seats[r.to];if(!rs.bot)return;clearTimeout(G.botReact);const gg=G;
+    G.botReact=setTimeout(()=>{if(G!==gg||E.react!==r)return;E.act(r.to,botReact(E,rs.bot)?{a:'shield'}:{a:'allow'})},900+Math.random()*700);return}
   const k=E.turn,s=E.seats[k];if(!s.bot)return;
   clearTimeout(G.botTurn);const gg=G,rd=E.round,tk=E.turn,pend=E.pend;
-  G.botTurn=setTimeout(()=>{if(G!==gg||E.over||E.turn!==tk||E.round!==rd||E.pend!==pend)return;
+  G.botTurn=setTimeout(()=>{if(G!==gg||E.over||E.react||E.turn!==tk||E.round!==rd||E.pend!==pend)return;
     const ch=botChoose(E,k,s.bot);
     if(!ch){if(E.pend!=null)E.act(k,{a:'keep'});else E.act(k,{a:'draw'});return}
     if(E.pend!=null&&s.bot==='easy'&&Math.random()<.3){E.act(k,{a:'keep'});return}
     // a bot about to go down to one card calls it (unless it forgets)
     if(E.hands[k].length===2&&Math.random()>=BOT[s.bot].forget)E.act(k,{a:'call'});
-    E.act(k,{a:'play',id:ch.id,color:ch.color})},(E.pend!=null?1000:1300)+Math.random()*800)}
+    E.act(k,{a:'play',id:ch.id,color:ch.color,target:ch.target})},(E.pend!=null?1000:1300)+Math.random()*800)}
 // a human who runs out of time draws (or keeps what they drew)
-setInterval(()=>{if(!G||!G.E||G.mode==='bots')return;const E=G.E;if(E.over)return;const s=E.seats[E.turn];if(s.bot)return;
+setInterval(()=>{if(!G||!G.E||G.mode==='bots')return;const E=G.E;if(E.over)return;
+  if(E.react){if(!E.seats[E.react.to].bot&&Date.now()>E.react.deadline)E.act(E.react.to,{a:'allow'});return}
+  const s=E.seats[E.turn];if(s.bot)return;
   if(Date.now()>E.deadline){if(E.pend!=null)E.act(E.turn,{a:'keep'});else E.act(E.turn,{a:'draw'})}},1000);
 // my own moves: straight into the engine, or sent to the host
 function act(a){if(!G)return;if(G.E)G.E.act(G.me,a);else G.link.send({to:0,m:{t:'act',a}})}
 
 // ---------- drawing the table ----------
-let V=null,H={cards:[],pend:null},prevTop=null,prevCounts=[],sel=null,sentId=null,myFly=null;
+let V=null,H={cards:[],pend:null},prevTop=null,prevCounts=[],sel=null,sentId=null,myFly=null,sentExtra=new Set();
 const COLHEX={r:'#e5484d',y:'#e8b520',g:'#2fa866',b:'#3b7cf0'};
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const EASE='cubic-bezier(.25,.8,.3,1)';
@@ -503,7 +630,7 @@ const newRoundDir=v=>G.pileRound!==v.round;
 const oppTile=k=>$('opps').querySelector(`.opp[data-k="${k}"]`);
 function show(pub,hand){V=pub;H=hand||H;render()}
 function render(){
-  if(!G||!V)return;const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over;
+  if(!G||!V)return;const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over&&!V.react;
   // the others, in turn order after you
   const order=[];for(let i=1;i<n;i++)order.push((me+i*1)%n);
   $('opps').innerHTML=order.map(k=>{const s=V.seats[k];const av=s.av!=null&&window.Acct?Acct.avatar(s.av,34):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
@@ -523,7 +650,8 @@ function render(){
       if(l&&l.a==='play'&&l.id===V.top){let from=null;
         if(l.k===me){const el=$('hand').querySelector(`.card[data-id="${l.id}"]`);if(el)from=el.getBoundingClientRect()}
         else{const t=oppTile(l.k);if(t)from=cardBox(t.getBoundingClientRect(),42,62)}
-        if(from)fl=flyCard(cardHTML(V.top,'big',V.color),from,$('discard').getBoundingClientRect(),{rot,r0:randRot()*2})}}
+        if(from)fl=flyCard(cardHTML(V.top,'big',V.color),from,$('discard').getBoundingClientRect(),{rot,r0:randRot()*2});
+        if(from&&l.cleared&&l.k!==me)for(let i=0;i<Math.min(5,l.cleared);i++){const f2=flyCard('<span class="card back"><span class="win"></span></span>',from,$('discard').getBoundingClientRect(),{delay:(i+1)*70,o1:0});f2.a.finished.then(()=>f2.w.remove()).catch(()=>f2.w.remove())}}}
     const pc=pushDiscard(V.top,V.color,rot,!!fl);
     if(fl)fl.a.finished.then(()=>{pc.style.visibility='';fl.w.remove();blip(520,.05,'triangle',.05)}).catch(()=>{pc.style.visibility='';fl.w.remove()});
     else blip(520,.05,'triangle',.05);
@@ -531,7 +659,10 @@ function render(){
   $('discard').querySelector('.swatch').style.background=COLHEX[V.color];
   // other players drawing: card backs fly from the deck to their seat
   const deckR=$('drawpile').querySelector('.card').getBoundingClientRect();
-  if(!newRound)V.seats.forEach((s,k)=>{if(k===me)return;const was=prevCounts[k];if(was==null||s.count<=was)return;const t=oppTile(k);if(!t)return;
+  // a swap just happened: no cards came from the deck, so skip those flights
+  const l0=V.last,swapKey=l0&&((l0.a==='play'&&l0.swapped)||l0.a==='swapped')?JSON.stringify(l0):null,freshSwap=swapKey&&swapKey!==G.swapSeen;
+  if(freshSwap){G.swapSeen=swapKey;const a=l0.k,b=l0.a==='swapped'?l0.t:l0.target;G.swapFrom=a===me?b:b===me?a:null}else G.swapFrom=null;
+  if(!newRound&&!freshSwap)V.seats.forEach((s,k)=>{if(k===me)return;const was=prevCounts[k];if(was==null||s.count<=was)return;const t=oppTile(k);if(!t)return;
     const mini=t.querySelector('.ct i'),to=cardBox((mini||t).getBoundingClientRect(),28,42);
     for(let i=0;i<Math.min(4,s.count-was);i++){const f=flyCard('<span class="card back"><span class="win"></span></span>',deckR,to,{delay:i*110,dur:380,o1:.2});f.a.finished.then(()=>f.w.remove()).catch(()=>f.w.remove())}});
   prevCounts=V.seats.map(s=>s.count);
@@ -539,7 +670,8 @@ function render(){
   const canDraw=myTurn&&H.pend==null;$('drawpile').classList.toggle('can',canDraw);$('drawpile').disabled=!canDraw;
   // my hand
   if(sentId!=null&&!H.cards.includes(sentId))sentId=null;
-  const cards=H.cards.filter(id=>id!==sentId).sort((a,b)=>{const A=card(a),B=card(b),o='rygbw';return o.indexOf(A.c)-o.indexOf(B.c)||String(A.v).localeCompare(String(B.v),undefined,{numeric:true})});
+  for(const x of [...sentExtra])if(!H.cards.includes(x)||sentId==null)sentExtra.delete(x);
+  const cards=H.cards.filter(id=>id!==sentId&&!sentExtra.has(id)).sort((a,b)=>{const A=card(a),B=card(b),o='rygbw';return o.indexOf(A.c)-o.indexOf(B.c)||String(A.v).localeCompare(String(B.v),undefined,{numeric:true})});
   const okSet=new Set(myTurn&&sentId==null?cards.filter(id=>(H.pend==null||id===H.pend)&&playableLocal(id)):[]);
   G.okSet=okSet;
   if(myTurn&&H.pend!=null&&okSet.has(H.pend))sel=H.pend;
@@ -554,7 +686,7 @@ function render(){
     el.onclick=()=>tapCard(id);
     if(RM.matches)continue;
     if(o){const dx=o[0]-(el.offsetLeft-handEl.scrollLeft),dy=o[1]-el.offsetTop;if(Math.abs(dx)+Math.abs(dy)>1)el.animate([{transform:`translate(${dx}px,${dy}px)`},{transform:'none'}],{duration:280,easing:EASE})}
-    else{const r=el.getBoundingClientRect(),[dx0,dy0]=center(deckR),[x,y]=center(r);
+    else{const r=el.getBoundingClientRect(),src=G.swapFrom!=null&&oppTile(G.swapFrom)?oppTile(G.swapFrom).getBoundingClientRect():deckR,[dx0,dy0]=center(src),[x,y]=center(r);
       el.animate([{transform:`translate(${dx0-x}px,${dy0-y}px) scale(1.3) rotate(-10deg)`,opacity:0},{opacity:1,offset:.15},{transform:'none',opacity:1}],
         {duration:450,delay:nNew*(dealing?55:120),easing:EASE,fill:'backwards'});nNew++}}
   $('discard').classList.toggle('target',sel!=null);
@@ -562,6 +694,8 @@ function render(){
   const mine=V.seats[me];
   $('lastcard').hidden=!(!V.over&&!mine.called&&(H.cards.length===1&&V.catchable===me||H.cards.length===2&&myTurn&&okSet.size>0));
   $('keep').hidden=!(myTurn&&H.pend!=null);
+  const asked=!V.over&&V.react&&V.react.to===me;$('react').hidden=!asked;
+  if(asked){$('shieldbtn').innerHTML=ICON.shd+'<span>Block with Shield</span>';$('allowbtn').textContent=V.react.kind==='swap'?'Swap hands':'Draw '+V.react.n}
   // status
   const st=$('status'),who=k=>k===me?'You':V.seats[k].name;
   if(V.over){const w=V.winner;st.textContent=w===me?'You win the round!':who(w)+' wins the round';st.className='status '+(w===me?'win':'lose');
@@ -569,20 +703,28 @@ function render(){
     $('again').hidden=!(G.mode!=='guest');$('sub').textContent=G.mode==='guest'?'Waiting for the host to start the next round…':'';
     if(G.lastRecorded!==V.round){G.lastRecorded=V.round;if(window.Acct)Acct.record('cards',G.mode==='bots'?'bots':'online',w===me?'w':'l');if(G.mode!=='bots'&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:w,token:t})}).catch(()=>{})});if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}}
   else{st.className='status';$('actions').hidden=true;$('sub').textContent='';
-    st.textContent=myTurn?(H.pend!=null?'Play the card you drew?':V.stack>0?`Stack a +2 or +4, or draw ${V.stack}`:'Your turn'):V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
-    $('substatus').textContent=describe(V.last,me)}
+    const rq=V.react;
+    st.textContent=rq?(rq.to===me?(rq.kind==='swap'?`${V.seats[rq.by].name} wants to swap hands with you`:`${V.seats[rq.by].name} is making you draw ${rq.n}`):`Waiting for ${V.seats[rq.to].name}…`)
+      :myTurn?(H.pend!=null?'Play the card you drew?':V.stack>0?(V.mode==='custom'?`Stack a +2 or +4, Shield, or draw ${V.stack}`:`Stack a +2 or +4, or draw ${V.stack}`):'Your turn'):V.seats[V.turn].name+(V.seats[V.turn].bot?' is thinking…':"'s turn");
+    $('substatus').innerHTML=[].concat(describe(V.last,me)).filter(Boolean).map(t=>'<span>'+esc(t)+'</span>').join(' ')}
   // turn timer (online only)
   const timed=G.mode!=='bots'&&!V.over;$('timer').hidden=!timed;
-  if(timed){const bar=$('timerbar'),left=V.left||0,tot=H.pend!=null&&V.turn===me?15000:30000;bar.style.transition='none';bar.style.transform=`scaleX(${Math.min(1,left/tot)})`;bar.offsetWidth;bar.style.transition=`transform ${left}ms linear`;bar.style.transform='scaleX(0)'}}
+  if(timed){const bar=$('timerbar'),left=V.left||0,tot=V.react?10000:H.pend!=null&&V.turn===me?15000:30000;bar.style.transition='none';bar.style.transform=`scaleX(${Math.min(1,left/tot)})`;bar.offsetWidth;bar.style.transition=`transform ${left}ms linear`;bar.style.transform='scaleX(0)'}}
 function describe(l,me){if(!l)return '';const who=k=>k===me?'You':V.seats[k].name;
-  if(l.a==='play'){const c=card(l.id);let t=`${who(l.k)} played ${cardName(l.id)}`;if(c.c==='w')t+=` → ${CNAME[l.color]}`;if(l.hit!=null)t+=`. ${who(l.hit)} ${l.hit===me?'draw':'draws'} ${l.n}`;else if(l.stack)t+=` (${l.stack} cards owed)`;return t+'.'}
-  if(l.a==='take')return `${who(l.k)} ${l.k===me?'draw':'draws'} ${l.n}.`;
+  const drawn=h=>(h||[]).map(([v,n])=>`${who(v)} ${v===me?'draw':'draws'} ${n}.`);
+  if(l.a==='play'){const c=card(l.id);let t=`${who(l.k)} played ${cardName(l.id)}`;if(c.c==='w')t+=` → ${CNAME[l.color]}`;
+    if(l.cleared)t+=` and cleared ${l.cleared} more ${l.cleared===1?'card':'cards'}`;
+    if(l.swapped)t+=` and swapped hands with ${l.target===me?'you':V.seats[l.target].name}`;
+    if(l.hit!=null)return [t+'.',`${who(l.hit)} ${l.hit===me?'draw':'draws'} ${l.n}.`,...drawn(l.hits)];if(l.stack)t+=` (${l.stack} cards owed)`;return [t+'.',...drawn(l.hits)]}
+  if(l.a==='block')return [`${who(l.k)} blocked ${l.vs==='swap'?'the swap':'it'} with ${cardName(l.id)}.`,...drawn(l.hits)];
+  if(l.a==='swapped')return `${who(l.k)} swapped hands with ${l.t===me?'you':V.seats[l.t].name}.`;
+  if(l.a==='take')return [`${who(l.k)} ${l.k===me?'draw':'draws'} ${l.n}.`,...drawn(l.hits)];
   if(l.a==='draw')return who(l.k)+(l.k===me?' drew a card.':' drew a card.');
   if(l.a==='keep')return who(l.k)+(l.k===me?' kept the card.':' kept the card.');
   if(l.a==='call')return who(l.k)+(l.k===me?' called last card!':' called last card!');
   if(l.a==='catch')return `${who(l.k)} caught ${l.t===me?'you':V.seats[l.t].name}! +2 cards.`;
-  if(l.a==='start')return 'New round. Match the top card.';return ''}
-function playableLocal(id){const c=card(id),t=card(V.top);if(V.stack>0)return c.v==='d2'||c.v==='w4';return c.c==='w'||c.c===V.color||c.v===t.v}
+  if(l.a==='start')return l.mode==='custom'?'New round with custom cards. Match the top card.':'New round. Match the top card.';return ''}
+function playableLocal(id){const c=card(id),t=card(V.top);if(V.react)return false;if(V.stack>0)return c.v==='d2'||c.v==='w4'||c.v==='shd';if(c.c==='w'||c.c===V.color)return true;if(NOSYM.has(c.v)||NOSYM.has(t.v))return false;return c.v===t.v}
 let picking=null;
 // tap a card to pick it up; tap it again (or the pile) to play it
 function tapCard(id){if(!G||!G.okSet||!G.okSet.has(id))return;
@@ -591,9 +733,17 @@ function tapCard(id){if(!G||!G.okSet||!G.okSet.has(id))return;
 function paintSel(){for(const el of $('hand').querySelectorAll('.card'))el.classList.toggle('sel',+el.dataset.id===sel);$('discard').classList.toggle('target',sel!=null)}
 function playSel(){if(sel==null)return;const id=sel,c=card(id);
   if(c.c==='w'){picking=id;$('colorpick').showModal();return}
+  if(c.v==='swap'&&V.seats.length>2){pickTarget(id);return}
   launch(id)}
+// Swap: choose who to trade with (with two players it's always the other one)
+function pickTarget(id){const me=G.me,n=V.seats.length;let html='';
+  for(let i=1;i<n;i++){const k=(me+i)%n,s=V.seats[k];html+=`<button type="button" data-k="${k}">${esc(s.name)}<span>${s.count} ${s.count===1?'card':'cards'}</span></button>`}
+  $('targets').innerHTML=html;
+  for(const b of $('targets').querySelectorAll('button'))b.onclick=()=>{$('targetpick').close();launch(id,null,+b.dataset.k)};
+  $('targetpick').showModal()}
+$('targetpick').addEventListener('click',e=>{if(e.target===$('targetpick'))$('targetpick').close()});
 // send the card flying to the pile straight away, then tell the game
-function launch(id,color){
+function launch(id,color,target){
   const el=$('hand').querySelector(`.card[data-id="${id}"]`),to=$('discard').getBoundingClientRect();
   const from=el?el.getBoundingClientRect():cardBox($('hand').getBoundingClientRect(),62,92);
   const c=card(id),rot=randRot(),f=flyCard(cardHTML(id,'big',c.c==='w'?color:null),from,to,{rot});
@@ -601,7 +751,10 @@ function launch(id,color){
   // if the move never lands (it was refused, or the connection dropped), put the card back
   myFly={id,rot,w:f.w,a:f.a,t:setTimeout(()=>{if(myFly&&myFly.id===id){myFly.w.remove();myFly=null;sentId=null;render()}},4000)};
   sentId=id;sel=null;
-  act(color?{a:'play',id,color}:{a:'play',id});
+  // Clear: the rest of that color goes with it
+  if(c.v==='clr'){let i=0;for(const x of H.cards){if(x===id||card(x).c!==c.c)continue;const e2=$('hand').querySelector(`.card[data-id="${x}"]`);if(!e2)continue;
+    const f2=flyCard(cardHTML(x,'big'),e2.getBoundingClientRect(),to,{rot:randRot(),delay:++i*60,o1:0});sentExtra.add(x);f2.a.finished.then(()=>f2.w.remove()).catch(()=>f2.w.remove())}}
+  const m={a:'play',id};if(color)m.color=color;if(target!=null)m.target=target;act(m);
   if(G&&G.mode==='guest')render()}
 for(const b of document.querySelectorAll('#colorpick [data-c]'))b.onclick=()=>{$('colorpick').close();if(picking!=null)launch(picking,b.dataset.c);picking=null};
 $('colorpick').addEventListener('cancel',()=>{picking=null});
@@ -610,13 +763,15 @@ $('colorpick').addEventListener('click',e=>{if(e.target===$('colorpick')){$('col
 $('drawpile').onclick=()=>{sel=null;act({a:'draw'});blip(380,.05,'triangle',.04)};
 $('discard').onclick=()=>{if(sel!=null)playSel()};
 $('keep').onclick=()=>act({a:'keep'});
+$('shieldbtn').onclick=()=>{act({a:'shield'});blip(700,.1,'triangle',.06)};
+$('allowbtn').onclick=()=>act({a:'allow'});
 $('lastcard').onclick=()=>{act({a:'call'});blip(880,.12,'triangle',.07)};
 $('again').onclick=()=>{if(!G||!G.E)return;G.E.newRound()};
 
 // ---------- screens ----------
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('main').classList.add('wide');prevTop=null;prevCounts=[];sel=null;sentId=null;if(myFly){clearTimeout(myFly.t);myFly.w.remove();myFly=null}if(G)G.pileRound=null}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');$('main').classList.remove('wide');hello()}
-function leaveGame(){if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd('cards');if(window.Rejoin&&G&&G.mode!=='bots'){Rejoin.end();Rejoin.away(null)}if(G){clearTimeout(G.botTurn);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
+function leaveGame(){try{$('targetpick').close()}catch(e){}if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd('cards');if(window.Rejoin&&G&&G.mode!=='bots'){Rejoin.end();Rejoin.away(null)}if(G){clearTimeout(G.botTurn);clearTimeout(G.botReact);botTimers.forEach(clearTimeout);botTimers=[];if(G.link)G.link.close(true);if(G.tid)api('leave',{tid:G.tid}).catch(()=>{})}G=null;V=null;toMenu()}
 $('leave2').onclick=leaveGame;
 $('backbtn').addEventListener('click',async e=>{if(!$('game').hidden||!$('lobby').hidden){e.preventDefault();if(!$('lobby').hidden){leaveLobby();return}
   // an online game that's still going: ask first
@@ -676,7 +831,7 @@ function beginOnline(j,botLv){
   if(j.host){
     const seats=[];for(let k=0;k<j.seats;k++){const p=j.players[k];
       if(p)seats.push({name:p.name,av:p.av});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
-    G.E=Engine(seats,()=>onEngine());G.E.newRound()}}
+    G.E=Engine(seats,()=>onEngine(),j.kind==='room'?cardMode:'classic');G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){
     if(m.t==='act'&&e.from>0&&G.E.seats[e.from]&&!G.E.seats[e.from].bot)G.E.act(e.from,m.a);
@@ -702,7 +857,8 @@ setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
-const ENG=['hands','deck','discard','color','dir','turn','called','catchable','wins','over','winner','pend','last','round','deadline','stack'];
+const ENG=['mode','hands','deck','discard','color','dir','turn','called','catchable','wins','over','winner','pend','last','round','deadline','stack','stackBy','react','chain'];
+const loadEng=(E,S)=>{for(const k of ENG)if(S[k]!==undefined)E[k]=S[k];if(E.mode!=='custom')E.mode='classic'};
 function enaSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
   const st={mode:G.mode,me:G.me,tid:G.tid,cur:G.link.cur,lastRecorded:G.lastRecorded};
@@ -716,17 +872,17 @@ setInterval(botSaveNow,2000);addEventListener('pagehide',botSaveNow);document.ad
 const _onEngine=onEngine;onEngine=function(r){_onEngine(r);enaSave();botSaveNow()};
 $('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()},true);
 // local tests only
-if(location.hostname==='localhost'&&/[?&]enatest=1/.test(location.search))window.__ena={get G(){return G},get V(){return V},get H(){return H}};
+if(location.hostname==='localhost'&&/[?&]enatest=1/.test(location.search))window.__ena={get G(){return G},get V(){return V},get H(){return H},DECK,emit:()=>onEngine()};
 (()=>{if(!window.Rejoin)return;const R=Rejoin.load('cards');
   if(!R){if(Rejoin.expired&&$('note'))$('note').textContent='Your last game ended while you were away.';return}
   const S=R.state;PID=R.pid;try{sessionStorage.setItem('games-pid',PID)}catch(e){}if(R.myName)myName=R.myName;
   G={mode:S.mode,me:S.me,tid:S.tid,lastRecorded:S.lastRecorded};showGame();Rejoin.track(R);
-  if(S.mode==='host'){G.E=Engine(S.seats,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];G.link=netLink(S.tid,S.cur);onEngine()}
+  if(S.mode==='host'){G.E=Engine(S.seats,()=>onEngine());loadEng(G.E,S.E);G.link=netLink(S.tid,S.cur);onEngine()}
   else{V=S.V;H=S.H||{cards:[]};G.link=netLink(S.tid,S.cur);render()}})();
 
 (()=>{if(!window.Rejoin||!Rejoin.botLoad||G)return;const S=Rejoin.botLoad('cards');if(!S)return;
   G={mode:'bots',me:0,link:null,lastRecorded:S.lastRecorded};showGame();
-  G.E=Engine(S.seats,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];onEngine()})();
+  G.E=Engine(S.seats,()=>onEngine());loadEng(G.E,S.E);onEngine()})();
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
