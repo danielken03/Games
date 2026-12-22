@@ -55,13 +55,11 @@ GAME_HTML = C.GAME_TOP + r'''    <div class="poolwrap" id="poolwrap">
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li><b>Aim:</b> Drag anywhere on the pool table to swing the cue stick left or right. A line shows where the cue ball will travel, and a dotted line shows where the ball you hit will go. If the ball you're about to hit has a red outline, that means it is not your ball.</li>
-    <li><b>Shoot:</b> Drag down on the power meter, then let go to shoot the ball. Drag back to the top to cancel if you want to change your aim.</li>
-    <li><b>Spin:</b> Tap the white ball under the power meter to control your spin. Drag the red dot to choose where your cue stick will strike the ball. After hitting another ball, back spin brings the cue ball back and top spin sends it forward. After hitting a wall, side spin changes the angle the ball bounces.</li>
-    <li><b>Rules:</b> The first player "breaks" to start the game, sending balls to various spots on the table. The first ball made after the break decides who sinks solids (1-7) and who sinks stripes (9-15). Sink all of your balls into the pockets around the table, then sink the 8 ball at the very end to win!</li>
-    <li><b>Fouls:</b> Do not hit your opponent's ball first, sink the cue ball (white ball) into a pocket, or have no ball touch the side walls after your hit. If you foul, your opponent can place the cue ball anywhere on the table. If you sink the 8 ball in any pocket early, your opponent wins the game.</li>
-  </ul>
+  <p><b>Aim:</b> Drag anywhere on the pool table to drag the cue stick left or right. You can see where the cue ball will travel and a dotted line of there that ball will go after you hit it. If the ball you will hit has a red outline, that means it is not your ball.</p>
+  <p><b>Shoot:</b> Drag down on the power meter to shoot the ball. Drag back to the top to cancel if you want to move change your aim.</p>
+  <p><b>Spin:</b> Tap the white ball under the power meter to control your spin. Drag the red dot to show where your cue stick will strike the ball. After collision with another ball, back spin will bring the ball back and top spin will send the ball forward. After collision with a wall, side spin will change the angle the ball bounces.</p>
+  <p><b>Rules:</b> The game starts with the first player "breaks" sending balls to various spots on the table. When a ball is made, players will need to sink either solids (1-7) or stripes (9-15). Sink all of your balls into pockets around the table, and sink the 8 ball at the very end to win!</p>
+  <p><b>Fouls:</b> Do not hit your opponent's ball first, make the cue ball (white ball) into a pocket, or have no ball touch the side walls during your turn. If you foul, your opponent can place the cue ball anywhere on the table. If you sink the 8 ball in any pocket early, your opponent will win the game.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------

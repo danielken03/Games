@@ -156,8 +156,8 @@ GAME_HTML = r'''  <!-- game -->
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <p>Start by dragging your ball inside the starting box to choose where you play from. Then drag anywhere on the course to show the direction and power line, and let go to hit the ball. Aiming works like a slingshot: pull back, away from where you want the ball to go. The longer the line, the harder the hit. Make the ball in as few shots as possible.</p>
-  <p><b>Online:</b> Up to 4 players compete over 5 random holes. Lowest total shots wins.</p>
+  <p>Start by dragging your ball in the starting zone to choose where you play from. Drag anywhere on the course to show the power and ball direction, and release to hit the ball. Aiming works like a slingshot, pull back away from where you want the ball to go. Make the ball in as few shots as possible, while avoiding obstacles. White walls and barriers will bounce the ball off, sand will slow the ball down significantly, and water will send your ball back to where it was.</p>
+  <p><b>Online:</b> Play up to 4 people in an online match of 5 random holes, lowest total shots wins.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------
