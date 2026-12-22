@@ -230,14 +230,38 @@ const fst=document.createElement('style');fst.textContent=`
 .acct-pick button{border:0;border-radius:999px;padding:8px 14px;font:700 .85rem Inter,system-ui,sans-serif;background:#ffd166;color:#2a2003;cursor:pointer}
 .acct-pick button:disabled{background:#3d3d3d;color:#a6a39c}.acct-pick .close{display:block;width:100%;margin-top:12px;background:#2a2a2a;color:#f3f1ec;border:1px solid #3d3d3d}
 .acct-invbtn{margin-top:10px;border:1px solid #3d3d3d;background:#2a2a2a;color:#f3f1ec;border-radius:999px;padding:10px 16px;font:700 .9rem Inter,system-ui,sans-serif;cursor:pointer}
+.acct-toast.acct-mini{top:calc(10px + env(safe-area-inset-top));bottom:auto;padding:8px 10px;font-size:.82rem}
 .acct-on{display:inline-block;width:8px;height:8px;border-radius:50%;background:#3ddc6a;margin-right:5px}`;
 document.head.appendChild(fst);
 const dismissed=new Set(LS.get('games-inv-seen')||[]);
 async function ping(){if(!A.signedIn||!A.profile||document.hidden)return;
-  try{const j=await api('ping',{game:here});A.requests=j.requests||0;A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite()}catch(e){}}
+  try{const j=await api('ping',{game:here});A.requests=j.requests||0;A.reqs=j.reqs||[];A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite();showRequest()}catch(e){}}
 setInterval(ping,30000);A.on(()=>{if(A.profile&&!A._pinged){A._pinged=1;ping()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
 A.ping=ping;
 let toastEl=null;
+// friend requests: a pop-up on any page (Accept, or ✕ to leave it for the Friends tab).
+// During a game it shows small and goes away by itself, so it never blocks play.
+const reqSeen=new Set(LS.get('games-req-seen')||[]),reqMini=new Set();let reqEl=null;
+function showRequest(){
+  const isHub=location.pathname==='/'||location.pathname==='/index.html';
+  const inGame=document.body.classList.contains('playing')&&here;
+  // shown once small during this game: wait for the game to end, then show it properly
+  const r=(A.reqs||[]).find(x=>!reqSeen.has(x.name.toLowerCase())&&!(inGame&&reqMini.has(x.name.toLowerCase())));
+  if(!r||(toastEl&&!document.body.classList.contains('playing'))){if(!r&&reqEl){reqEl.remove();reqEl=null}return}
+  if(reqEl&&reqEl.dataset.n===r.name)return;if(reqEl)reqEl.remove();
+  const playing=document.body.classList.contains('playing')&&here;
+  const el=reqEl=document.createElement('div');el.className='acct-toast'+(playing?' acct-mini':'');el.dataset.n=r.name;el.setAttribute('role','status');
+  el.innerHTML=`${avatar(r.av,playing?26:34)}<span>${esc(r.name)} ${esc(T_('wants to be friends'))}</span><button class="go" type="button">${esc(T_('Accept'))}</button><button class="no" type="button" aria-label="${esc(T_('Later'))}">✕</button>`;
+  const seen=()=>{reqSeen.add(r.name.toLowerCase());LS.set('games-req-seen',[...reqSeen].slice(-50));if(reqEl===el)reqEl=null;el.remove()};
+  el.querySelector('.go').onclick=async()=>{el.querySelector('.go').disabled=true;
+    try{await api('faccept',{name:r.name});A.reqs=A.reqs.filter(x=>x!==r);A.requests=Math.max(0,A.requests-1);seen();emit();
+      if(isHub&&location.hash==='#friends')dispatchEvent(new HashChangeEvent('hashchange'))}
+    catch(e){el.querySelector('span').textContent=e.message}};
+  el.querySelector('.no').onclick=seen;
+  // in a game: show for 8 seconds, then leave it for the Friends tab
+  if(playing){reqMini.add(r.name.toLowerCase());setTimeout(()=>{if(reqEl===el){reqEl=null;el.remove()}},8000)}
+  document.body.appendChild(el)}
+const T_=s=>window.Lang&&Lang.t?Lang.t(s):s;
 function showInvite(){const v=A.invites[0];if(!v){if(toastEl){toastEl.remove();toastEl=null}return}
   // don't interrupt a game that's already going
   if(document.body.classList.contains('playing')&&here)return;

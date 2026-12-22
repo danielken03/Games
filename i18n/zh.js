@@ -1639,4 +1639,5 @@ window.LANG_DICT={
 "<b>Shield</b>: blocks an attack. Owed +{0}s and +{1}s go back to whoever added the last one, and a Swap aimed at you is cancelled. You can Shield a Shield. Any Shield blocks any attack; its color becomes the new color.":"<b>护盾</b>：挡住攻击。累计的 +{0} 和 +{1} 会退回给最后加牌的人，针对你的换手会被取消。护盾也能挡护盾。任何颜色的护盾都能挡任何攻击，护盾的颜色成为新的颜色。",
 "<b>+{0} All</b>: every other player draws {1}. A player who Shields it sends their {2} back to you.":"<b>全体 +{0}</b>：其他每位玩家各摸 {1} 张。用护盾挡住的玩家会把那 {2} 张退给你。",
 "<b>Wild Skip</b> and <b>Wild Reverse</b> replace the plain Wild: pick a color, then skip the next player or turn play around.":"<b>万能跳过</b>和<b>万能反转</b>取代普通万能牌：选一个颜色，然后跳过下一位玩家或改变出牌方向。",
+"Later":"稍后",
 };

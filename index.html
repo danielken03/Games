@@ -1173,7 +1173,7 @@ const invGames=()=>[...INV_GAMES.filter(g=>favs.has(g.path)),...INV_GAMES.filter
 const sortFriends=()=>{if(FR)FR.friends.sort((x,y)=>(!!y.best-!!x.best)||((y.last||0)-(x.last||0))||x.name.localeCompare(y.name))};
 function friendsAuth(){const p=Acct.profile;$('frname').placeholder=T('Username');$('fr-out').hidden=!!p;$('fr-in').hidden=!p;
   $('frsignin').textContent=Acct.signedIn&&!p?T('Pick a username'):T('Sign in');
-  if(p&&hubTab===1){paintInvites();if(!FR||Date.now()-frLast>20000)loadFriends()}}
+  if(p&&hubTab===1){paintInvites();if(!FR||Date.now()-frLast>20000||(FR&&Acct.requests!==FR.incoming.length))loadFriends()}}
 $('frsignin').onclick=()=>Acct.signedIn&&!Acct.profile?openSetup(true):openDialog('dlg-signin');
 // game invites from friends: join or dismiss them here, as well as from the pop-up
 function paintInvites(){const L=$('frinv'),inv=Acct.invites||[];L.hidden=!inv.length;
