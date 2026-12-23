@@ -44,27 +44,29 @@ GAME_HTML = C.GAME_TOP + r'''    <div class="rink" id="rink">
     </div>
 ''' + C.GAME_BOTTOM
 
-# The owner writes the How to play text for every game. This is a short stand-in until he does.
+# Written by Claude at the owner's request (Dec 2026); he plans to adjust it himself.
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <p><b>Goal:</b> Get your stones closest to the center of the rings. Each player throws 4 stones.</p>
-  <p><b>Look:</b> Remember where the stones are, then tap Go to throw.</p>
-  <p><b>Throw:</b> Drag left or right to aim, set the power, pick which way the stone curls, then tap Throw.</p>
-  <p><b>Sweep:</b> Rub the ice in front of your moving stone. It goes farther and curls less.</p>
-  <p><b>Score:</b> You get 1 point for each of your stones closer to the center than your opponent's best stone.</p>
+  <p><b>Goal:</b> Get your stones closer to the center of the rings than your opponent's. You take turns throwing 4 stones each. That's one end (a round).</p>
+  <p><b>Look:</b> You can't see the rings while you throw. Remember where the stones are, then tap Go to throw.</p>
+  <p><b>Throw:</b> Drag left or right to aim. Low power stops short of the rings, the middle of the bar reaches them, and full power slides through to knock stones away. Pick which way the stone curls, then tap Throw.</p>
+  <p><b>Sweep:</b> Rub the ice in front of your moving stone. It slides farther and curls less.</p>
+  <p><b>Score:</b> Only one player scores each end. They get 1 point for each stone in the rings that is closer to the center than their opponent's best stone, and they throw first in the next end.</p>
+  <p><b>Out of play:</b> A stone is removed if it touches a side wall, slides past the back line, or stops before the red line. Stones sitting in front of the rings can't be knocked out by an opponent during the first 3 throws of an end.</p>
+  <p><b>Winning:</b> The most points after the last end wins. A tie plays an extra end.</p>
 </div></dialog>'''
 
 GAME_JS = r'''// ---------- the game ----------
 const KEY='curl';
 // ----- physics, rules and bots: from tools/curling_core.js (test with node tools/test_curling.js) -----
 ''' + CORE + r'''
-// ---------- ends in a private room (quick match and bot games are always one end) ----------
+// ---------- ends in a private room (quick match is always 2 ends, bot games 1) ----------
 let roomEnds=1,hostEnds=0;try{roomEnds=Math.max(1,Math.min(4,+localStorage.getItem('curl-ends')||1))}catch(e){}
 function paintEnds(){for(const b of $('endseg').children)b.setAttribute('aria-checked',+b.dataset.n===roomEnds?'true':'false')}
 $('endseg').onclick=e=>{const n=+(e.target.dataset||{}).n;if(!n)return;roomEnds=n;try{localStorage.setItem('curl-ends',n)}catch(x){}paintEnds()};paintEnds();
 // the host's choice travels to the player who joins as the room's tag ("e3")
-const netEnds=j=>{const m=/^e([1-4])$/.exec(j.opp&&j.opp.meta||'');return m?+m[1]:j.seat==='b'&&hostEnds?hostEnds:1};
+const netEnds=j=>{const m=/^e([1-4])$/.exec(j.opp&&j.opp.meta||'');return m?+m[1]:j.seat==='b'&&hostEnds?hostEnds:2};
 
 // ---------- drawing: a camera that slides along the sheet ----------
 const cv=$('ice'),ctx=cv.getContext('2d'),SIDE=16,VW=SHEET+SIDE*2,TILE=600;
