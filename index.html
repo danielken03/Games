@@ -338,6 +338,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
       </a>
     </li>
     <li class="game">
+      <button class="info" type="button" data-dialog="dlg-hf" aria-label="About High Five Dice">?</button>
+      <a href="/highfive/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><g transform="rotate(12 43 23)"><rect x="29" y="9" width="27" height="27" rx="5.5" fill="#d90036"/><g fill="#f4efe8"><circle cx="36" cy="16" r="2.7"/><circle cx="49" cy="16" r="2.7"/><circle cx="36" cy="29" r="2.7"/><circle cx="49" cy="29" r="2.7"/></g></g><g transform="rotate(-9 26 39)"><rect x="8" y="21" width="36" height="36" rx="7" fill="#fff" stroke="#191919" stroke-width="2.5"/><g fill="#111"><circle cx="17" cy="30" r="3.4"/><circle cx="35" cy="30" r="3.4"/><circle cx="26" cy="39" r="3.4"/><circle cx="17" cy="48" r="3.4"/><circle cx="35" cy="48" r="3.4"/></g></g></svg></div>
+        <div>
+          <h2>High Five Dice</h2>
+          <p class="desc">Roll five dice and fill your scorecard. Play solo, or online with 2 to 4 players.</p>
+          <span class="online off" id="online-hf"><i></i><span>Checking…</span></span>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
+    <li class="game">
       <button class="info" type="button" data-dialog="dlg-curl" aria-label="About Curling">?</button>
       <a href="/curling/">
         <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="8" y="8" width="48" height="48" rx="8" fill="#e4f0f7"/><circle cx="32" cy="29" r="19" fill="#3d7fc4"/><circle cx="32" cy="29" r="13" fill="#eef6fb"/><circle cx="32" cy="29" r="7" fill="#d9484d"/><circle cx="32" cy="29" r="2.4" fill="#fff"/><g transform="translate(41 42)"><circle r="10" fill="#6c7176"/><circle r="6.4" fill="#f5c542" stroke="#b88a12" stroke-width="1.4"/><path d="M0 -3V5.4" stroke="#8a6508" stroke-width="3" stroke-linecap="round"/></g><g transform="translate(21 37)"><circle r="8" fill="#6c7176"/><circle r="5" fill="#e5484d" stroke="#a5262d" stroke-width="1.2"/><path d="M-2 -1L3 3" stroke="#7d1a20" stroke-width="2.6" stroke-linecap="round"/></g></svg></div>
@@ -654,6 +666,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     </div>
     <p class="favempty" id="favempty" hidden>No favourites yet. Tap the ☆ on a game to add it here.</p>
     <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
+    <a class="item" href="/highfive/"><span class="dot" style="background:#fff;box-shadow:inset 0 0 0 3px #d90036"></span>High Five Dice</a>
     <a class="item" href="/curling/"><span class="dot" style="background:#d9484d;box-shadow:inset 0 0 0 3px #3d7fc4"></span>Curling</a>
     <a class="item" href="/battleship/"><span class="dot" style="background:#1f4166;box-shadow:inset 0 0 0 2px #93a7bc"></span>Sea Battle</a>
     <a class="item" href="/pool/"><span class="dot" style="background:#238553;box-shadow:inset 0 0 0 3px #5a3820"></span>Pool</a>
@@ -696,6 +709,14 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>A squishy merge game. Fling numbered gloops into the pit, and when two matching numbers touch they merge into one bigger gloop. Don't let the pit fill both pressure pads.</p>
   <ul><li>Single player in Casual, Normal or Hard</li><li>Multiplayer against friends or random players, where chains send stones to your opponent</li><li>Bots from Easy to Extreme</li></ul>
   <div class="row"><a class="btn" href="/gloop/">Play Gloop Gloop</a></div>
+</div></dialog>
+
+<dialog id="dlg-hf" aria-labelledby="t-hf"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-hf">High Five Dice</h3>
+  <p>Roll five dice up to three times a turn and pick where to score them. Fill all 13 scores, and go for a High Five: five of a kind, worth 50.</p>
+  <ul><li>Normal, or High Five +, where rolls you don't use are saved for later</li><li>Play solo and climb the leaderboards, even offline</li><li>Find a match (2 to 4 players), or make a private room</li><li>Four sets of dice</li></ul>
+  <div class="row"><a class="btn" href="/highfive/">Play High Five Dice</a></div>
 </div></dialog>
 
 <dialog id="dlg-ttt" aria-labelledby="t-ttt"><div class="dlg">
@@ -887,6 +908,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <h3 id="t-howto">How to play</h3>
   <div class="steps">
     <div><b>Gloop Gloop</b><span>Drag a gloop from the top row and let go to shoot it. Matching numbers merge. In multiplayer, chains send stones to your opponents (private rooms hold 2 to 4 players; last one standing wins). Make an 8 or bigger next to a stone to break it, and merge in the top row to block incoming stones. Tap the ? in Gloop's menu for the full guide.</span></div>
+    <div><b>High Five Dice</b><span>Roll up to three times a turn, tapping dice to keep them. Tap a score to use it; each one counts once. Fill all 13 to finish. In High Five +, unused rolls are saved for later turns.</span></div>
     <div><b>Curling</b><span>Remember where the stones are, then set your aim, power and spin and throw. Rub the ice in front of your stone to sweep it farther. Each stone closer to the center than the other player's best scores 1.</span></div>
     <div><b>Sea Battle</b><span>Drag your ships onto your board, then take turns firing. Hit a ship and you fire again. In Advanced, pick a class: Bomber (Bomb, Airstrike), Scout (Sonar, Spotter) or Gunner (Double shot, Torpedo).</span></div>
     <div><b>Pool</b><span>Drag on the table to swing the cue; the ball you'll hit gets a white ring. Drag the power meter down and let go to shoot. Pot your group, then the 8.</span></div>
@@ -916,7 +938,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <dialog id="dlg-lb" aria-labelledby="t-lb"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-lb">Leaderboards</h3>
-  <select class="lbgame" id="lbgame" aria-label="Game"><option value="gloop">Gloop Gloop</option><option value="sudoku">Sudoku</option><option value="sol">Solitaire</option><option value="ms">Minesweeper</option><option value="golf">Mini Golf</option></select>
+  <select class="lbgame" id="lbgame" aria-label="Game"><option value="gloop">Gloop Gloop</option><option value="hf">High Five Dice</option><option value="sudoku">Sudoku</option><option value="sol">Solitaire</option><option value="ms">Minesweeper</option><option value="golf">Mini Golf</option></select>
   <div class="tabs" role="tablist" aria-label="Difficulty">
     <button type="button" role="tab" data-mode="easy" aria-selected="false" id="lbeasy">Casual</button>
     <button type="button" role="tab" data-mode="normal" aria-selected="true">Normal</button>
@@ -1275,6 +1297,7 @@ addEventListener('hashchange',()=>showTab(location.hash==='#friends'?1:0));
 // stats
 const STATS=[
   ['gloop','Gloop Gloop',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']],[['easy','Best Casual score'],['normal','Best Normal score'],['hard3','Best Hard score']],'score'],
+  ['hf','High Five Dice',[['online','Online']],[['normal','Best Normal score'],['plus','Best High Five + score']],'score'],
   ['curl','Curling',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['bs','Sea Battle',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']]],
   ['pool','Pool',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
@@ -1347,7 +1370,7 @@ snd.onclick=()=>{const on=snd.getAttribute('aria-checked')!=='true';try{localSto
 paintSound();
 
 // ---------- players online ----------
-const ONLINE={gloop:'/api/mp',curl:'/api/curl',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',gf:'/api/gf',gin:'/api/gin',ck:'/api/ck',chess:'/api/chess',cc:'/api/cc',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws',mj:'/api/mj',wb:'/api/wb'};
+const ONLINE={gloop:'/api/mp',hf:'/api/hf',curl:'/api/curl',ttt:'/api/ttt',dab:'/api/dab',bs:'/api/bs',man:'/api/man',c4:'/api/c4',bg:'/api/bg',cards:'/api/cards',gf:'/api/gf',gin:'/api/gin',ck:'/api/ck',chess:'/api/chess',cc:'/api/cc',pool:'/api/pool',golf:'/api/golf',ff:'/api/ff',carrom:'/api/carrom',ws:'/api/ws',mj:'/api/mj',wb:'/api/wb'};
 // a match still waiting after a refresh, app switch or closed tab (see /rejoin.js): offer to go back
 function paintRejoin(){const r=window.Rejoin&&Rejoin.pending()[0];$('rjbar').hidden=!r;if(!r)return;
   $('rjtext').textContent='Your '+r.title+' game with '+r.oppName+' is still on.';$('rjgo').href=r.page}
@@ -1367,16 +1390,16 @@ refreshOnline();setInterval(refreshOnline,15000);document.addEventListener('visi
 // Gloop: high scores by name. Sudoku and Minesweeper: fastest times by account.
 let lbMode='normal',lbGame='gloop';
 for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.onclick=()=>{lbMode=t.dataset.mode;loadBoard()};
-$('lbgame').onchange=()=>{lbGame=$('lbgame').value;loadBoard()};
-const fmtTime=(g,t)=>{t=+t;if(g==='golf')return t+' strokes';const m=Math.floor(t/60),x=t-m*60;return g==='ms'||g==='sol'?m+':'+(x<10?'0':'')+x.toFixed(1):m+':'+String(Math.round(x)).padStart(2,'0')};
+$('lbgame').onchange=()=>{lbGame=$('lbgame').value;if(lbGame==='hf')lbMode='easy';loadBoard()};   // High Five Dice opens on Normal, its first tab
+const fmtTime=(g,t)=>{t=+t;if(g==='golf')return t+' strokes';if(g==='hf')return t.toLocaleString();const m=Math.floor(t/60),x=t-m*60;return g==='ms'||g==='sol'?m+':'+(x<10?'0':'')+x.toFixed(1):m+':'+String(Math.round(x)).padStart(2,'0')};
 async function loadBoard(){
   for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
   if(lbGame==='sol'&&lbMode==='hard')lbMode='easy';
-  $('lbeasy').textContent=lbGame==='gloop'?'Casual':lbGame==='golf'?'9 holes':lbGame==='sol'?'Spider':'Easy';$('lbeasy').hidden=false;
-  const nb=document.querySelector('#dlg-lb [data-mode="normal"]'),hb=document.querySelector('#dlg-lb [data-mode="hard"]');nb.textContent=lbGame==='golf'?'18 holes':lbGame==='sol'?'Klondike':'Normal';hb.hidden=lbGame==='golf'||lbGame==='sol';if(lbGame==='golf'&&lbMode==='hard')lbMode='normal';
+  $('lbeasy').textContent=lbGame==='gloop'?'Casual':lbGame==='golf'?'9 holes':lbGame==='sol'?'Spider':lbGame==='hf'?'Normal':'Easy';$('lbeasy').hidden=false;
+  const nb=document.querySelector('#dlg-lb [data-mode="normal"]'),hb=document.querySelector('#dlg-lb [data-mode="hard"]');nb.textContent=lbGame==='golf'?'18 holes':lbGame==='sol'?'Klondike':lbGame==='hf'?'High Five +':'Normal';hb.hidden=lbGame==='golf'||lbGame==='sol'||lbGame==='hf';if((lbGame==='golf'||lbGame==='hf')&&lbMode==='hard')lbMode='normal';
   for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
   const list=$('lblist'),note=$('lbnote');list.textContent='';note.textContent='Loading…';const g=lbGame;
-  try{const md=g==='golf'?(lbMode==='easy'?'h9':'h18'):g==='sol'?(lbMode==='easy'?'spider':'klondike'):lbMode,url=g==='gloop'?'/api/leaderboard?mode='+lbMode:`/api/times?game=${g}&mode=${md}`;
+  try{const md=g==='golf'?(lbMode==='easy'?'h9':'h18'):g==='sol'?(lbMode==='easy'?'spider':'klondike'):g==='hf'?(lbMode==='easy'?'normal':'plus'):lbMode,url=g==='gloop'?'/api/leaderboard?mode='+lbMode:`/api/times?game=${g}&mode=${md}`;
     const r=await fetch(url,{cache:'no-store'}),j=await r.json().catch(()=>({}));
     if(g!==lbGame)return;
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached.');
@@ -1387,7 +1410,7 @@ async function loadBoard(){
       else{s.textContent=fmtTime(g,en.time);li.className='av';const a=document.createElement('span');a.innerHTML=Acct.avatar(en.av,22);li.append(a.firstChild,n,s)}
       if(me&&en.name===me)li.style.background='rgba(255,209,102,.12)';
       list.appendChild(li)}
-    note.textContent=(j.entries||[]).length?(g!=='gloop'&&!me?'Sign in to get your times on this board.':''):(g==='gloop'||g==='golf'?'No scores yet. Be the first!':'No times yet. Be the first!')}
+    note.textContent=(j.entries||[]).length?(g!=='gloop'&&!me?(g==='hf'?'Sign in to get your scores on this board.':'Sign in to get your times on this board.'):''):(g==='gloop'||g==='golf'||g==='hf'?'No scores yet. Be the first!':'No times yet. Be the first!')}
   catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
 
 // ---------- install ----------

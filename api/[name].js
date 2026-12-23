@@ -26,6 +26,7 @@ const H = {
   'wb': require('../lib/fn/wb.js'),
   'cc': require('../lib/fn/cc.js'),
   'gin': require('../lib/fn/gin.js'),
+  'hf': require('../lib/fn/hf.js'),
   'gloopt': require('../lib/fn/gloopt.js'),
   'curl': require('../lib/fn/curl.js'),
 };

@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>High Five Dice · Games</title>
+<meta name="description" content="Roll five dice and fill your scorecard. Play solo or with friends online.">
+<meta name="theme-color" content="#191919">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<link rel="icon" href="/highfive/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#191919;--surface:#222222;--surface2:#2a2a2a;--line:#333333;--line2:#3d3d3d;
+  --ink:#f3f1ec;--muted:#a6a39c;--faint:#77746e;
+  --accent:#ffd166;--accent-ink:#2a2003;--online:#3ddc6a;--danger:#ff6b6b;
+  --x:#ff7a9a;--o:#5ac8ff;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;color:var(--ink);text-decoration:none;font-weight:700;font-size:1.05rem}
+.iconbtn:hover{background:var(--surface2)}
+.iconbtn svg{width:22px;height:22px}
+.top .t{font-family:var(--display);font-weight:800;font-size:1.15rem;opacity:0;transition:opacity .2s}
+body.playing .top .t{opacity:1}
+main{max-width:460px;margin:0 auto;padding:0 16px 40px}
+
+/* menu */
+.hero{text-align:center;margin:4px 0 22px}
+.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,11vw,3.4rem);letter-spacing:-.03em;margin:0;line-height:1}
+.hero h1 .x{color:var(--accent)}
+.online{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font-size:.85rem;font-weight:600;color:var(--online)}
+.online i{width:8px;height:8px;border-radius:50%;background:var(--online);box-shadow:0 0 0 3px rgba(61,220,106,.18),0 0 8px var(--online)}
+.online.off{color:var(--faint)}.online.off i{background:var(--faint);box-shadow:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;width:100%}
+.btn:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.5;cursor:default;filter:none}
+.btn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line2)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:9px 10px;border-radius:999px;font-weight:600;color:var(--muted)}
+.seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.field input,.joinrow input{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:11px 12px;font-weight:500;font-size:1rem;color:var(--ink);min-width:0}
+.field input:focus,.joinrow input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.joinrow{display:flex;gap:8px}
+.joinrow input{flex:1;text-transform:uppercase;letter-spacing:.2em;text-align:center}
+.joinrow .btn{width:auto;flex:none}
+.wait{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.wait .code{font-family:var(--display);font-weight:800;font-size:2.6rem;letter-spacing:.14em;color:var(--accent)}
+.wait p{margin:0;color:var(--muted)}
+.note{margin:0;font-size:.85rem;color:var(--danger);min-height:1.2em;text-align:center}
+.back{display:block;text-align:center;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem;margin-top:6px}
+
+/* game: the layout comes from the Android version, the colors from the hub */
+body.playing main{padding-bottom:12px}
+#game{display:flex;flex-direction:column;min-height:calc(100dvh - 80px - env(safe-area-inset-top) - env(safe-area-inset-bottom))}
+.big{display:block;width:100%;border:0;border-radius:999px;background:var(--accent);color:var(--accent-ink);font-weight:600;line-height:1.15;padding:12px;touch-action:manipulation}
+.big:active{filter:brightness(.9)}
+#roll{font-size:clamp(1.5rem,8vw,35px);min-height:66px}
+.big:disabled{cursor:default;filter:none}
+.big.wait{background:#333;color:#a6a39c}
+.card{display:grid;grid-template-columns:1fr 1.45fr;gap:0 10px;--gap:6px;--h:clamp(38px,5.4dvh,48px)}
+.card>div{display:flex;flex-direction:column;gap:var(--gap)}
+/* score buttons: solid = still open, faded with yellow points = used, filled yellow = your pick this turn */
+.cell{display:flex;justify-content:space-between;align-items:center;gap:6px;height:var(--h);padding:0 12px;border-radius:12px;background:none;border:1px solid #2a2a2a;color:var(--muted);
+  font-size:1.02rem;font-weight:600;text-align:left;white-space:nowrap;touch-action:manipulation}
+.cell b{font-variant-numeric:tabular-nums}
+button.cell{cursor:default}
+.cell.free{color:var(--ink)}
+.cell.zero b{color:var(--faint)}
+.mine .cell.free{background:var(--surface);border-color:var(--line2)}
+.mine .cell.open{cursor:pointer}
+.cell.on b{color:var(--accent)}
+.cell.pick,.mine .cell.pick{background:var(--accent);border-color:var(--accent);color:var(--accent-ink);cursor:pointer}
+.cell.pick b{color:inherit}
+div.cell{border:1px dashed var(--line2);font-weight:500}
+#netbar+.card{margin-top:4px}
+#netbar:not([hidden])+.card{margin-top:12px}
+.mid{flex:1;display:flex;flex-direction:column;align-items:center;justify-content:center;min-height:28px;text-align:center;padding:2px 0}
+.total{font-weight:700;font-size:clamp(2rem,11vw,46px);line-height:1.15;color:#fffff0;margin:0}
+.msg{margin:2px 0 0;color:var(--muted);font-size:.95rem;min-height:1.3em}
+.extra{align-self:flex-end;margin:0 4px 6px;font-size:clamp(1.02rem,5.7vw,23px);color:#fffff0}
+.extra.some{color:#4cbb17}
+.dice{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 auto 16px;width:100%;max-width:392px}
+.die{aspect-ratio:1;border:0;padding:0;border-radius:14%;background:center/600% 100% no-repeat;touch-action:manipulation}
+.die.held{opacity:.5}
+.btnrow{display:flex;gap:10px}
+.btnrow .big{flex:1}
+.pls{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
+.pl{display:flex;flex-direction:column;align-items:center;gap:1px;padding:7px 4px;border-radius:14px;background:var(--surface);border:2px solid var(--line);min-width:0;color:var(--ink)}
+.pl .nm{font-weight:700;font-size:.85rem;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl .sc{font-family:var(--display);font-weight:800;font-size:1.3rem;line-height:1.15}
+.pl small{color:var(--faint);font-size:.7rem;font-weight:600;min-height:1.2em}
+.pl.turn{border-color:var(--accent);background:var(--surface2)}
+.pl.seen{box-shadow:inset 0 -3px 0 var(--accent)}
+.pl.out{opacity:.4}
+.status{text-align:center;font-family:var(--display);font-weight:800;font-size:1.25rem;margin:10px 0 0;min-height:1.3em}
+.status.win{color:var(--online)}.status.lose{color:var(--danger)}
+/* menu extras */
+.sets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sets button{border:0;background:none;padding:6px;border-radius:14px;outline-offset:0}
+.sets button[aria-checked="true"]{box-shadow:0 0 0 3px var(--accent)}
+.sets i{display:block;aspect-ratio:1;border-radius:14%;background:center/600% 100% no-repeat}
+@media (max-height:700px){.card{--gap:4px;--h:33px}#netbar:not([hidden])+.card{margin-top:6px}.status{margin-top:5px}.pl{padding:4px}.extra{margin-bottom:3px}.dice{margin-bottom:10px}#roll{min-height:54px;padding:8px}}
+
+/* how to */
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);padding:0;width:min(400px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:12px;position:relative}
+.dlg h3{margin:0;font-family:var(--display);font-weight:800;font-size:1.6rem}
+.dlg p,.dlg li{color:var(--muted);line-height:1.5;margin:0}
+.dlg ul{margin:0;padding-left:20px}
+.dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);padding:0;font-size:1.2rem}
+.ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
+/* online tables: 2 to 4 players */
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700}
+.stepper button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);font-size:1.3rem;font-weight:700;padding:0}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper b{font-family:var(--display);font-size:1.3rem;min-width:5.5em;text-align:center}
+.hint{text-align:center;color:var(--faint);font-size:.8rem;margin:0}
+.lobby .count{font-family:var(--display);font-size:1.3rem;font-weight:800;text-align:center;margin:0}
+.lobby .code{font-family:var(--display);font-weight:800;font-size:2.4rem;letter-spacing:.14em;color:var(--accent);text-align:center}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seat{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);min-width:0}
+.seat .mk{width:12px;height:12px;border-radius:50%;flex:none}
+.seat .nm{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.seat small{margin-left:auto;color:var(--faint);font-size:.72rem;font-weight:700;flex:none}
+.seat.empty{border-style:dashed;color:var(--faint)}
+.seat.empty .mk{background:none!important;border:2px dashed var(--line2)}
+</style>
+<script src="/firebase-config.js"></script>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
+<script src="/lang.js"></script>
+<script src="/account.js"></script>
+<script src="/howto.js"></script>
+<script src="/emote.js"></script>
+<script src="/rejoin.js"></script>
+<script src="/times-lb.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="iconbtn" href="/" aria-label="All games" id="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+  <span class="t">High Five Dice</span>
+  <button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button>
+</header>
+
+<main>
+  <!-- menu -->
+  <section id="menu">
+    <div class="hero">
+      <h1><span class="x">High Five</span> Dice</h1>
+      <span class="online off" id="online"><i></i><span>Connecting…</span></span>
+    </div>
+    <div class="panel">
+      <h2>Game mode</h2>
+      <div class="seg" role="radiogroup" aria-label="Game mode">
+        <button type="button" role="radio" id="modenormal" aria-checked="true">Normal</button>
+        <button type="button" role="radio" id="modeplus" aria-checked="false">High Five +</button>
+      </div>
+      <p class="hint" id="modehint"></p>
+    </div>
+    <div class="panel">
+      <h2>Play solo</h2>
+      <button class="btn" id="playsolo" type="button">Start game</button>
+      <button class="btn ghost" id="lbbtn" type="button">Leaderboard</button>
+      <p class="hint" id="bestline" hidden></p>
+    </div>
+    <div class="panel">
+      <h2>Dice</h2>
+      <div class="sets" id="sets" role="radiogroup" aria-label="Dice">
+        <button type="button" role="radio" aria-label="White dice"><i></i></button>
+        <button type="button" role="radio" aria-label="Red dice"><i></i></button>
+        <button type="button" role="radio" aria-label="Wood dice"><i></i></button>
+        <button type="button" role="radio" aria-label="Galaxy dice"><i></i></button>
+      </div>
+    </div>
+    <div class="panel">
+      <h2>Play online</h2>
+      <label class="field">Your name<input id="name" maxlength="16" autocomplete="nickname" placeholder="Guest"></label>
+      <button class="btn" id="findmatch" type="button">Find a match</button>
+      <p class="hint" style="margin-top:4px">Private room size</p>
+      <div class="stepper"><button type="button" id="roomminus" aria-label="Fewer seats">−</button><b id="roomseats">4 seats</b><button type="button" id="roomplus" aria-label="More seats">+</button></div>
+      <button class="btn ghost" id="makeroom" type="button">Create private room</button>
+      <div class="joinrow">
+        <input id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code">
+        <button class="btn ghost" id="joinroom" type="button">Join room</button>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+    </div>
+    <a class="back" href="/">← All games</a>
+  </section>
+
+  <!-- waiting for players -->
+  <section id="lobby" class="lobby" hidden>
+    <div class="panel">
+      <h2 id="lobbytitle">Finding players</h2>
+      <div class="code" id="lobbycode" hidden></div>
+      <p class="count" id="lobbycount"></p>
+      <div class="seats" id="lobbyseats"></div>
+      <p class="hint" id="lobbyhint"></p>
+      <button class="btn" id="startnow" type="button" hidden>Start now</button>
+      <button class="btn ghost" id="lobbyleave" type="button">Leave</button>
+    </div>
+  </section>
+
+  <!-- game -->
+  <section id="game" hidden>
+    <div id="netbar" hidden>
+      <div class="pls" id="players"></div>
+      <p class="status" id="status" aria-live="polite"></p>
+    </div>
+    <div class="card" id="card"><div id="left"></div><div id="right"></div></div>
+    <div class="mid"><p class="total" id="total" hidden></p><p class="msg" id="msg" aria-live="polite"></p></div>
+    <p class="extra" id="extra" hidden></p>
+    <div class="dice" id="dice"></div>
+    <button class="big" id="roll" type="button">Roll Dice</button>
+    <div class="btnrow" id="actions" hidden>
+      <button class="big" id="again" type="button">Play again</button>
+      <button class="big wait" id="leave2" type="button">Leave</button>
+    </div>
+  </section>
+</main>
+
+<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
+  <button class="x" type="button" id="howclose" aria-label="Close">×</button>
+  <h3 id="howtitle">How to play</h3>
+  <ul>
+    <li>Roll up to three times a turn. Tap a die to keep it, and tap it again to let it go.</li>
+    <li>Tap a score to use it for this turn. Tap it again to change your mind, until you roll again.</li>
+    <li>Each score can be used once. Fill all 13 to finish the game.</li>
+    <li>Score 63 or more from Ones to Sixes for a 35-point bonus.</li>
+    <li>Five of a kind is a High Five, worth 50. Roll another one after that for a 100-point bonus, and it can also count as a Full House or a Straight.</li>
+    <li>High Five +: rolls you don't use are saved as extra rolls for later turns.</li>
+    <li>Online, 2 to 4 players take turns, with 60 seconds for each turn. The highest total wins.</li>
+  </ul>
+</div></dialog>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const API='/api/hf',GAME='hf',GAME_TITLE='High Five Dice';
+// how long the others wait for you after a refresh or app switch before you're out
+const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ---------- sound (shared setting with every game on the site) ----------
+let ac=null;const soundOn=()=>{try{return localStorage.getItem('games-sound')==='on'}catch(e){return false}};
+addEventListener('pointerdown',()=>{if(soundOn()&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:false,passive:true});
+function blip(f,d=.1,type='sine',v=.08){if(!soundOn()||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),gn=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+
+// ---------- who am I ----------
+// one id per browser tab, so going in and out of games doesn't count you twice
+let PID=(()=>{const mk=()=>Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{let p=sessionStorage.getItem('games-pid');if(!p||!/^[a-z0-9]{12}$/.test(p)){p=mk();sessionStorage.setItem('games-pid',p)}return p}catch(e){return mk()}})();
+addEventListener('pagehide',()=>{try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'bye',pid:PID})],{type:'application/json'}))}catch(e){}});
+let myName='';try{myName=localStorage.getItem('games-name')||localStorage.getItem('gloop-name')||''}catch(e){}
+if(!myName)myName='Guest '+(1000+Math.floor(Math.random()*9000));
+$('name').value=myName;
+function saveName(){const v=$('name').value.replace(/\s+/g,' ').trim().slice(0,16);if(v){myName=v;try{localStorage.setItem('games-name',v)}catch(e){}}}
+$('name').addEventListener('change',saveName);
+async function api(op,body){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op,pid:PID,name:myName},body||{}))});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'The game server could not be reached.');e.status=r.status;throw e}return j}
+
+// ---------- online count ----------
+function showOnline(n){const el=$('online'),tx=el.querySelector('span');
+  if(n==null){el.classList.add('off');tx.textContent='Online play unavailable · solo only'}
+  else{el.classList.remove('off');tx.textContent=n+' online'}}
+async function hello(){if(document.hidden||($('menu').hidden&&$('lobby').hidden))return;
+  try{const j=await api('hello');showOnline(j.online)}catch(e){showOnline(null)}}
+hello();setInterval(hello,5000);
+
+// ---------- game mode: Normal, or High Five + (rolls you don't use are saved for later) ----------
+const MODEN={normal:'Normal',plus:'High Five +'};
+const LS={get(k){try{return localStorage.getItem(k)}catch(e){return null}},set(k,v){try{localStorage.setItem(k,v)}catch(e){}}};
+let kind=LS.get('hf-mode')==='plus'?'plus':'normal';
+const bestOf=k=>Math.max(+LS.get('hf-best-'+k)||0,+(window.Acct&&Acct.stats&&Acct.stats['hf:best_'+k])||0);
+function paintMode(){for(const k in MODEN)$('mode'+k).setAttribute('aria-checked',k===kind?'true':'false');
+  $('modehint').textContent=kind==='plus'?"Rolls you don't use are saved for later turns.":'Three rolls a turn, 13 turns.';
+  const b=bestOf(kind);$('bestline').hidden=!b;$('bestline').textContent='Your best score: '+b}
+for(const k in MODEN)$('mode'+k).onclick=()=>{kind=k;LS.set('hf-mode',k);paintMode()};
+paintMode();if(window.Acct&&Acct.on)Acct.on(paintMode);
+$('lbbtn').onclick=()=>TimesLB.open('hf',kind);
+
+// ---------- dice looks: the four sets from the Android app (dice1.webp to dice4.webp, faces 1 to 6 side by side) ----------
+let look=+LS.get('hf-dice');if(!(look>=1&&look<=4))look=1;
+const setBtns=[...$('sets').children];
+const face=v=>(v-1)*20+'% 0';
+setBtns.forEach((b,i)=>{b.firstChild.style.backgroundImage=`url(/highfive/dice${i+1}.webp)`;b.firstChild.style.backgroundPosition=face(5);
+  b.onclick=()=>{look=i+1;LS.set('hf-dice',look);paintLook()}});
+$('dice').innerHTML='<button type="button" class="die"></button>'.repeat(5);
+const dieEls=[...$('dice').children];
+function paintLook(){setBtns.forEach((b,i)=>b.setAttribute('aria-checked',i+1===look?'true':'false'));for(const d of dieEls)d.style.backgroundImage=`url(/highfive/dice${look}.webp)`}
+paintLook();
+
+// ---------- private room size: 2 to 4 seats ----------
+let roomSeats=4;try{roomSeats=+localStorage.getItem('hf-roomseats')||4}catch(e){}if(!(roomSeats>=2&&roomSeats<=4))roomSeats=4;
+function paintRoomSeats(){$('roomseats').textContent=roomSeats+' seats';$('roomminus').disabled=roomSeats<=2;$('roomplus').disabled=roomSeats>=4}
+const setRoomSeats=n=>{roomSeats=n;try{localStorage.setItem('hf-roomseats',n)}catch(e){}paintRoomSeats()};
+$('roomminus').onclick=()=>setRoomSeats(Math.max(2,roomSeats-1));$('roomplus').onclick=()=>setRoomSeats(Math.min(4,roomSeats+1));
+paintRoomSeats();
+
+
+// ---------- the scorecard ----------
+// Scores 0 to 5 are Ones to Sixes; 6 to 12 are the right-hand column.
+const NAMES=['Ones','Twos','Threes','Fours','Fives','Sixes','Three of a Kind','Four of a Kind','Full House','Small Straight','Large Straight','High Five','Chance'];
+const FIVE=11;
+const sum=d=>d.reduce((a,b)=>a+b,0);
+const isFive=d=>d.every(v=>v===d[0]);
+// what these dice are worth in score i. After a 50 in High Five, another five of a kind also counts as a
+// full house or a straight (joker).
+function value(d,i,card){
+  if(i<6)return d.filter(v=>v===i+1).length*(i+1);
+  const n=[0,0,0,0,0,0,0];for(const v of d)n[v]++;const top=Math.max(...n),five=top===5,joker=five&&card.s[FIVE]===50;
+  const run=(a,b)=>{for(let v=a;v<=b;v++)if(!n[v])return false;return true};
+  switch(i){
+    case 6:return top>=3?sum(d):0;
+    case 7:return top>=4?sum(d):0;
+    case 8:return joker||(n.includes(3)&&n.includes(2))?25:0;
+    case 9:return joker||run(1,4)||run(2,5)||run(3,6)?30:0;
+    case 10:return joker||run(1,5)||run(2,6)?40:0;
+    case 11:return five?50:0;
+    default:return sum(d)}}
+const newCard=()=>({s:Array(13).fill(null),b:0,x:0});   // scores, High Five bonus, extra rolls saved (High Five +)
+const upper=s=>s.slice(0,6).reduce((a,v)=>a+(v||0),0)>=63?35:0;
+const total=c=>c.s.reduce((a,v)=>a+(v||0),0)+upper(c.s)+c.b;
+const open=c=>c.s.filter(v=>v===null).length;
+
+// ---------- the game ----------
+// g = {mode:'solo'|'net', kind:'normal'|'plus' (null online until the host's page says), me, seats:[{name,av,gone}],
+//      cards[], T, tn (turns so far), round, wins[], first, over, winner, alone, again[], lastRec, note,
+//      net only: tid, link, drops, ended, asked (I tapped Play again)}
+// T = the turn: {n, seat, dice[5], r (rolls so far), u (of the three free ones), five (the roll that earned a
+//      High Five bonus), t0, pick (score chosen, -1 none), held[5]}. pick and held are only yours, never sent.
+// Online, nobody's page is in charge: every page applies the same messages in the order the server's log has
+// them, your own included (your roll starts spinning at once and settles when it comes back).
+let g=null;
+const TURN=(location.hostname==='localhost'&&+LS.get('hf-test-turn'))||60000;
+let V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};   // what's on screen
+const live=k=>g.seats[k]&&!g.seats[k].gone;
+const liveSeats=()=>g.seats.map((s,k)=>k).filter(live);
+const nextSeat=k=>{const n=g.seats.length;for(let i=1;i<=n;i++){const j=(k+i)%n;if(live(j)&&open(g.cards[j]))return j}return -1};
+const newTurn=(seat,dice)=>({n:g.tn=(g.tn||0)+1,seat,dice:dice||[6,6,6,6,6],r:0,u:0,five:0,t0:Date.now(),pick:-1,held:[false,false,false,false,false]});
+const canRoll=()=>g.T.u<3||(g.kind==='plus'&&g.cards[g.T.seat].x>0);
+const myTurn=()=>!!(g&&g.T&&!g.over&&!g.ended&&g.T.seat===g.me);
+const timeUp=()=>g.mode==='net'&&Date.now()-g.T.t0>=TURN;
+const rnd=()=>1+Math.floor(Math.random()*6);
+function startSolo(k){V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};
+  g={mode:'solo',kind:k,me:0,seats:[{name:myName}],cards:[newCard()],tn:0};g.T=newTurn(0);showGame();render()}
+$('playsolo').onclick=()=>{saveName();startSolo(kind)};
+function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');scrollTo(0,0)}
+function toMenu(){V.anim=null;$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');paintMode();hello()}
+
+// a roll: held dice stay, the rest take the new numbers. Rolling another five of a kind after a 50 in High Five
+// earns 100 (once a turn).
+function applyRoll(d,held){const T=g.T,c=g.cards[T.seat];
+  T.dice=T.dice.map((v,i)=>held[i]?v:d[i]);T.r++;if(T.u<3)T.u++;else c.x--;
+  if(!T.five&&isFive(T.dice)&&c.s[FIVE]===50){c.b+=100;T.five=T.r}}
+// the turn's score goes on the card. High Five +: free rolls not used are saved.
+function applyScore(i){const T=g.T,c=g.cards[T.seat],v=value(T.dice,i,c);c.s[i]=v;if(g.kind==='plus'&&T.r&&T.u<3)c.x+=3-T.u;return v}
+
+// ---------- rolling (as in the Android app: a new face every 35 ms, and the dice stop one after another, 0.4 s apart) ----------
+function spin(held,settled){clearInterval(V.timer);V.hold=null;const a=V.anim={t0:Date.now(),held:held.slice(),settled,shown:[]};
+  V.timer=setInterval(()=>step(a),35);step(a)}
+function step(a){if(V.anim!==a||!g||!g.T){clearInterval(V.timer);return}
+  const t=Date.now()-a.t0;let left=0;
+  dieEls.forEach((el,i)=>{if(a.held[i])return;
+    if(a.settled&&t>=400*(i+1)){if(!a.shown[i]){a.shown[i]=1;el.style.backgroundPosition=face(g.T.dice[i]);blip(300+i*40,.05,'triangle',.05)}}
+    else{left++;el.style.backgroundPosition=face(rnd())}});
+  if(!left)landed()}
+function landed(){clearInterval(V.timer);V.anim=null;const T=g.T,c=g.cards[T.seat];V.vals=NAMES.map((n,i)=>value(T.dice,i,c));
+  if(isFive(T.dice)){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
+  render()}
+
+$('roll').onclick=()=>{if(!g||!g.T||V.anim||g.ended)return;const T=g.T;
+  if(g.mode==='solo'){
+    if(soloDone()){startSolo(g.kind);return}
+    if(T.pick>=0){applyScore(T.pick);g.T=newTurn(0,T.dice)}
+    else if(!canRoll()||T.held.every(Boolean))return;
+    const h=g.T.held.slice();applyRoll([rnd(),rnd(),rnd(),rnd(),rnd()],h);spin(h,true);render();return}
+  if(!myTurn()||timeUp()||T.sent)return;V.peek=null;V.hold=null;
+  if(T.pick>=0){T.sent=true;g.link.send({m:{t:'end',n:T.n,c:T.pick}})}
+  else{if(!canRoll()||T.held.every(Boolean))return;
+    T.sent=true;spin(T.held,false);
+    g.link.send({m:{t:'roll',n:T.n,k:T.r,d:[rnd(),rnd(),rnd(),rnd(),rnd()],h:T.held.map(v=>v?1:0)}})}
+  g.link.tick();render()};
+dieEls.forEach((el,i)=>el.onclick=()=>{if(!myTurn()||V.anim||V.hold||seenSeat()!==g.me)return;const T=g.T;if(!T.r||T.pick>=0||T.sent)return;T.held[i]=!T.held[i];render()});
+// choosing a score: it turns yellow and the dice are freed. Tap it again to take it back, or tap another to switch.
+function tapScore(i){if(!myTurn()||V.anim||seenSeat()!==g.me)return;const T=g.T,c=g.cards[g.me];
+  if(!T.r||T.sent||c.s[i]!==null)return;
+  T.pick=T.pick===i?-1:i;T.held.fill(false);blip(T.pick<0?300:520,.07,'triangle',.06);
+  if(g.mode==='solo'&&soloDone())soloOver();
+  render()}
+const pickedCard=()=>{const T=g.T,c=g.cards[T.seat],p=JSON.parse(JSON.stringify(c));if(T.pick>=0){p.s[T.pick]=value(T.dice,T.pick,c);if(g.kind==='plus'&&T.u<3)p.x+=3-T.u}return p};
+const soloDone=()=>g.T.pick>=0&&open(g.cards[0])===1;
+// a finished card, solo or online, counts for your best score and the leaderboard
+function saveScore(v){if(g.saved===v)return;g.saved=v;const k=g.kind,gg=g,old=bestOf(k);
+  if(v>(+LS.get('hf-best-'+k)||0))LS.set('hf-best-'+k,v);
+  const say=t=>{if(g===gg&&gg.saved===v){gg.msg=t;render()}};
+  say(v>old?'New best score!':'');
+  if(window.Acct){Acct.best('hf',k,v);
+    if(window.TimesLB&&Acct.profile)TimesLB.submit('hf',k,v).then(r=>{if(r&&r.rank)say(r.best===v?`#${r.rank} on the leaderboard!`:`Your best stays #${r.rank} on the leaderboard.`)})}}
+function soloOver(){saveScore(total(pickedCard()))}
+
+// ---------- drawing ----------
+const cellHTML=i=>`<button type="button" class="cell" data-i="${i}"><span>${NAMES[i]}</span><b>0</b></button>`;
+$('left').innerHTML=[0,1,2,3,4,5].map(cellHTML).join('')+'<div class="cell" id="bonus"><span>Bonus</span><b>0</b></div>';
+$('right').innerHTML=[6,7,8,9,10,11,12].map(cellHTML).join('')+'<div class="cell" id="bonus5"><span>Bonus</span><b>0</b></div>';
+const cells=[];document.querySelectorAll('#card [data-i]').forEach(el=>{const i=+el.dataset.i;cells[i]=el;el.onclick=()=>tapScore(i)});
+// whose card is showing: the one you tapped, or whoever just scored (for a moment), or whoever's turn it is
+const seenSeat=()=>g.over?(V.peek!=null?V.peek:g.me):V.hold?V.hold.seat:V.peek!=null?V.peek:g.T?g.T.seat:g.me;
+const put=(el,t)=>{if(el.textContent!==t)el.textContent=t};
+function render(){if(!g)return;
+  const net=g.mode==='net',T=g.T;$('netbar').hidden=!net;
+  const k=seenSeat(),cur=!!(T&&!g.over&&T.seat===k&&!V.hold);
+  let c=g.cards[k]||newCard();if(cur&&T.pick>=0)c=pickedCard();
+  // a High Five bonus waits for the dice to stop
+  const bonus=c.b-(cur&&V.anim&&T.five&&T.five===T.r?100:0);
+  $('card').classList.toggle('mine',cur&&T.seat===g.me);
+  NAMES.forEach((n,i)=>{const on=c.s[i]!==null,v=on?c.s[i]:cur&&T.r?V.vals[i]:0,el=cells[i];pick=cur&&T.pick===i,free=!on;put(el.lastChild,String(v));el.classList.toggle('on',on&&!pick);el.classList.toggle('pick',pick);el.classList.toggle('free',free);el.classList.toggle('zero',free&&!v);el.classList.toggle('open',free&&!!(T&&T.r));
+    el.setAttribute('aria-pressed',on?'true':'false')});
+  const up=upper(c.s);put($('bonus').lastChild,String(up));$('bonus').classList.toggle('on',up>0);
+  put($('bonus5').lastChild,String(bonus));$('bonus5').classList.toggle('on',bonus>0);
+  // extra rolls (High Five +)
+  $('extra').hidden=g.kind!=='plus';put($('extra'),'Extra Rolls: '+c.x);$('extra').classList.toggle('some',c.x>0);
+  // dice
+  if(T){const d=V.hold?V.hold.dice:T.dice;dieEls.forEach((el,i)=>{const held=!V.hold&&(V.anim?V.anim.held[i]:T.held[i]);el.classList.toggle('held',held);
+    if(!V.anim||V.anim.held[i])el.style.backgroundPosition=face(d[i]);
+    el.setAttribute('aria-label',(V.anim?'Die':'Die: '+d[i]));el.setAttribute('aria-pressed',held?'true':'false')})}
+  // the big button
+  const done=!net&&soloDone(),R=$('roll');R.hidden=net&&(g.over||!!g.ended);let t,dis=false,wait=false;
+  if(!T){t='Roll Dice';dis=true}
+  else if(net&&T.seat!==g.me){t='Roll Dice';dis=wait=true}
+  else if(done)t='Play again';
+  else if(T.pick>=0)t=net?'End Turn':'Roll Dice';
+  else{const left=T.u<3?3-T.u:g.kind==='plus'?g.cards[T.seat].x:0;
+    t=!T.r?'Roll Dice':T.u<3?(left===1?'1 Roll Left':left+' Rolls Left'):left>0?'Bonus Roll: '+left:'No More Rolls';dis=!canRoll()||T.held.every(Boolean)}
+  put(R,t);R.disabled=dis||!!V.anim||!!(T&&T.sent);R.classList.toggle('wait',wait);
+  // total and messages
+  const showTotal=done||(net&&g.over&&!open(g.cards[k]));
+  $('total').hidden=!showTotal;if(showTotal)put($('total'),'Total Score: '+total(c));
+  $('actions').hidden=!(net&&(g.over||g.ended));
+  if(!net){put($('msg'),done?g.msg||'':'');return}
+  paintNet(k)}
+let shownBar='';
+function paintNet(k){
+  const n=g.seats.length,T=g.T,html=g.seats.map((s,j)=>{const w=g.wins[j]||0,turn=T&&!g.over&&!g.ended&&T.seat===j&&!s.gone;
+    return `<button type="button" class="pl${turn?' turn':''}${j===k?' seen':''}${s.gone?' out':''}" data-k="${j}"><span class="nm" data-k="${j}">${esc(j===g.me?myName:s.name)}</span><b class="sc">${g.cards[j]?total(g.cards[j]):0}</b><small>${s.gone?'Left':w?w+(w===1?' win':' wins'):''}</small></button>`}).join('');
+  if(html!==shownBar){shownBar=html;const bar=$('players');bar.style.setProperty('--n',n);bar.innerHTML=html;
+    bar.querySelectorAll('.pl').forEach(b=>b.onclick=()=>{const j=+b.dataset.k,dflt=g.over?g.me:g.T?g.T.seat:g.me;V.hold=null;V.peek=j===dflt?null:j;render()});
+    if(window.Acct)bar.querySelectorAll('.nm').forEach(el=>{const j=+el.dataset.k;if(j===g.me)Acct.badge(el,Acct.profile&&Acct.profile.av,!!Acct.profile);else Acct.badge(el,g.seats[j].av,true)})}
+  if(g.ended){$('again').disabled=true;return}
+  const st=$('status');let t,cls='';
+  if(!g.over){
+    if(!T)t='Getting the table ready…';
+    else{const s=Math.max(0,Math.ceil((TURN-(Date.now()-T.t0))/1000)),clock=Math.floor(s/60)+':'+String(s%60).padStart(2,'0');
+      t=(T.seat===g.me?'Your turn':g.seats[T.seat].name+"'s turn")+' · '+clock;if(T.seat===g.me&&s<=10)cls='lose'}
+    put(st,t);st.className='status '+cls;put($('msg'),g.note||'');return}
+  const w=g.winner,me=g.me;
+  if(g.alone&&w===me){t=n===2?g.seats[1-me].name+' left: you win':'Everyone else left: you win';cls='win'}
+  else if(w<0)t="It's a tie!";
+  else if(w===me){t='You win!';cls='win'}
+  else{t=g.seats[w].name+' wins';cls='lose'}
+  put(st,t);st.className='status '+cls;
+  const others=liveSeats().filter(j=>j!==me);let m=g.msg||g.note||'';
+  $('again').disabled=!others.length||!!g.asked;
+  if(g.asked&&others.length){const wt=others.filter(j=>!g.again[j]).map(j=>g.seats[j].name);if(wt.length)m='Waiting for '+wt.join(', ')+'…'}
+  else{const rdy=others.filter(j=>g.again[j]);if(rdy.length)m=rdy.length===1?g.seats[rdy[0]].name+' wants a rematch!':rdy.length+' players want a rematch!'}
+  put($('msg'),m)}
+
+// ---------- online: lobby (2 to 4 real players; empty seats stay empty) ----------
+let Lb=null;
+const note=t=>{$('note').textContent=t||''};
+function enterLobby(j){$('menu').hidden=true;$('lobby').hidden=false;document.body.classList.add('playing');
+  Lb={tid:j.tid,kind:j.kind==='quick'||j.host?kind:null};paintLobby(j);Lb.timer=setInterval(pollLobby,1000)}
+async function pollLobby(){if(!Lb||Lb.busy)return;Lb.busy=true;const L=Lb;
+  try{const j=await api('tpoll',{tid:L.tid});if(Lb!==L)return;
+    if(j.status==='started'){clearInterval(L.timer);Lb=null;beginOnline(j,L.kind);return}
+    if(j.status==='closed'){clearInterval(L.timer);Lb=null;toMenu();note('The host closed the room.');return}
+    paintLobby(j)}
+  catch(e){if(Lb===L&&(e.status===404||e.status===403)){clearInterval(L.timer);Lb=null;toMenu();note('That table is gone.')}}
+  finally{L.busy=false}}
+function paintLobby(j){
+  const quick=j.kind==='quick',n=j.seats,have=j.players.length;
+  $('lobbytitle').textContent=quick?'Finding players':'Private room';$('lobbycode').hidden=quick;$('lobbycode').textContent=j.code||'';
+  const left=j.deadline?Math.max(0,Math.ceil((j.deadline-j.now)/1000)):null;
+  $('lobbycount').textContent=quick?(have<2?'Waiting for another player…':`${have} of ${n} players · starting in ${left}s`):`${have} of ${n} seats filled`;
+  let h='';for(let k=0;k<n;k++){const p=j.players[k];
+    h+=p?`<div class="seat"><span class="nm">${esc(p.name)}</span>${k===j.seat?'<small>You</small>':''}</div>`:'<div class="seat empty"><span class="nm">Open seat</span></div>'}
+  $('lobbyseats').innerHTML=h;
+  $('lobbyhint').textContent=quick?'More players can join until the timer runs out.':j.host?(have<2?'Share the code. You need at least 2 players to start.':'Start when everyone is in. Empty seats stay empty.'):'Waiting for the host to start.';
+  const canStart=have>=2&&(quick||j.host);$('startnow').hidden=!canStart;$('startnow').textContent=quick?'Start now':'Start game'}
+$('startnow').onclick=async()=>{const L=Lb;if(!L)return;try{const j=await api('start',{tid:L.tid});if(Lb===L&&j.status==='started'){clearInterval(L.timer);Lb=null;beginOnline(j,L.kind)}}catch(e){}};
+function leaveLobby(){if(Lb){clearInterval(Lb.timer);api('leave',{tid:Lb.tid}).catch(()=>{});Lb=null}toMenu()}
+$('lobbyleave').onclick=leaveLobby;
+$('findmatch').onclick=async()=>{saveName();note('');try{enterLobby(await api('quick',{mode:kind}))}catch(e){note(e.message)}};
+$('makeroom').onclick=async()=>{saveName();note('');try{enterLobby(await api('room',{seats:roomSeats}))}catch(e){note(e.message)}};
+$('joinroom').onclick=async()=>{saveName();note('');const code=$('joincode').value.trim().toUpperCase();
+  if(code.length!==4){note('Type the 4-character code.');$('joincode').focus();return}
+  try{enterLobby(await api('join',{code}))}catch(e){note(e.message)}};
+$('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
+
+
+// ---------- online: playing ----------
+// Messages: cfg {p} from seat 0 (the host's mode), roll {n,k,d,h}, end {n,c}, to {n,d} (time's up: score the best open
+// box, using d if the player never rolled), again {r}, drop {k}, and the server's left. n is the turn number and k the
+// roll within it, so a repeated or late message does nothing.
+// t.cur is how far into the table's message log this page has handled; it's saved with the game so a
+// reloaded page picks up exactly where it stopped
+function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false,busy:false,ages:[]};
+  t.send=m=>{if(!t.closed)t.out.push(m)};
+  t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
+    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];
+      if(!t.closed)for(const e of j.msgs||[]){if(!g||g.link!==t)break;t.cur=e.n+1;const s=g.seats[e.from];
+        if(!(window.Emote&&Emote.take(e.m,s&&s.name,e.from===g.me,e.from)))onNet(e)}
+      if(!t.closed&&g&&g.link===t){t.cur=j.next;rjSave()}}
+    catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
+    t.busy=false};
+  t.timer=setInterval(t.tick,350);t.tick();if(window.Emote)Emote.link(t,e=>({m:{t:'emote',e}}));
+  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
+  return t}
+
+function beginOnline(j,k){V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};shownBar='';
+  g={mode:'net',kind:null,quick:j.kind==='quick'?k:null,tid:j.tid,me:j.seat,seats:j.players.map(p=>({name:p.name,av:p.av})),cards:[],T:null,tn:0,round:1,wins:j.players.map(()=>0),again:[],drops:{},note:''};
+  g.link=netLink(j.tid,0);if(j.seat===0)g.link.send({m:{t:'cfg',p:k==='plus'?1:0}});
+  showGame();render();rjTrack();blip(660,.12,'triangle')}
+function setKind(k){if(g.kind)return;g.kind=g.quick||k;newRound()}
+// the first player moves round the table each round
+function newRound(){const n=g.seats.length;g.cards=g.seats.map(newCard);g.over=false;g.winner=null;g.alone=false;g.again=[];g.asked=false;g.note='';g.msg='';g.saved=null;
+  let f=(g.round-1)%n;if(!live(f))f=nextSeat(f);g.T=newTurn(f);clearInterval(V.timer);V.anim=null;V.peek=null;V.hold=null;V.vals=Array(13).fill(0);render()}
+$('again').onclick=()=>{if(!g||!g.over||g.ended||g.asked)return;g.asked=true;g.link.send({m:{t:'again',r:g.round}});g.link.tick();render()};
+function onNet(e){if(!g||g.mode!=='net'||g.ended)return;const m=e.m||{},k=e.from,T=g.T;
+  if(m.t==='cfg'){if(k===0)setKind(m.p?'plus':'normal');return}
+  if(m.t==='left'){if(k!==g.me)drop(k,'left');return}
+  if(m.t==='drop'){if(!Number.isInteger(m.k))return;if(m.k===g.me)ended('You were away too long and are out of this game.');else drop(m.k,'away');return}
+  if(m.t==='again'){if(g.over&&m.r===g.round){g.again[k]=true;checkAgain()}return}
+  if(!T||g.over||m.n!==T.n)return;
+  const okDice=Array.isArray(m.d)&&m.d.length===5&&m.d.every(v=>Number.isInteger(v)&&v>=1&&v<=6);
+  if(m.t==='roll'&&k===T.seat&&m.k===T.r&&okDice&&canRoll()){
+    const h=T.r&&Array.isArray(m.h)?[0,1,2,3,4].map(i=>!!m.h[i]):[false,false,false,false,false];
+    applyRoll(m.d,h);T.sent=false;T.held=h.slice();
+    if(k===g.me&&V.anim)V.anim.settled=true;else spin(h,true);
+    render()}
+  else if(m.t==='end'&&k===T.seat&&T.r&&Number.isInteger(m.c)&&m.c>=0&&m.c<13&&g.cards[k].s[m.c]===null)score(m.c,false);
+  else if(m.t==='to'&&okDice){if(!T.r)applyRoll(m.d,[]);
+    // the box worth the most; if nothing scores, the first open one
+    let best=-1,bv=-1;g.cards[T.seat].s.forEach((v,i)=>{if(v===null){const x=value(T.dice,i,g.cards[T.seat]);if(x>bv){bv=x;best=i}}});
+    score(best,true)}}
+function score(i,late){const T=g.T,k=T.seat,v=applyScore(i),who=k===g.me?'You':g.seats[k].name;
+  g.note=(late?"Time's up! ":'')+who+': '+NAMES[i]+' '+v;clearInterval(V.timer);V.anim=null;
+  // leave the finished card up for a moment so everyone sees what was scored
+  if(V.peek==null){const h=V.hold={seat:k,dice:T.dice.slice()};setTimeout(()=>{if(V.hold===h){V.hold=null;render()}},1500)}
+  blip(480,.08,'triangle',.06);
+  advance(k)}
+function advance(k){const j=nextSeat(k);if(j<0)endRound(false);else{g.T=newTurn(j,g.T.dice);V.vals=Array(13).fill(0);if(V.peek===j)V.peek=null}render()}
+// highest total wins among the players still in (or the last one left)
+function endRound(alone){g.over=true;g.alone=alone;V.hold=null;V.peek=null;V.anim=null;clearInterval(V.timer);const lv=liveSeats();
+  const best=Math.max(...lv.map(j=>total(g.cards[j]))),top=alone?lv:lv.filter(j=>total(g.cards[j])===best);
+  g.winner=top.length===1?top[0]:-1;if(g.winner>=0)g.wins[g.winner]++;
+  if(g.lastRec!==g.round){g.lastRec=g.round;const me=g.me,res=g.winner===me?'w':g.winner<0&&top.includes(me)?'d':'l';
+    if(window.Acct)Acct.record('hf','online',res);
+    // online ratings: everyone reports the winner; the server rates it once two agree
+    if(g.winner>=0&&window.Acct&&Acct.signedIn&&Acct.token){const round=g.round,winner=g.winner,tid=g.tid;
+      Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid,round,winner,token:t})}).catch(()=>{})}).catch(()=>{})}
+    if(!open(g.cards[me]))saveScore(total(g.cards[me]));
+    if(res==='w'){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}else if(res==='l')blip(200,.4,'sawtooth',.06)}}
+function checkAgain(){const lv=liveSeats();if(lv.length>=2&&lv.every(j=>g.again[j])){g.round++;newRound()}else render()}
+// a player who leaves (or stays away past the grace period) is out
+function drop(k,why){const s=g.seats[k];if(!s||s.gone)return;s.gone=true;
+  g.note=s.name+(why==='away'?' was away too long and is out.':' left the game.');
+  if(!g.kind){if(liveSeats().length<=1){g.kind=g.quick||'normal';g.cards=g.seats.map(newCard);endRound(true);render();return}
+    if(k===0)setKind('normal');return}
+  if(g.over){checkAgain();return}
+  if(liveSeats().length<=1){endRound(true);render()}
+  else if(g.T.seat===k){clearInterval(V.timer);V.anim=null;V.hold=null;advance(k)}
+  else render()}
+// this page can't go on with the table: say why and keep the card as it was
+function ended(msg){if(!g||g.ended)return;g.ended=true;if(window.Rejoin){Rejoin.end();Rejoin.away(null)}clearInterval(V.timer);V.anim=null;
+  render();const st=$('status');st.textContent=msg;st.className='status lose';$('msg').textContent=''}
+// every second: the turn clock, time's up, and players who went quiet
+setInterval(()=>{if(!g||g.mode!=='net'||!g.link||g.ended)return;const l=g.link,a=l.ages||[],T=g.T;
+  if(l.gone){ended('This game has ended.');return}
+  if(T&&!g.over){const t=Date.now()-T.t0;
+    // your own page ends your turn at the limit (with the score you picked, if any); the others step in if it doesn't
+    const lim=T.seat===g.me?TURN:TURN+6000+g.me*700;
+    if(t>=lim&&!(T.seat===g.me&&V.anim)&&T.late!==Math.floor((t-lim)/8000)){T.late=Math.floor((t-lim)/8000);
+      l.send({m:T.seat===g.me&&T.pick>=0&&T.r?{t:'end',n:T.n,c:T.pick}:{t:'to',n:T.n,d:[rnd(),rnd(),rnd(),rnd(),rnd()]}})}
+    render()}
+  let who=null;
+  a.forEach((ms,k)=>{if(k===g.me||ms==null||!live(k))return;
+    if(ms>GRACE){if(!g.drops[k]){g.drops[k]=1;l.send({m:{t:'drop',k}})}return}
+    if(ms>15000&&!who)who={name:g.seats[k].name,left:GRACE-ms}});
+  if(window.Rejoin)Rejoin.away(who&&who.name,who&&who.left)},1000);
+
+// ---------- leaving ----------
+function leaveGame(){clearInterval(V.timer);V.anim=null;
+  if(g&&g.mode==='net'){if(window.Rejoin){Rejoin.end();Rejoin.away(null)}if(g.link)g.link.close();if(!g.ended)api('leave',{tid:g.tid}).catch(()=>{})}
+  if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME);
+  g=null;toMenu()}
+$('leave2').onclick=leaveGame;
+let soloLeft=false;
+$('backbtn').addEventListener('click',async e=>{
+  if(!$('lobby').hidden){e.preventDefault();leaveLobby();return}
+  if(!g)return;
+  if(g.mode==='solo'){if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME);soloLeft=true;return}
+  e.preventDefault();
+  // an online game that's still going: ask first
+  if(!g.over&&!g.ended&&liveSeats().length>1&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
+  if(window.Rejoin)Rejoin.end();const gg=g;
+  if(gg.link)gg.link.close();
+  if(!gg.ended)try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'leave',pid:PID,tid:gg.tid})],{type:'application/json'}))}catch(x){}
+  location.href='/'});
+// a page the browser brings back from its cache after the back arrow goes to the menu
+addEventListener('pageshow',e=>{if(e.persisted&&soloLeft){soloLeft=false;if(g&&g.mode==='solo')leaveGame()}});
+
+// ---------- rejoin (see /rejoin.js) ----------
+// Online, the whole game is saved with how far into the message log this page has read and anything not yet sent.
+const KEEP=['kind','quick','me','seats','cards','T','tn','round','wins','first','over','winner','alone','again','asked','lastRec','note','msg','saved'];
+function snap(){const s={v:1};for(const k of KEEP)s[k]=g[k];return JSON.parse(JSON.stringify(s))}
+function unsnap(s){for(const k of KEEP)g[k]=s[k];const T=g.T;V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};
+  if(T){delete T.sent;delete T.late;if(T.r)V.vals=NAMES.map((n,i)=>value(T.dice,i,g.cards[T.seat]))}render()}
+function rjTrack(){if(!window.Rejoin)return;const others=g.seats.filter((s,k)=>k!==g.me);
+  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:g.tid,pid:PID,seat:g.me,oppName:others.length===1?others[0].name:'your friends',oppAv:others.length===1?others[0].av:undefined,myName,grace:GRACE});
+  rjSave()}
+function rjSave(){if(!window.Rejoin||!g||g.mode!=='net'||g.ended||!g.link)return;
+  const s=snap();s.tid=g.tid;s.drops=g.drops;s.cur=g.link.cur;s.out=g.link.out;Rejoin.save(JSON.parse(JSON.stringify(s)))}
+// solo games: a refresh puts you back where you were; leaving doesn't
+function soloSave(){if(!window.Rejoin||!Rejoin.botSave||!g||g.mode!=='solo'||soloLeft)return;Rejoin.botSave(GAME,snap())}
+setInterval(()=>{rjSave();soloSave()},1000);addEventListener('pagehide',()=>{rjSave();soloSave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){rjSave();soloSave()}});
+// opening the page with an online game still waiting: put the player straight back in
+(()=>{if(!window.Rejoin)return;const R=Rejoin.load(GAME);
+  if(!R){if(Rejoin.expired)note('Your last game ended while you were away.');return}
+  const s=R.state;if(!s||s.v!==1||!s.tid){Rejoin.end(GAME);return}
+  PID=R.pid;try{sessionStorage.setItem('games-pid',PID)}catch(e){}if(R.myName)myName=R.myName;
+  g={mode:'net',tid:s.tid,drops:s.drops||{}};showGame();
+  try{unsnap(s)}catch(e){console.error(e);Rejoin.end(GAME);g=null;toMenu();return}
+  Rejoin.track(R);g.link=netLink(s.tid,s.cur);for(const m of s.out||[])g.link.out.push(m)})();
+(()=>{if(!window.Rejoin||!Rejoin.botLoad||g)return;const s=Rejoin.botLoad(GAME);if(!s||s.v!==1)return;
+  g={mode:'solo'};try{showGame();unsnap(s)}catch(e){console.error(e);Rejoin.botEnd(GAME);g=null;toMenu()}})();
+// local tests only: a look at the game state
+if(location.hostname==='localhost'&&/[?&]hftest/.test(location.search))window.__hf={get g(){return g},get V(){return V},value,total,newCard,render,landed};
+
+// ---------- how to play ----------
+$('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
+$('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
+})();
+</script>
+</body>
+</html>

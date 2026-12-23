@@ -34,6 +34,7 @@ function cmd(a){const [c,...r]=a;const C=c.toUpperCase();
   case 'ZREMRANGEBYSCORE':{const m=z.get(k);if(!m)return 0;const lo=r[1]==='-inf'?-Infinity:+r[1],hi=+r[2];let n=0;for(const [mem,s] of m)if(s>=lo&&s<=hi){m.delete(mem);n++}return n}
   case 'ZRANGE':{const m=z.get(k);if(!m)return [];const a=[...m].sort((a,b)=>a[1]-b[1]).slice(+r[1],+r[2]<0?undefined:+r[2]+1);return r[3]?a.flatMap(e=>[e[0],String(e[1])]):a.map(e=>e[0])}
   case 'ZRANK':{const m=z.get(k);if(!m||!m.has(r[1]))return null;return [...m].sort((a,b)=>a[1]-b[1]).findIndex(e=>e[0]===r[1])}
+  case 'ZREVRANK':{const m=z.get(k);if(!m||!m.has(r[1]))return null;return [...m].sort((a,b)=>b[1]-a[1]).findIndex(e=>e[0]===r[1])}
   case 'ZREVRANGE':{const m=z.get(k);if(!m)return [];const a=[...m].sort((a,b)=>b[1]-a[1]).slice(+r[1],+r[2]+1);return r[3]?a.flatMap(e=>[e[0],String(e[1])]):a.map(e=>e[0])}
   case 'ZREMRANGEBYRANK':return 0;
   case 'RPUSH':{const l=lists.get(k)||[];lists.set(k,l);l.push(...r.slice(1));return l.length}
@@ -44,7 +45,7 @@ const RP=PORT+1;
 http.createServer((q,s)=>{let b='';q.on('data',d=>b+=d);q.on('end',()=>{const cmds=JSON.parse(b);const out=cmds.map(c=>{try{return {result:cmd(c)}}catch(e){return {error:e.message}}});s.setHeader('Content-Type','application/json');s.end(JSON.stringify(out))})}).listen(RP);
 process.env.ACCOUNT_FAKE='1';process.env.KV_REST_API_URL='http://127.0.0.1:'+RP;process.env.KV_REST_API_TOKEN='x';
 // ---- app ----
-const types={'.html':'text/html','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webmanifest':'application/json'};
+const types={'.html':'text/html','.js':'text/javascript','.svg':'image/svg+xml','.png':'image/png','.webp':'image/webp','.webmanifest':'application/json'};
 http.createServer(async(q,s)=>{const u=new URL(q.url,'http://x');
   if(u.pathname.startsWith('/api/')){const f=path.join(ROOT,'api','[name].js');Object.keys(require.cache).forEach(k=>{if(k.startsWith(ROOT))delete require.cache[k]});const h=require(f);
     q.query=Object.assign(Object.fromEntries(u.searchParams),{name:u.pathname.split('/')[2]});

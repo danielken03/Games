@@ -3,9 +3,9 @@
 // TimesLB.submit(game, mode, seconds)      post a finished time (signed-in players only) -> {best, rank} or null
 // TimesLB.fmt(game, seconds)               how times are written for that game
 (function(){
-const MODES={sudoku:[['easy','Easy'],['normal','Normal'],['hard','Hard']],ms:[['easy','Easy'],['normal','Normal'],['hard','Hard']],golf:[['h9','9 holes'],['h18','18 holes']],sol:[['spider','Spider'],['klondike','Klondike']]};
-const TITLE={sudoku:'Sudoku',ms:'Minesweeper',golf:'Mini Golf',sol:'Solitaire'};
-const fmt=(game,t)=>{t=+t;if(game==='golf')return t+' strokes';const m=Math.floor(t/60),s=t-m*60;
+const MODES={sudoku:[['easy','Easy'],['normal','Normal'],['hard','Hard']],ms:[['easy','Easy'],['normal','Normal'],['hard','Hard']],golf:[['h9','9 holes'],['h18','18 holes']],hf:[['normal','Normal'],['plus','High Five +']],sol:[['spider','Spider'],['klondike','Klondike']]};
+const TITLE={sudoku:'Sudoku',ms:'Minesweeper',golf:'Mini Golf',hf:'High Five Dice',sol:'Solitaire'};
+const fmt=(game,t)=>{t=+t;if(game==='golf')return t+' strokes';if(game==='hf')return t.toLocaleString();const m=Math.floor(t/60),s=t-m*60;
   return game==='ms'||game==='sol'?m+':'+(s<10?'0':'')+s.toFixed(1):m+':'+String(Math.round(s)).padStart(2,'0')};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=document.createElement('style');css.textContent=`
@@ -38,7 +38,7 @@ async function load(){
     if(!r.ok)throw new Error(j.error);
     const me=window.Acct&&Acct.profile&&Acct.profile.name;
     list.innerHTML=(j.entries||[]).map(e=>`<li class="${e.name===me?'me':''}">${window.Acct?Acct.avatar(e.av,22):''}<span class="n${e.dev?' dev':''}">${esc(e.name)}</span><span class="s">${fmt(cur.game,e.time)}</span></li>`).join('');
-    note.textContent=(j.entries||[]).length?(me?'':'Sign in on the home screen to get on the leaderboard.'):(cur.game==='golf'?'No scores yet. Be the first!':'No times yet. Be the first!')}
+    note.textContent=(j.entries||[]).length?(me?'':'Sign in on the home screen to get on the leaderboard.'):(cur.game==='golf'||cur.game==='hf'?'No scores yet. Be the first!':'No times yet. Be the first!')}
   catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
 async function submit(game,mode,time){
   if(!window.Acct||!Acct.profile)return null;

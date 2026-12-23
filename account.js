@@ -171,7 +171,7 @@ if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',
 
 // ---------- your username goes along when you look for a match or post a score ----------
 // (the server checks the sign-in token and uses your username and avatar)
-const MP=/\/api\/(mp|curl|gloopt|ttt|dab|bs|man|c4|bg|cards|gf|gin|ck|chess|cc|pool|golf|ff|carrom|ws|mj|wb|leaderboard)$/,OPS=new Set(['queue','qpoll','room','join','quick']);
+const MP=/\/api\/(mp|curl|gloopt|ttt|dab|bs|man|c4|bg|cards|gf|gin|ck|chess|cc|pool|golf|ff|carrom|ws|mj|wb|hf|leaderboard)$/,OPS=new Set(['queue','qpoll','room','join','quick']);
 
 window.fetch=async(input,init)=>{
   try{const url=typeof input==='string'?input:input.url,path=new URL(url,location.href).pathname;
@@ -182,7 +182,7 @@ window.fetch=async(input,init)=>{
   return ofetch(input,init)};
 
 // ---------- friends: who's online, game invites, joining from an invite ----------
-const GAMES={gloop:['Gloop Gloop','/gloop/'],curl:['Curling','/curling/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Sea Battle','/battleship/'],man:['Mancala','/mancala/'],
+const GAMES={gloop:['Gloop Gloop','/gloop/'],hf:['High Five Dice','/highfive/'],curl:['Curling','/curling/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Sea Battle','/battleship/'],man:['Mancala','/mancala/'],
   c4:['Four in a Row','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Ena','/cards/'],gf:['Go Fish','/gofish/'],gin:['Gin Rummy','/gin/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],cc:['Chinese Checkers','/chinesecheckers/'],pool:['Pool','/pool/'],
   golf:['Mini Golf','/golf/'],ff:['Face Finder','/facefinder/'],carrom:['Carrom','/carrom/'],wb:['WordBox','/wordbox/'],ws:['Wordsea','/wordsea/'],mj:['Mahjong','/mahjong/'],sudoku:['Sudoku','/sudoku/'],sol:['Solitaire','/solitaire/'],ms:['Minesweeper','/minesweeper/']};
 A.GAMES=GAMES;
