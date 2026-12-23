@@ -101,6 +101,10 @@ div.cell{border:1px dashed var(--line2);font-weight:500}
 .dice{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:0 auto 16px;width:100%;max-width:392px}
 .die{aspect-ratio:1;border:0;padding:0;border-radius:14%;background:center/600% 100% no-repeat;touch-action:manipulation}
 .die.held{opacity:.5}
+/* a small tilt each way while a die rolls; one cycle is 0.4 s, the gap between dice stopping, so each ends upright */
+.die.rolling{animation:tilt .4s ease-in-out infinite}
+@keyframes tilt{25%{transform:rotate(-9deg)}75%{transform:rotate(9deg)}}
+@media (prefers-reduced-motion:reduce){.die.rolling{animation:none}}
 .btnrow{display:flex;gap:10px}
 .btnrow .big{flex:1}
 .pls{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px}
@@ -375,13 +379,14 @@ function applyRoll(d,held){const T=g.T,c=g.cards[T.seat];
 // the turn's score goes on the card. High Five +: free rolls not used are saved.
 function applyScore(i){const T=g.T,c=g.cards[T.seat],v=value(T.dice,i,c);c.s[i]=v;if(g.kind==='plus'&&T.r&&T.u<3)c.x+=3-T.u;return v}
 
-// ---------- rolling (as in the Android app: a new face every 35 ms, and the dice stop one after another, 0.4 s apart) ----------
+// ---------- rolling (as in the Android app: a new face every 35 ms, and the dice stop one after another, 0.4 s apart).
+// Only the dice being rolled count (owner's request): with 2 and 3 locked, die 1 stops first, then 4, then 5. ----------
 function spin(held,settled){clearInterval(V.timer);V.hold=null;const a=V.anim={t0:Date.now(),held:held.slice(),settled,shown:[]};
   V.timer=setInterval(()=>step(a),35);step(a)}
 function step(a){if(V.anim!==a||!g||!g.T){clearInterval(V.timer);return}
-  const t=Date.now()-a.t0;let left=0;
-  dieEls.forEach((el,i)=>{if(a.held[i])return;
-    if(a.settled&&t>=400*(i+1)){if(!a.shown[i]){a.shown[i]=1;el.style.backgroundPosition=face(g.T.dice[i]);blip(300+i*40,.05,'triangle',.05)}}
+  const t=Date.now()-a.t0;let left=0,slot=0;
+  dieEls.forEach((el,i)=>{if(a.held[i])return;slot++;
+    if(a.settled&&t>=400*slot){if(!a.shown[i]){a.shown[i]=1;el.classList.remove('rolling');el.style.backgroundPosition=face(g.T.dice[i]);blip(300+i*40,.05,'triangle',.05)}}
     else{left++;el.style.backgroundPosition=face(rnd())}});
   if(!left)landed()}
 function landed(){clearInterval(V.timer);V.anim=null;const T=g.T,c=g.cards[T.seat];V.vals=NAMES.map((n,i)=>value(T.dice,i,c));
@@ -440,7 +445,7 @@ function render(){if(!g)return;
   // extra rolls (High Five +)
   $('extra').hidden=g.kind!=='plus';put($('extra'),'Extra Rolls: '+c.x);$('extra').classList.toggle('some',c.x>0);
   // dice
-  if(T){const d=V.hold?V.hold.dice:T.dice;dieEls.forEach((el,i)=>{const held=!V.hold&&(V.anim?V.anim.held[i]:T.held[i]);el.classList.toggle('held',held);
+  if(T){const d=V.hold?V.hold.dice:T.dice;dieEls.forEach((el,i)=>{const held=!V.hold&&(V.anim?V.anim.held[i]:T.held[i]);el.classList.toggle('held',held);el.classList.toggle('rolling',!!V.anim&&!V.hold&&!V.anim.held[i]&&!V.anim.shown[i]);
     if(!V.anim||V.anim.held[i])el.style.backgroundPosition=face(d[i]);
     el.setAttribute('aria-label',(V.anim?'Die':'Die: '+d[i]));el.setAttribute('aria-pressed',held?'true':'false')})}
   // the big button
