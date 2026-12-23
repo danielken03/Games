@@ -27,7 +27,7 @@
   };
   let rec = null;
   const write = () => { if (rec && rec.state) { rec.t = Date.now(); LS.set(PRE + rec.game, rec); } };
-  const SKIP = new Set(['emote', 'leave', 'timeout']);
+  const SKIP = new Set(['emote', 'leave', 'timeout', 'live']);   // live: Curling's running updates of a throw
   const fresh = r => r && r.v === 1 && r.mid && r.state && Date.now() - (r.t || 0) < (r.grace || 120000) - 5000;
 
   const R = window.Rejoin = {
