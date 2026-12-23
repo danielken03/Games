@@ -76,6 +76,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dlg p,.dlg li{color:var(--muted);line-height:1.5;margin:0}
 .dlg ul{margin:0;padding-left:20px}
 .dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);padding:0;font-size:1.2rem}
+.ptable{width:100%;table-layout:fixed;border-collapse:separate;border-spacing:0;padding:10px 8px;border-radius:14px;background:var(--bg);border:1px solid var(--line);text-align:center}
+.ptable th{width:58px;padding:4px 0 4px 4px;text-align:left;font-size:.8rem;font-weight:700;color:var(--muted)}
+.ptable td{padding:4px 3px}.ptable td:nth-child(2){width:54px}
+.ptable i{display:flex;align-items:center;justify-content:center;height:34px;border-radius:9px;background:#f3ead6;color:#2a2118;font-style:normal;font-weight:800;font-size:.95rem;white-space:nowrap}
+.ptable b{color:var(--accent);font-size:1.15rem;font-weight:800}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
 
 /* ---------- tables, seats ---------- */
@@ -303,14 +308,13 @@ main.wide{max-width:520px}
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Find as many words as you can before the clock runs out. Everyone gets the same letters.</li>
-    <li>Swipe across letters that touch, including diagonally. You can't use the same letter twice in one word. You can also tap the letters one at a time, then tap the last one again (or ✓). On a keyboard, just type and press Enter.</li>
-    <li>On the 4×4 board words need at least 3 letters; on the 5×5 board at least 4. <b>Qu</b> is one tile and counts as two letters.</li>
-    <li>Points: 3 or 4 letters <b>1 point</b>, 5 letters <b>2</b>, 6 letters <b>3</b>, 7 letters <b>5</b>, 8 letters <b>11</b>, 9 or more <b>13</b>.</li>
-    <li>Online, a word that more than one player found scores nothing for anyone. Highest total wins.</li>
-    <li>When time's up you can see every player's words, and every word that was on the board. Tap a word to see what it means.</li>
-  </ul>
+  <p>Find as many words as you can before the time runs out. Longer words are worth more points. To make words, drag from the starting letter to connect the letters in the word. Letters cannot be used more than once in the same word, and letters can connect to any adjoining dice, including diagonally.</p>
+  <p>When playing on a 4x4 grid, words must be 3 letters long or longer. When playing on a 5x5 grid, words must be 4 letters long or longer. When calculating the score, if you guessed the same word as your opponent, neither player gets points. Guess unique words to gain points, and whoever has the most points wins.</p>
+  <p>After the timer ends, you can see your words, your opponent's words, and a list of all possible words on the board. You can tap on the word to see the definition.</p>
+  <table class="ptable">
+    <tr><th scope="row">Letters</th><td><i>3–4</i></td><td><i>5</i></td><td><i>6</i></td><td><i>7</i></td><td><i>8</i></td><td><i>9+</i></td></tr>
+    <tr><th scope="row">Points</th><td><b>1</b></td><td><b>2</b></td><td><b>3</b></td><td><b>5</b></td><td><b>11</b></td><td><b>13</b></td></tr>
+  </table>
   <p class="ai">It's an original take on classic letter-grid word games. Words come from the public-domain ENABLE word list, cleaned up and brought up to date with newer words using SCOWL and Wiktionary.</p>
 </div></dialog>
 <script>
