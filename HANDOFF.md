@@ -14,6 +14,8 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 ## Design rules
 
 - Background is **#191919** everywhere.
+- **How to play text is in the owner's own words.** Never reword it. Give feedback and let the owner make the changes (Dec 2026). Done so far: Pool, Mini Golf, WordBox.
+- **How to play opens by itself** every time a game page is opened (owner's request, Dec 2026), until the player ticks **Don't show this again** on the card; the ? button always opens it. All of it is in `howto.js`, loaded right after `account.js` on every game page (the builders copy the tag from Four in a Row). Saved per game on the device in localStorage `howto-off` (`{"/chess/":1}`). It stays closed on a refresh, on browser back/forward, and when an online match is being rejoined, so it never covers a running game. A player arriving from an invite reads it first: `autoJoin` in `account.js` waits for `HowTo.ready`. A new game needs that script tag, `id="howto"` with a `.dlg` inside, and `#helpbtn`. **In Playwright tests**, close it first or set `howto-off`, since it covers the menu. Sea Battle still shows its Advanced guide the first time Advanced is played, unless the box is ticked.
 - The AI disclaimer appears **only** in the hub's About box (owner's request, Dec 2026). Don't add it to game info cards or How to play boxes.
 - **No chat feature, ever.** This is for anti-bullying reasons. Players can only send friend requests and game invites. Any in-game communication must use preset buttons.
 - Keep the owner's email address private.

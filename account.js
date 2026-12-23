@@ -283,7 +283,8 @@ function autoJoin(){const code=new URLSearchParams(location.search).get('join');
     const multi=document.getElementById('tomulti');if(multi&&btn.offsetParent===null)multi.click();
     inp.value=code.toUpperCase();inp.dispatchEvent(new Event('input'));setTimeout(()=>btn.click(),150);
     history.replaceState(null,'',location.pathname)};
-  setTimeout(go,900)}
+  // a How to play card that opened by itself is read first (howto.js)
+  setTimeout(()=>window.HowTo?HowTo.ready.then(go):go(),900)}
 if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',autoJoin);else autoJoin();
 // arriving from the hub's Friends tab (?invite=<name>): make a private room, then invite that friend to it
 function inviteNote(msg,ok){const n=document.createElement('div');n.className='acct-toast';n.setAttribute('role','status');

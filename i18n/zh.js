@@ -1553,6 +1553,7 @@ window.LANG_DICT={
 "Turn on":"开启",
 "Not now":"以后再说",
 "Got it":"知道了",
+"Don't show this again":"不再显示",
 "Turn on notifications":"开启通知",
 "Turn off notifications":"关闭通知",
 "Notifications are blocked. You can allow them for Games in your phone's settings.":"通知已被阻止。你可以在手机设置中允许 Games 发送通知。",

@@ -192,7 +192,7 @@ function render(){
   const gb=$('guessbtn');
   if(g.choosing){gb.disabled=g.ready||g.pick==null;gb.textContent=g.pick!=null&&!g.ready?'Choose '+P[g.pick].n:'Choose';gb.classList.toggle('ghost',gb.disabled)}
   else{gb.disabled=!can;gb.textContent=g.picking?(g.pick!=null?'Guess '+P[g.pick].n:'Cancel'):'Make a guess';gb.classList.toggle('ghost',!(g.picking&&g.pick!=null))}
-  $('log').innerHTML=g.log.slice().reverse().map(e=>`<li><span>${e.who}: ${e.q}</span><b class="${e.a?'y':'n'}">${e.a?'Yes':'No'}</b></li>`).join('')}
+  $('log').innerHTML=g.log.slice().reverse().map(e=>`<li><span><span>${e.who}</span>: <span>${e.q}</span></span><b class="${e.a?'y':'n'}">${e.a?'Yes':'No'}</b></li>`).join('')}
 $('cats').addEventListener('click',e=>{const b=e.target.closest('.chip');if(!b||b.disabled||!g||g.over)return;
   if(b.dataset.act==='rand'){if(g.choosing&&!g.ready)chooseMe(Math.random()*24|0);return}
   if(!g.myTurn||g.waiting||g.choosing||g.picking)return;g.cat=b.dataset.c;blip(520,.03,'triangle',.03);render()});
@@ -216,14 +216,14 @@ $('ffboard').addEventListener('click',e=>{const c=e.target.closest('.card');if(!
 function flipOut(arr,c,v,ans){const gone=[];for(let i=0;i<24;i++)if(arr[i]&&has(P[i],c,v)!==ans){arr[i]=false;gone.push(i)}return gone}
 function showAnswer(who,c,v,ans){
   g.log.push({who,q:qText(c,v),a:ans});
-  $('substatus').innerHTML=`${who==='You'?'You asked':who+' asked'}: ${qText(c,v)} <b class="${ans?'y':'n'}">${ans?'Yes':'No'}</b>`;
+  $('substatus').innerHTML=`<span>${who==='You'?'You asked':who+' asked'}</span>: <span>${qText(c,v)}</span> <b class="${ans?'y':'n'}">${ans?'Yes':'No'}</b>`;
   blip(ans?660:300,.12,'triangle',.06)}
 // ---------- my turn ----------
 function ask(c,v){g.cat=null;g.asked[akey(c,v)]=1;
   if(g.mode==='net'){g.waiting=true;g.pendQ={c,v};g.link.send({t:'move',r:g.round,m:{k:'q',c,v}});render();return}
   g.waiting=true;render();const gg=g;setTimeout(()=>{if(g===gg&&!g.over)gotAnswer(c,v,has(P[g.oppSecret],c,v))},450)}
 function gotAnswer(c,v,ans){g.waiting=false;g.pendQ=null;if(ans)g.known[c]=1;showAnswer('You',c,v,ans);g.myTurn=false;
-  $('substatus').innerHTML+=' <span style="color:var(--faint)">· tap faces to flip them</span>';render();
+  $('substatus').innerHTML+=' <span style="color:var(--faint)">· <span>tap faces to flip them</span></span>';render();
   if(g.mode==='bot'&&!g.over)botTurn(3000)}
 function makeGuess(i){g.picking=false;
   if(g.mode==='net'){g.waiting=true;g.pendG=i;g.link.send({t:'move',r:g.round,m:{k:'g',id:i,sec:g.secret}});render();return}

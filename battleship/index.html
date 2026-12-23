@@ -176,6 +176,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
 </head>
@@ -915,7 +916,7 @@ $('howto').addEventListener('keydown',e=>{if(e.key==='ArrowRight')guideGo(1);els
 {let sx=null;$('howart').addEventListener('pointerdown',e=>{sx=e.clientX});$('howart').addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)guideGo(dx<0?1:-1)})}
 // closing it in any way counts as having seen it for that mode
 $('howto').addEventListener('close',()=>{try{localStorage.setItem('bs-guide-'+gMode,'1')}catch(e){}if(gFrom&&gFrom.focus&&document.contains(gFrom))gFrom.focus()});
-function guideFirstTime(gm){let seen=true;try{seen=!!localStorage.getItem('bs-guide-'+gm)}catch(e){}if(!seen)openGuide(gm)}
+function guideFirstTime(gm){if(window.HowTo&&HowTo.off())return;let seen=true;try{seen=!!localStorage.getItem('bs-guide-'+gm)}catch(e){}if(!seen)openGuide(gm)}
 $('helpbtn').onclick=()=>openGuide(g&&g.game?g.game:mode);
 
 // ---------- rejoin (see /rejoin.js) ----------
