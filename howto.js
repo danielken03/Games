@@ -17,7 +17,11 @@
   const css = `.howoff{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:12px;box-sizing:border-box;cursor:pointer;user-select:none;-webkit-user-select:none;
   font-size:1rem;font-weight:600;line-height:1.3;text-align:left;color:var(--ink,#f3f1ec)}
 .dlg>.howoff{margin:4px -22px -22px;padding:15px 22px;background:var(--surface,#222);border-top:1px solid var(--line,#333)}
-.howcard>.howoff{justify-content:center;margin:12px 0 0;padding:6px 0 0}
+.dlg>.howhead{position:sticky;top:0;z-index:2;display:flex;flex-direction:column;gap:12px;margin:-22px -22px 4px;padding:20px 64px 14px 22px;background:var(--surface,#222);border-bottom:1px solid var(--line,#333)}
+.howcard{max-height:calc(100% - 16px);overflow:auto;padding-top:0!important;padding-bottom:0!important}
+.howcard>*{flex:none}
+.howcard>.howhead{position:sticky;top:0;z-index:2;align-self:stretch;margin:0 -20px;padding:18px 20px 6px;background:linear-gradient(var(--card),var(--card)),var(--bg)}
+.howcard>.howoff{justify-content:center;align-self:stretch;margin:6px -20px 0;padding:12px 20px 16px;background:linear-gradient(var(--card),var(--card)),var(--bg)}
 .howoff input{appearance:none;-webkit-appearance:none;flex:none;width:24px;height:24px;margin:0;border:2px solid #77746e;border-radius:7px;background:#191919;cursor:pointer}
 .howoff input:checked{border-color:#ffd166;background:#ffd166 url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='%232a2003' stroke-width='4' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12.5l5 5 9-11'/%3E%3C/svg%3E") center/18px no-repeat}
 .howoff input:focus-visible{outline:3px solid #ffd166;outline-offset:2px}`;
@@ -30,6 +34,12 @@
     const card = document.getElementById('howto'), box = card && card.querySelector('.dlg,.howcard');
     if (!box) { done(); return; }
     const st = document.createElement('style'); st.textContent = css; document.head.appendChild(st);
+    // the title and the x stay at the top while the card scrolls (Sea Battle's "1 of 3" goes with them)
+    const x = box.querySelector(':scope > .x,:scope > .xclose'), h = box.querySelector(':scope > h3,:scope > h2');
+    if (x && h) {
+      const head = document.createElement('div'); head.className = 'howhead';
+      box.prepend(head); head.append(x, ...box.querySelectorAll(':scope > .howstep'), h);
+    }
     const l = document.createElement('label'); l.className = 'howoff';
     l.innerHTML = '<input type="checkbox" id="howoff"><span>Don\'t show this again</span>';
     const cb = l.firstChild; cb.checked = HowTo.off(); cb.onchange = () => write(cb.checked);
