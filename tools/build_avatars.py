@@ -20,7 +20,9 @@ OUT = 512
 # the avatar circle in the art's coordinates: its bottom sits on the line where the bust is cut off,
 # so the shirt runs off the bottom of the circle
 CX, R = 1024, 950
-CY = 1748 - R
+CUT = 1748          # where the bust is cut off in the art
+DROP = 110            # how far the circle's bottom sits below the cut (the shirt is carried down to fill it)
+CY = CUT + DROP - R
 
 
 def hsv(img):
@@ -55,6 +57,14 @@ def process(img, prior, emo):
     sx0, sy0 = max(0, x0), max(0, y0); sx1, sy1 = min(W, x0 + size), min(H, y0 + size)
     canvas[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = f[sy0:sy1, sx0:sx1]
     pri[sy0 - y0:sy1 - y0, sx0 - x0:sx1 - x0] = prior[sy0:sy1, sx0:sx1]
+    # carry the shirt (and long hair) straight down past the cut line to the circle's bottom
+    src = CUT - 6
+    if y0 + size > src + 1:
+        line = f[src, sx0:sx1]; keep = np.sqrt(((line - bg) ** 2).sum(1)) > 18
+        lp = prior[src, sx0:sx1] & keep
+        for y in range(src + 1 - y0, size):
+            canvas[y, sx0 - x0:sx1 - x0][keep] = line[keep]
+            pri[y, sx0 - x0:sx1 - x0] = lp
     dc = np.sqrt(((canvas - bg) ** 2).sum(2))
 
     # alpha: clear where it's background; at the edges, unmix the background from the nearest solid colour
