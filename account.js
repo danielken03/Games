@@ -277,7 +277,7 @@ const fst=document.createElement('style');fst.textContent=`
 document.head.appendChild(fst);
 const dismissed=new Set(LS.get('games-inv-seen')||[]);
 async function ping(){if(!A.signedIn||!A.profile||document.hidden)return;
-  try{const j=await api('ping',{game:here,busy:busyNow()});A.requests=j.requests||0;A.reqs=j.reqs||[];A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite();showRequest()}catch(e){}}
+  try{const j=await api('ping',{game:here,busy:busyNow()});A._pinged=1;A.requests=j.requests||0;A.reqs=j.reqs||[];A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite();showRequest()}catch(e){}}
 // in a game right now (a match or a bot game, not just a game's menu): friends see "In a game"
 function busyNow(){const c=document.body&&document.body.classList;if(!here||!c)return 0;return c.contains('playing')||(here==='gloop'&&!c.contains('inlobby'))?1:0}
 {let was=null,t=null;const look=()=>{const b=busyNow();if(was!==null&&b!==was){clearTimeout(t);t=setTimeout(()=>{ping();if(!b)showRequest()},1500)}was=b};
@@ -289,7 +289,8 @@ setInterval(ping,30000);
 async function invCheck(){if(!A.signedIn||!A.profile||document.hidden||busyNow())return;
   try{const j=await api('inv',{});A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite()}catch(e){}}
 setInterval(invCheck,8000);
-try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='acct-ping')ping()})}catch(e){}A.on(()=>{if(A.profile&&!A._pinged){A._pinged=1;ping()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='acct-ping')ping()})}catch(e){}// first check as soon as sign-in is ready (a check before then has no token and fails, so keep trying until one works)
+A.on(()=>{if(A.profile&&!A._pinged)ping()});Promise.resolve(A.ready).then(()=>{if(!A._pinged)ping()});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
 A.ping=ping;
 let toastEl=null;
 // friend requests: a pop-up on any page (Accept, or ✕ to leave it for the Friends tab).
