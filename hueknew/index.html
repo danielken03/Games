@@ -173,14 +173,11 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Look at the color on the screen and guess it with a hex code or the RGB sliders.</li>
-    <li>You only get 1 guess per color, and you won't see the color you're making.</li>
-    <li>Red, green and blue go from 0 to 255. In a hex code that's 00 to FF, two characters each.</li>
-    <li>Be within 25 of the color for 100 points. The farther off you are, the fewer points you get. At 175 or more you get 0.</li>
-    <li>When you finish, you can play the same colors again to get closer. It won't change your score.</li>
-    <li>There are 3 colors every day, the same for everyone. New colors at midnight Eastern time.</li>
-  </ul>
+  <p>Look at the color on your screen and use either hex code or RGB sliders to try to guess the exact color shown.</p>
+  <p>You will not see what color you have selected until after you submit. Use your color theory knowledge to guess as close as you can!</p>
+  <p>Every day you guess between 3 colors, get as close as you can and see how you compare to your friends!</p>
+  <p>RGB sliders allow you to change how much red, green, or blue is in your color.</p>
+  <p>Hex codes do the same thing, ranging from 000000 to FFFFFF. Numbers continue after 0-&gt;9, with A=10, B=11, C=12, -&gt; F=15. In the hex code, it is broken into 3 sections: the first 2 characters are red, middle is green, and last is blue. The first character increases by a multiple of 16, and the second character increases by 1. [Example: #505050 -&gt; #605050 increases red by 16.]</p>
 </div></dialog>
 <dialog id="sharedlg" aria-labelledby="sharetitle"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
