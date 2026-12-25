@@ -1845,6 +1845,7 @@ window.LANG_DICT={
 "Next color":"下一种颜色",
 "See your results":"查看结果",
 "You're the first to finish today!":"你是今天第一个完成的！",
+"Test round {0}":"测试第 {0} 轮",
 "You did better than {0}% of other players!":"你超过了 {0}% 的其他玩家！",
 "How everyone scored today":"今天所有人的得分",
 "1 player has finished today.":"今天有 1 位玩家完成。",

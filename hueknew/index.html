@@ -152,7 +152,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   <section class="sheet" id="rev" aria-live="polite" hidden>
     <div class="rv"><div><h1 class="cname notr" id="cname"></h1><p class="mut" id="coff"></p></div><div class="pts"><b id="cpts"></b><small>points</small></div></div>
     <p class="vs" id="vs" hidden></p>
-    <div class="row"><button class="btn ghost" id="againbtn" type="button" hidden>Try again</button><button class="btn" id="nextbtn" type="button">Next color</button></div>
+    <button class="btn" id="nextbtn" type="button">Next color</button>
   </section>
 
   <section id="final" hidden>
@@ -164,6 +164,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <button class="btn" id="share" type="button">Share your score</button>
     <button class="btn ghost" id="replay" type="button" style="margin-top:10px">Play again</button>
     <p class="mut" id="prnote" style="margin-top:8px">Same colors, just for practice. Your score won't change.</p>
+    <button class="btn ghost" id="nextround" type="button" style="margin-top:14px" hidden>Next round</button>
     <p class="nextin" id="nextin"></p>
     <a class="back" href="/">← All games</a>
   </section>
@@ -201,13 +202,17 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shift=/^(localhost|127\.)/.test(location.hostname)?+localStorage.getItem('hue-test-shift')||0:undefined;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S=null,busy=false,nextAt=0;
+// testing: the developer account can play extra rounds the same day (the server ignores this for anyone else)
+const R0=store.get('hue-round');let round=R0&&Number.isInteger(R0.r)?R0.r:0,roundDay=R0&&R0.day;
 
 async function call(body){
   if(window.Acct&&Acct.ready)await Promise.race([Acct.ready,wait(4000)]);
   const token=window.Acct&&Acct.token?await Acct.token():null;
-  const r=await fetch('/api/hue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,dev,token,shift})});
+  const r=await fetch('/api/hue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,dev,token,shift,round})});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'The daily game could not be reached. Try again in a moment.');e.srv=!!j.error;throw e}
-  nextAt=Date.now()+j.next;return S=j}
+  nextAt=Date.now()+j.next;
+  if(round&&j.dev&&roundDay!==j.day){round=0;return call(body)}   // a new day starts with the real colors
+  return S=j}
 
 function show(v){
   document.body.classList.toggle('playing',v==='play');document.body.classList.toggle('reveal',v==='rev');
@@ -224,6 +229,7 @@ async function load(){
   try{await call({op:'today'});step()}
   catch(e){$('msgtext').textContent=navigator.onLine===false?'You need to be online to play the daily colors.':e.srv?e.message:'The daily game could not be reached. Try again in a moment.';$('retry').hidden=false}}
 $('retry').onclick=load;
+$('nextround').onclick=()=>{round=(S.round||0)+1;roundDay=S.day;store.set('hue-round',{day:roundDay,r:round});load()};
 function step(){S.color?startColor():final()}
 
 // ---------- guessing ----------
@@ -258,7 +264,6 @@ function startPractice(i){
   val=ch(r.guess);paintRows();$('hex').value=r.guess.toUpperCase();$('err').hidden=true;setMode(mode);
   split(r.hex,r.guess,'Your first guess',false);show('play')}
 $('replay').onclick=()=>{pr={i:0,off:[]};startPractice(0)};
-$('againbtn').onclick=()=>startPractice(pr.i);
 $('backbtn').addEventListener('click',e=>{if(pr){e.preventDefault();final()}});
 function startColor(){
   const i=S.results.length;paint(S.color);$('which').textContent=`Color ${i+1} of 3`;
@@ -277,7 +282,7 @@ const offText=o=>o?`Off by ${o}`:'Exact match!';
 function reveal(i,r=S.results[i]){
   split(r.hex,r.guess,pr?'This try':'Your guess',true);
   $('cname').textContent=r.name;$('coff').textContent=offText(r.off);
-  $('vs').hidden=$('againbtn').hidden=!pr;
+  $('vs').hidden=!pr;
   if(pr){const f=S.results[i].off,d=f-r.off;$('vs').textContent=d>0?`${d} closer than your first guess!`:d<0?`${-d} farther than your first guess.`:'Same distance as your first guess.'}
   $('nextbtn').textContent=i<2?'Next color':'See your results';show('rev');
   const t0=performance.now(),D=calm?1:700;(function up(t){const k=Math.min(1,Math.max(0,(t-t0)/D));$('cpts').textContent=Math.round(r.score*(1-(1-k)**3));if(k<1&&!$('rev').hidden)requestAnimationFrame(up)})(t0)}
@@ -285,21 +290,27 @@ $('nextbtn').onclick=()=>{if(!pr)step();else if(pr.i<2)startPractice(pr.i+1);els
 
 // ---------- the day's result ----------
 const dayText=()=>new Date(S.day+'T12:00:00Z').toLocaleDateString(ZH?'zh-CN':'en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'});
+const headText=()=>S.round?`Test round ${S.round}`:`#${S.no} · ${dayText()}`;
 const betterText=()=>S.graph.better==null?"You're the first to finish today!":`You did better than ${S.graph.better}% of other players!`;
-const mine=()=>Math.min(14,Math.floor(S.graph.total/20));
+// the graph's line: one point per 20 points of score, joined by a smooth curve that never dips below 0 (monotone cubic).
+// returns f(score 0 to 300) -> 0 to 1
+function curve(bars){
+  const mx=Math.max(...bars),X=[0,...bars.map((_,i)=>i*20+10),300],Y=[bars[0],...bars,bars[14]].map(v=>v/mx),n=X.length;
+  const d=[...Array(n-1)].map((_,i)=>(Y[i+1]-Y[i])/(X[i+1]-X[i]));
+  const m=Y.map((_,i)=>i===0||i===n-1||d[i-1]*d[i]<=0?0:2*d[i-1]*d[i]/(d[i-1]+d[i]));
+  return v=>{let i=0;while(i<n-2&&v>X[i+1])i++;const h=X[i+1]-X[i],t=(v-X[i])/h,u=1-t;
+    return Y[i]*(1+2*t)*u*u+h*m[i]*t*u*u+Y[i+1]*t*t*(3-2*t)-h*m[i+1]*t*t*u}}
 const range=i=>i===14?'280 to 300':`${i*20} to ${i*20+19}`;
 const playersText=n=>n===1?'1 player':n.toLocaleString('en-US')+' players';
 function final(){
   if(pr&&pr.off.filter(o=>o!=null).length===3)$('prnote').textContent=`Practice score: ${pr.off.reduce((t,o)=>t+ptsFor(o),0)} / 300. Your score won't change.`;
-  pr=null;const g=S.graph;paint('191919');$('fday').textContent=`#${S.no} · ${dayText()}`;$('fday').className='mut notr';
+  pr=null;const g=S.graph;paint('191919');$('fday').textContent=headText();$('nextround').hidden=!S.dev;$('fday').className='mut notr';
   $('ftot').innerHTML=`${g.total}<small> / 300</small>`;$('better').textContent=betterText();
-  // one column per 20 points; yours is yellow
-  const W=420,H=150,cw=W/15,mx=Math.max(...g.bars),me=mine();let s='';
-  g.bars.forEach((n,i)=>{const h=n?Math.max(6,n/mx*(H-26)):0,x=i*cw+2,w=cw-4,r=Math.min(4,h);
-    if(h)s+=`<path d="M${x} ${H}V${H-h+r}q0 ${-r} ${r} ${-r}h${w-2*r}q${r} 0 ${r} ${r}V${H}z" fill="${i===me?'#ffd166':'#6b6862'}"/>`;
-    if(i===me)s+=`<text x="${Math.max(14,Math.min(W-14,x+w/2))}" y="${H-h-8}" text-anchor="middle" font-size="14" font-weight="700" fill="#f3f1ec">${T('You')}</text>`;
-    s+=`<rect class="hit" data-i="${i}" x="${i*cw}" y="0" width="${cw}" height="${H+22}"/>`});
-  $('graph').innerHTML=`<svg viewBox="0 0 ${W} ${H+22}" role="img" aria-label="${T('How everyone scored today')}"><path d="M0 ${H+.5}H${W}" stroke="#3d3d3d"/>${s}${[0,100,200,300].map(v=>`<text x="${v/300*W}" y="${H+18}" font-size="13" fill="#a6a39c" text-anchor="${v===0?'start':v===300?'end':'middle'}">${v}</text>`).join('')}</svg>`;
+  // how many players got each score; the yellow dot is you
+  const W=420,H=150,f=curve(g.bars),px=v=>v/300*W,py=v=>H-f(v)*(H-34),mx=px(g.total),my=py(g.total);
+  const pts=[...Array(151)].map((_,k)=>`${px(k*2).toFixed(1)} ${py(k*2).toFixed(1)}`).join('L');
+  const hits=g.bars.map((_,k)=>`<rect class="hit" data-i="${k}" x="${k*W/15}" y="0" width="${W/15}" height="${H+22}"/>`).join('');
+  $('graph').innerHTML=`<svg viewBox="0 0 ${W} ${H+22}" role="img" aria-label="${T('How everyone scored today')}"><path d="M0 ${H}L${pts}L${W} ${H}z" fill="#f3f1ec" opacity=".08"/><path d="M0 ${H+.5}H${W}" stroke="#3d3d3d"/><path d="M${pts}" fill="none" stroke="#a6a39c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M${mx} ${my}V${H}" stroke="#ffd166" stroke-width="2" stroke-dasharray="3 4"/><circle cx="${mx}" cy="${my}" r="7" fill="#ffd166" stroke="#222" stroke-width="2.5"/><text x="${Math.max(14,Math.min(W-14,mx))}" y="${my-14}" text-anchor="middle" font-size="14" font-weight="700" fill="#f3f1ec">${T('You')}</text>${[0,100,200,300].map(v=>`<text x="${px(v)}" y="${H+18}" font-size="13" fill="#a6a39c" text-anchor="${v===0?'start':v===300?'end':'middle'}">${v}</text>`).join('')}${hits}</svg>`;
   const tip0=()=>{$('tip').textContent=g.n===1?'1 player has finished today.':`${g.n.toLocaleString('en-US')} players have finished today.`};tip0();
   for(const r of $('graph').querySelectorAll('.hit')){r.onpointerenter=r.onclick=()=>{$('tip').textContent=`${range(+r.dataset.i)} points: ${playersText(g.bars[r.dataset.i])}`};r.onpointerleave=e=>{if(e.pointerType==='mouse')tip0()}}
   $('res').innerHTML=S.results.map(r=>`<li><span class="sw" style="background:#${r.hex}"></span><span><b class="notr"></b><small>${offText(r.off)}</small></span><span class="p">${r.score}</span></li>`).join('');
@@ -310,6 +321,22 @@ function tick(){if($('final').hidden)return;const s=Math.max(0,Math.ceil((nextAt
   delete $('nextin').dataset.done;const p=n=>String(n).padStart(2,'0');$('nextin').textContent=`New colors in ${p(s/3600|0)}:${p((s%3600)/60|0)}:${p(s%60)}`}
 setInterval(tick,1000);
 
+// the picture's background: turquoise, aquamarine and sky blue swirled together. Always the same, so it gives nothing away.
+// worked out small, then stretched smooth
+let swirlC=null;
+function swirl(){
+  if(swirlC)return swirlC;const w=270,h=338,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+  const P=[[30,170,190],[64,224,208],[127,255,212],[178,246,240],[135,206,235],[74,168,226],[30,170,190]];
+  for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k+=4){
+    let u=i/w*2.1-.5,v=j/w*2.1-.35;
+    // two whirlpools turn the space around them, then slow waves fold it
+    for(const [cx,cy,a,r] of [[.95,.42,3.6,.62],[.12,1.72,-3.8,.7]]){const p=u-cx,q=v-cy,t=a*Math.exp(-(p*p+q*q)/(r*r)),C=Math.cos(t),N=Math.sin(t);u=cx+p*C-q*N;v=cy+p*N+q*C}
+    const a=u+.22*Math.sin(2.3*v+1.1)+.1*Math.sin(4.7*v-2*u),b=v+.2*Math.sin(2.1*u+.4);
+    let m=.5+.5*Math.sin(2.5*a+1.5*b+.6*Math.sin(2.2*b-a));
+    m=Math.min(.9999,Math.max(0,m))*(P.length-1);const n=m|0,f=m-n,s=f*f*(3-2*f);
+    for(let q=0;q<3;q++)d[k+q]=P[n][q]+(P[n+1][q]-P[n][q])*s;d[k+3]=255}
+  x.putImageData(im,0,0);return swirlC=c}
+
 // ---------- the picture to share: total, graph, and how far off each guess was. Never the colors, their names or the guesses ----------
 let card=null;
 async function makeCard(){
@@ -318,20 +345,26 @@ async function makeCard(){
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),g=S.graph;
   const cjk=',"PingFang SC","Noto Sans SC","Microsoft YaHei"',disp=(w,s)=>`${w} ${s}px "Bricolage Grotesque"${cjk},sans-serif`,body=(w,s)=>`${w} ${s}px Inter${cjk},sans-serif`;
   const t=(s,X,Y,f,col,al='center',max)=>{x.font=f;x.fillStyle=col;x.textAlign=al;max?x.fillText(s,X,Y,max):x.fillText(s,X,Y)};
-  x.fillStyle='#191919';x.fillRect(0,0,W,H);
-  t(NAME,W/2,125,disp(800,84),'#f3f1ec');t(`#${S.no} · ${dayText()}`,W/2,185,body(600,34),'#a6a39c');
+  const INK='#08303a',SOFT='#17505c',GLASS='rgba(255,255,255,.5)';
+  const box=(X,Y,w,h,r)=>{x.fillStyle=GLASS;x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h);x.fill()};
+  x.imageSmoothingQuality='high';x.drawImage(swirl(),0,0,W,H);
+  t(NAME,W/2,125,disp(800,84),INK);t(T(headText()),W/2,185,body(600,34),INK);
   x.font=disp(800,190);const a=x.measureText(g.total).width;x.font=disp(800,62);const b=x.measureText(' / 300').width,L=(W-a-b)/2;
-  t(g.total,L,378,disp(800,190),'#ffd166','left');t(' / 300',L+a,378,disp(800,62),'#a6a39c','left');
-  t(T(betterText()),W/2,455,body(700,42),'#f3f1ec','center',W-120);
-  const gx=90,gw=W-180,base=790,gh=230,cw=gw/15,mx=Math.max(...g.bars),me=mine();
-  g.bars.forEach((n,i)=>{const h=n?Math.max(12,n/mx*gh):0,X=gx+i*cw+5,w=cw-10;
-    if(h){x.fillStyle=i===me?'#ffd166':'#6b6862';x.beginPath();x.roundRect?x.roundRect(X,base-h,w,h,[9,9,0,0]):x.rect(X,base-h,w,h);x.fill()}
-    if(i===me)t(T('You'),X+w/2,base-h-16,body(700,30),'#f3f1ec')});
-  x.fillStyle='#3d3d3d';x.fillRect(gx,base,gw,2);
-  for(const v of [0,100,200,300])t(v,gx+v/300*gw,base+42,body(600,28),'#a6a39c',v===0?'left':v===300?'right':'center');
-  S.results.forEach((r,i)=>{const Y=880+i*122;x.fillStyle='#242424';x.beginPath();x.roundRect?x.roundRect(90,Y,W-180,104,26):x.rect(90,Y,W-180,104);x.fill();
-    t(T(`Color ${i+1}`),124,Y+66,body(700,38),'#f3f1ec','left');t(T(offText(r.off)),W/2,Y+66,body(600,34),'#a6a39c');t(r.score,W-124,Y+70,disp(800,54),'#f3f1ec','right')});
-  t('games.kenndoesdev.com',W/2,1302,body(600,32),'#a6a39c');
+  t(g.total,L,378,disp(800,190),INK,'left');t(' / 300',L+a,378,disp(800,62),INK,'left');
+  t(T(betterText()),W/2,455,body(700,42),INK,'center',W-120);
+  box(60,496,W-120,362,34);
+  const gx=110,gw=W-220,base=786,gh=190,f=curve(g.bars),px=v=>gx+v/300*gw,py=v=>base-f(v)*gh,mx=px(g.total),my=py(g.total);
+  const line=()=>{for(let v=0;v<=300;v+=2)x.lineTo(px(v),py(v))};
+  x.fillStyle='rgba(8,48,58,.14)';x.beginPath();x.moveTo(gx,base);line();x.lineTo(gx+gw,base);x.fill();
+  x.fillStyle='rgba(8,48,58,.35)';x.fillRect(gx,base,gw,2);
+  x.lineJoin=x.lineCap='round';x.lineWidth=6;x.strokeStyle=INK;x.beginPath();line();x.stroke();
+  x.lineWidth=4;x.strokeStyle=INK;x.setLineDash([6,10]);x.beginPath();x.moveTo(mx,my);x.lineTo(mx,base);x.stroke();x.setLineDash([]);
+  x.fillStyle='#ffd166';x.strokeStyle=INK;x.lineWidth=6;x.beginPath();x.arc(mx,my,17,0,7);x.fill();x.stroke();
+  t(T('You'),Math.max(gx+24,Math.min(gx+gw-24,mx)),my-32,body(700,30),INK);
+  for(const v of [0,100,200,300])t(v,gx+v/300*gw,base+44,body(600,28),SOFT,v===0?'left':v===300?'right':'center');
+  S.results.forEach((r,i)=>{const Y=878+i*122;box(60,Y,W-120,104,28);
+    t(T(`Color ${i+1}`),104,Y+66,body(700,38),INK,'left');t(T(offText(r.off)),W/2,Y+66,body(600,34),SOFT);t(r.score,W-104,Y+70,disp(800,54),INK,'right')});
+  t('games.kenndoesdev.com',W/2,1300,body(700,32),INK);
   const blob=await new Promise(r=>c.toBlob(r,'image/png'));
   card=new File([blob],`hue-knew-${S.day}.png`,{type:'image/png'});
   if($('shareimg').src)URL.revokeObjectURL($('shareimg').src);$('shareimg').src=URL.createObjectURL(card)}
