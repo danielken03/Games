@@ -1027,6 +1027,14 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <button class="btn" id="susave" type="button">Save</button>
 </div></dialog>
 
+<!-- once, for accounts made before the avatar builder (Dec 2026, owner's wording) -->
+<dialog id="dlg-avnews" aria-labelledby="t-avnews"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-avnews">Avatars changed!</h3>
+  <p>Please navigate to the account settings menu to make your own avatar!</p>
+  <button class="btn" id="avnewsgo" type="button" autofocus>Account settings</button>
+</div></dialog>
+
 <dialog id="dlg-account" aria-labelledby="t-account"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-account">Your account</h3>
@@ -1333,6 +1341,19 @@ $('aspush').onclick=async()=>{const b=$('aspush');b.disabled=true;$('aserr').tex
   try{if(Acct.push.state()==='on')await Acct.push.disable();else await turnOnPush($('aserr'))}catch(e){$('aserr').textContent=e.message}
   b.disabled=false;paintPushSet()};
 Acct.on(()=>{paintPushCard();if($('dlg-acctset').open)paintPushSet()});
+// ---------- "Avatars changed!" (Dec 2026, owner's request) ----------
+// Shown once to anyone signed in whose account still has an old placeholder avatar (0-15), i.e. made before the
+// avatar builder. New accounts always get a builder avatar, so they never see it. Closing it either way ends it for good.
+function avNews(){const p=Acct.profile;
+  if(!p||!Acct.signedIn||!(p.av>=0&&p.av<16))return;
+  try{if(localStorage.getItem('av-news-seen'))return}catch(e){return}
+  if(document.querySelector('dialog[open]')){setTimeout(avNews,4000);return}
+  const d=$('dlg-avnews');if(d.open)return;d.showModal();
+  d.addEventListener('close',()=>{try{localStorage.setItem('av-news-seen','1')}catch(e){}},{once:true})}
+$('avnewsgo').onclick=()=>{$('dlg-avnews').close();openDialog('dlg-acctset')};
+// wait for the account to load from the server, so an avatar already changed on another device counts
+Promise.resolve(Acct.ready).then(()=>setTimeout(avNews,1200)).catch(()=>{});
+
 $('fradd').onclick=async()=>{const n=$('frname').value.trim();$('frmsg').textContent='';if(!n)return;
   try{const j=await Acct.api('freq',{name:n});$('frmsg').style.color='var(--online)';$('frmsg').textContent=j.friends?T('You and {0} are friends!').replace('{0}',n):T('Request sent to {0}.').replace('{0}',n);$('frname').value='';
     if(j.friends)frSel=n;FR=null;loadFriends()}

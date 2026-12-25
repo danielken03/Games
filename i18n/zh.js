@@ -1783,4 +1783,6 @@ window.LANG_DICT={
 "Night":"夜色",
 "Skin tone {0}":"肤色 {0}",
 "My picture":"我的形象",
+"Avatars changed!":"头像更新啦！",
+"Please navigate to the account settings menu to make your own avatar!":"请前往账户设置，制作你自己的头像！",
 };
