@@ -228,7 +228,7 @@ window.fetch=async(input,init)=>{
   return ofetch(input,init)};
 
 // ---------- friends: who's online, game invites, joining from an invite ----------
-const GAMES={gloop:['Gloop Gloop','/gloop/'],hf:['High Five Dice','/highfive/'],curl:['Curling','/curling/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Sea Battle','/battleship/'],man:['Mancala','/mancala/'],
+const GAMES={hue:['Hue Knew?','/hueknew/'],gloop:['Gloop Gloop','/gloop/'],hf:['High Five Dice','/highfive/'],curl:['Curling','/curling/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Sea Battle','/battleship/'],man:['Mancala','/mancala/'],
   c4:['Four in a Row','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Ena','/cards/'],gf:['Go Fish','/gofish/'],gin:['Gin Rummy','/gin/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],cc:['Chinese Checkers','/chinesecheckers/'],pool:['Pool','/pool/'],
   golf:['Mini Golf','/golf/'],ff:['Face Finder','/facefinder/'],carrom:['Carrom','/carrom/'],wb:['WordBox','/wordbox/'],ws:['Wordsea','/wordsea/'],mj:['Mahjong','/mahjong/'],sudoku:['Sudoku','/sudoku/'],sol:['Solitaire','/solitaire/'],ms:['Minesweeper','/minesweeper/']};
 A.GAMES=GAMES;

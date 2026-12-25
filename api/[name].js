@@ -29,6 +29,7 @@ const H = {
   'hf': require('../lib/fn/hf.js'),
   'gloopt': require('../lib/fn/gloopt.js'),
   'curl': require('../lib/fn/curl.js'),
+  'hue': require('../lib/fn/hue.js'),
 };
 module.exports = async (req, res) => {
   const m = /^\/api\/([a-z0-9]+)/.exec(req.url || '');

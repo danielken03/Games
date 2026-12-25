@@ -336,6 +336,21 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p class="offbar" role="status"><b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.</p>
   <div class="pager" id="pager"><div class="track" id="track">
   <section class="pane" id="pane-games" role="tabpanel" aria-labelledby="tab-games">
+  <h2 class="section">New! Daily Game</h2>
+  <ul class="games">
+    <li class="game">
+      <button class="info" type="button" data-dialog="dlg-hue" aria-label="About Hue Knew?">?</button>
+      <a href="/hueknew/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="8" y="9" width="21" height="34" rx="6" fill="#ff7a59" transform="rotate(-14 18 26)"/><rect x="35" y="9" width="21" height="34" rx="6" fill="#5b7cfa" transform="rotate(14 46 26)"/><rect x="20" y="14" width="24" height="40" rx="7" fill="#f4efe4" stroke="#191919" stroke-width="2.5"/><text x="32" y="43" font-family="Arial,sans-serif" font-weight="800" font-size="25" text-anchor="middle" fill="#191919">?</text></svg></div>
+        <div>
+          <h2>Hue Knew?</h2>
+          <p class="desc">Guess 3 new colors every day and see how you did against everyone else.</p>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
+  </ul>
+  <h2 class="section">Multiplayer</h2>
   <ul class="games" id="games">
     <li class="game">
       <button class="info" type="button" data-dialog="dlg-gloop" aria-label="About Gloop Gloop">?</button>
@@ -682,6 +697,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
       <button type="button" role="tab" id="tab-fav" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>Favourites</button>
     </div>
     <p class="favempty" id="favempty" hidden>No favourites yet. Tap the ☆ on a game to add it here.</p>
+    <a class="item" href="/hueknew/"><span class="dot" style="background:conic-gradient(#ff7a59 0 33%,#5b7cfa 0 66%,#f4efe4 0)"></span>Hue Knew?</a>
     <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
     <a class="item" href="/highfive/"><span class="dot" style="background:#fff;box-shadow:inset 0 0 0 3px #d90036"></span>High Five Dice</a>
     <a class="item" href="/curling/"><span class="dot" style="background:#d9484d;box-shadow:inset 0 0 0 3px #3d7fc4"></span>Curling</a>
@@ -720,6 +736,14 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 </aside>
 
 <!-- game info -->
+<dialog id="dlg-hue" aria-labelledby="t-hue"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-hue">Hue Knew?</h3>
+  <p>A color fills the screen. Guess it by its hex code or with RGB sliders, without seeing the color you're making.</p>
+  <ul><li>3 colors a day, the same for everyone</li><li>1 guess per color, up to 100 points each</li><li>See how you did against other players and share your score</li><li>New colors at midnight Eastern time</li></ul>
+  <div class="row"><a class="btn" href="/hueknew/">Play Hue Knew?</a></div>
+</div></dialog>
+
 <dialog id="dlg-gloop" aria-labelledby="t-gloop"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-gloop">Gloop Gloop</h3>
@@ -924,6 +948,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-howto">How to play</h3>
   <div class="steps">
+    <div><b>Hue Knew?</b><span>Guess the color on the screen with a hex code or the RGB sliders. You get 1 guess per color. Be within 25 for 100 points.</span></div>
     <div><b>Gloop Gloop</b><span>Drag a gloop from the top row and let go to shoot it. Matching numbers merge. In multiplayer, chains send stones to your opponents (private rooms hold 2 to 4 players; last one standing wins). Make an 8 or bigger next to a stone to break it, and merge in the top row to block incoming stones. Tap the ? in Gloop's menu for the full guide.</span></div>
     <div><b>High Five Dice</b><span>Roll up to three times a turn, tapping dice to keep them. Tap a score to use it; each one counts once. Fill all 13 to finish. In High Five +, unused rolls are saved for later turns.</span></div>
     <div><b>Curling</b><span>Remember where the stones are, then set your aim, power and spin and throw. Rub the ice in front of your stone to sweep it farther. Each stone closer to the center than the other player's best scores 1.</span></div>
