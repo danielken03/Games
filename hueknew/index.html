@@ -107,6 +107,7 @@ body.split .half{flex:1;display:flex;align-items:flex-end;justify-content:center
 .res .pair i{height:58px;border:1px solid var(--line2)}
 .res .pair i:first-child{border-right:0;border-radius:12px 0 0 12px}.res .pair i:nth-child(2){border-left:0;border-radius:0 12px 12px 0}
 .res .pair>span:last-child{text-align:right}
+.res .pair .rgb{display:block;color:var(--ink);font-variant-numeric:tabular-nums}.res .pair .rgb span{white-space:nowrap}.res .pair .rgb span+span{margin-left:4px}
 .res .pair code{display:block;font:600 .8rem ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
 .res b{display:block;line-height:1.2;overflow-wrap:anywhere}.res small{color:var(--muted)}
 .res .p{font-family:var(--display);font-weight:800;font-size:1.5rem;font-variant-numeric:tabular-nums}
@@ -268,6 +269,7 @@ $('lock').onclick=async()=>{
   busy=false;$('lock').textContent='Lock in guess';ready()};
 
 // ---------- after each guess ----------
+const rgbText=h=>`<span class="rgb notr">${ch(h).map((v,i)=>`<span>${'RGB'[i]} ${v}</span>`).join(' ')}</span>`;
 const offText=o=>o?`Off by ${o}`:'Exact match!';
 function reveal(i){
   const r=S.results[i];split(r.hex,r.guess);
@@ -301,7 +303,7 @@ function final(){
   $('graph').innerHTML=`<svg viewBox="0 0 ${W} ${H+22}" role="img" aria-label="${T('How everyone scored today')}"><path d="M0 ${H}L${pts}L${W} ${H}z" fill="#f3f1ec" opacity=".08"/><path d="M0 ${H+.5}H${W}" stroke="#3d3d3d"/><path d="M${pts}" fill="none" stroke="#a6a39c" stroke-width="2.5" stroke-linejoin="round" stroke-linecap="round"/><path d="M${mx} ${my}V${H}" stroke="#ffd166" stroke-width="2" stroke-dasharray="3 4"/><circle cx="${mx}" cy="${my}" r="7" fill="#ffd166" stroke="#222" stroke-width="2.5"/><text x="${Math.max(14,Math.min(W-14,mx))}" y="${my-14}" text-anchor="middle" font-size="14" font-weight="700" fill="#f3f1ec">${T('You')}</text>${[0,100,200,300].map(v=>`<text x="${px(v)}" y="${H+18}" font-size="13" fill="#a6a39c" text-anchor="${v===0?'start':v===300?'end':'middle'}">${v}</text>`).join('')}${hits}</svg>`;
   const tip0=()=>{$('tip').textContent=g.n===1?'1 player has finished today.':`${g.n.toLocaleString('en-US')} players have finished today.`};tip0();
   for(const r of $('graph').querySelectorAll('.hit')){r.onpointerenter=r.onclick=()=>{$('tip').textContent=`${range(+r.dataset.i)} points: ${playersText(g.bars[r.dataset.i])}`};r.onpointerleave=e=>{if(e.pointerType==='mouse')tip0()}}
-  $('res').innerHTML=S.results.map(r=>`<li><span><b class="notr"></b><small>${offText(r.off)}</small></span><span class="p">${r.score}</span><div class="pair"><i style="background:#${r.hex}"></i><i style="background:#${r.guess}"></i><span><span>The color</span><code class="notr">#${r.hex.toUpperCase()}</code></span><span><span>Your guess</span><code class="notr">#${r.guess.toUpperCase()}</code></span></div></li>`).join('');
+  $('res').innerHTML=S.results.map(r=>`<li><span><b class="notr"></b><small>${offText(r.off)}</small></span><span class="p">${r.score}</span><div class="pair"><i style="background:#${r.hex}"></i><i style="background:#${r.guess}"></i><span><span>The color</span><code class="notr">#${r.hex.toUpperCase()}</code>${rgbText(r.hex)}</span><span><span>Your guess</span><code class="notr">#${r.guess.toUpperCase()}</code>${rgbText(r.guess)}</span></div></li>`).join('');
   $('res').querySelectorAll('b').forEach((b,i)=>b.textContent=S.results[i].name);
   show('final');tick();card=null;makeCard()}
 function tick(){if($('final').hidden)return;const s=Math.max(0,Math.ceil((nextAt-Date.now())/1000));
