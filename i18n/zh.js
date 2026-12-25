@@ -1782,4 +1782,5 @@ window.LANG_DICT={
 "Coral":"珊瑚色",
 "Night":"夜色",
 "Skin tone {0}":"肤色 {0}",
+"My picture":"我的形象",
 };

@@ -7,6 +7,7 @@ Each output is a 512x1024 sheet:
 account.js recolours the hair and skin from these maps, so one picture serves every colour.
 
     python3 tools/build_avatars.py <folder with boy-messy/ boy-short/ girl-long/ girl-pigtails/>
+    python3 tools/build_avatars.py --one <picture.jpg> dev-me     (the developer's own picture, avatar 98)
 
 The art itself isn't kept in the repo (it's large); only the sheets are.
 """
@@ -121,5 +122,16 @@ def main(src):
             print(p, os.path.getsize(p) // 1024, 'KB')
 
 
+def one(img_path, name):
+    """A single fixed picture (no recolouring), e.g. the developer's own avatar: av/<name>.webp"""
+    img = cv2.imread(img_path)
+    sheet = process(img, np.zeros(img.shape[:2], bool), 'general')
+    p = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'av', name + '.webp')
+    cv2.imwrite(p, sheet, [cv2.IMWRITE_WEBP_QUALITY, 101])
+    print(p, os.path.getsize(p) // 1024, 'KB')
+
+
 if __name__ == '__main__':
-    main(sys.argv[1] if len(sys.argv) > 1 else '.')
+    # python3 tools/build_avatars.py --one picture.jpg dev-me   (the developer's own avatar)
+    if len(sys.argv) > 3 and sys.argv[1] == '--one': one(sys.argv[2], sys.argv[3])
+    else: main(sys.argv[1] if len(sys.argv) > 1 else '.')

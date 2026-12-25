@@ -24,7 +24,8 @@ if(FAKE)LS.set('games-fakeauth',1);
 // the bottom half says which pixels are hair (red) and skin (green), so hair and skin are recoloured here.
 // Old avatars 0-15 (the placeholder icons) show as a builder avatar picked from the number.
 const DEV_AV=99,KLOGO='M164 192L164 18L108 18L52 18L52 25C52 28 52 36 51 42C51 48 51 56 52 61L52 70L73 70L94 70L94 81C95 87 95 142 95 203L94 314L73 314L52 314L52 322C52 326 52 337 52 347C52 357 52 365 52 365C52 366 77 366 108 366L164 366L164 192ZM322 340L322 314L314 314C299 314 291 309 285 297L282 291L281 261C280 234 280 230 278 224C274 212 265 201 255 196C252 195 249 193 249 193C249 193 251 192 254 191C259 188 268 181 272 174C274 172 276 166 278 162C280 154 280 153 280 129C280 115 280 101 281 97C282 89 285 83 290 78C296 72 300 71 312 70L322 70L322 44L322 18L304 18C284 18 273 19 261 23C238 31 223 46 216 70C215 74 215 82 214 110C213 144 213 146 211 151C207 163 197 170 182 174L174 176L174 194L174 212L182 213C195 215 204 220 209 229C213 237 214 242 214 271C214 301 215 311 219 321C228 346 248 360 283 365C284 366 294 366 304 366L322 366L322 340Z';
-const AVB=1<<20;
+// 98 is the developer's own picture (av/dev-me.webp, shown as drawn, no recolouring); developer account only, like 99
+const DEV_ME=98,AVB=1<<20;
 const AVX={
   STYLES:[['boy-messy','Messy'],['boy-short','Short'],['girl-long','Long'],['girl-pigtails','Pigtails']],
   EMOS:[['general','Default'],['happy','Happy'],['confused','Confused'],['crying','Crying'],['cool','Cool'],['love','Love'],
@@ -43,7 +44,7 @@ function avDecode(av){av=+av||0;
     if(o.em<AVX.EMOS.length&&o.bg<AVX.BG.length&&o.sk<AVX.SKIN.length&&o.hc<AVX.HAIR.length&&o.st<AVX.STYLES.length)return o}
   const k=av>=0&&av<16?av:0;return {st:(k>>1)%4,hc:k%8,sk:0,bg:(k*3)%10,em:0}}
 const avEncode=o=>AVB+((o.em|0)|(o.bg|0)<<4|(o.sk|0)<<8|(o.hc|0)<<11|(o.st|0)<<15);
-const isAv=av=>av===DEV_AV||(Number.isInteger(av)&&av>=0&&av<16)||(av>=AVB&&avEncode(avDecode(av))===av);
+const isAv=av=>av===DEV_AV||av===DEV_ME||(Number.isInteger(av)&&av>=0&&av<16)||(av>=AVB&&avEncode(avDecode(av))===av);
 // one sheet per hairstyle+expression, loaded once
 const sheets={};
 function sheet(st,em){const k=st+'-'+em;
@@ -60,8 +61,8 @@ function hairLut(i){if(luts[i])return luts[i];const s=AVX.HAIR[i][2],L=new Uint8
 // draw an avatar (without its background colour) at px pixels; resolves to an image URL
 const drawn={},drawing={};
 function avDraw(av,px){const k=av+'@'+px;if(drawn[k])return Promise.resolve(drawn[k]);if(drawing[k])return drawing[k];
-  const o=avDecode(av);
-  return drawing[k]=sheet(AVX.STYLES[o.st][0],AVX.EMOS[o.em][0]).then(sh=>{
+  const me=av===DEV_ME,o=me?{hc:0,sk:0}:avDecode(av);
+  return drawing[k]=(me?sheet('dev','me'):sheet(AVX.STYLES[o.st][0],AVX.EMOS[o.em][0])).then(sh=>{
     const t=sh.top.data,m=sh.mask,out=new ImageData(512,512),d=out.data;d.set(t);
     const L=AVX.HAIR[o.hc][2]?hairLut(o.hc):null,S=o.sk?AVX.SKIN[o.sk]:null;
     const k0=S?S[0]/255:1,k1=S?S[1]/228:1,k2=S?S[2]/220:1;
@@ -80,11 +81,11 @@ function avDraw(av,px){const k=av+'@'+px;if(drawn[k])return Promise.resolve(draw
     return url}).catch(e=>{delete drawing[k];throw e})}
 function avatar(av,size){const s=size||40;
   if(av===DEV_AV)return `<svg class="acct-av" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path transform="translate(12 12) scale(0.0389) translate(-186.0 -191.5)" d="${KLOGO}" fill="#191919"/></svg>`;
-  av=isAv(av)?av:0;const o=avDecode(av);
+  av=isAv(av)?av:0;const bgc=av===DEV_ME?'#d8eaf8':AVX.BG[avDecode(av).bg][1];
   // picture size: the shown size times the screen's pixel density, rounded up to 64/128/256/512
   let px=64;const want=s*Math.min(3,window.devicePixelRatio||1);while(px<want&&px<512)px*=2;
   const k=av+'@'+px,url=drawn[k];if(!url)avDraw(av,px).catch(()=>{});
-  return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${AVX.BG[o.bg][1]}"/><image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
+  return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${bgc}"/><image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
 const st=document.createElement('style');
 st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
 document.head.appendChild(st);
@@ -93,7 +94,7 @@ function badge(el,av,show){if(!el)return;const name=el.textContent;
 
 // ---------- state ----------
 const A={profile:LS.get('games-acct'),signedIn:!!LS.get('games-acct'),user:null,ready:null,enabled:!!(CFG.apiKey||FAKE),avatar,badge,DEV_AV,
-  AVX,avDecode,avEncode,avDraw,isAv};
+  AVX,avDecode,avEncode,avDraw,isAv,DEV_ME};
 const subs=[];A.on=fn=>{subs.push(fn);try{fn(A)}catch(e){}};
 const emit=()=>{for(const f of subs)try{f(A)}catch(e){}};
 function setProfile(p){A.profile=p;LS.set('games-acct',p);

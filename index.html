@@ -1150,15 +1150,17 @@ $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
 // username + avatar builder (Dec 2026)
 // The avatar shows in a bubble on top; each row (hairstyle, emotion, hair color, skin, background) redraws it.
 // Hair and skin are recoloured by account.js, so every combination comes from one picture per hairstyle and emotion.
-let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avLogo=false,avShown=-1;
-const pickAv=()=>avLogo?Acct.DEV_AV:Acct.avEncode(avCfg);
+// avSp: 0 = builder avatar, or the developer's own avatars 99 (kenndoesdev logo) / 98 (the developer's picture)
+let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avSp=0,avShown=-1;
+const pickAv=()=>avSp||Acct.avEncode(avCfg);
 function paintBig(){const X=Acct.AVX,av=pickAv();
+  const avLogo=avSp===Acct.DEV_AV;
   $('avbiglogo').hidden=!avLogo;$('avbigimg').style.display=avLogo?'none':'';
-  $('avbigbg').setAttribute('fill',avLogo?'#fff':X.BG[avCfg.bg][1]);
+  $('avbigbg').setAttribute('fill',avLogo?'#fff':avSp===Acct.DEV_ME?'#d8eaf8':X.BG[avCfg.bg][1]);
   if(avLogo){if(!$('avbiglogo').getAttribute('d'))$('avbiglogo').setAttribute('d',(Acct.avatar(Acct.DEV_AV,10).match(/ d="([^"]+)"/)||[])[1]||'');return}
   avShown=av;Acct.avDraw(av,512).then(u=>{if(avShown===av)$('avbigimg').setAttribute('href',u)}).catch(()=>{})}
 // each category is one row you scroll sideways (owner's request), so the avatar stays in view
-function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avLogo&&c[k]===i;
+function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const keep=fresh?null:[...$('avrows').querySelectorAll('.avx-opts')].map(r=>r.scrollLeft);
   const chips=(k,list,lbl)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}">${v[1]}</button>`).join('')+'</div></div>';
   const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`).join('')+'</div></div>';
@@ -1167,21 +1169,23 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avLogo&&c[k]===i
     +sws('sk',X.SKIN.map(v=>({col:`rgb(${v})`})),'Skin',(v,i)=>'Skin tone '+(i+1))
     +sws('bg',X.BG.map(v=>({n:v[0],col:v[1]})),'Background',v=>v.n);
   // the developer account also gets the kenndoesdev logo
-  if(Acct.profile&&Acct.profile.dev)h+=`<div class="avx-row"><b>Developer</b><div class="avx-opts"><button class="avx-chip" type="button" role="switch" id="avlogo" aria-checked="${avLogo}">kenndoesdev logo</button></div></div>`;
+  if(Acct.profile&&Acct.profile.dev)h+=`<div class="avx-row"><b>Developer</b><div class="avx-opts" role="radiogroup" aria-label="Developer"><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_ME}" aria-checked="${avSp===Acct.DEV_ME}">My picture</button><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_AV}" aria-checked="${avSp===Acct.DEV_AV}">kenndoesdev logo</button></div></div>`;
   $('avrows').innerHTML=h;
   $('avrows').querySelectorAll('.avx-opts').forEach((r,i)=>{if(keep&&keep[i]!=null){r.scrollLeft=keep[i];return}
     const sel=r.querySelector('[aria-checked="true"]');if(sel)r.scrollLeft=sel.offsetLeft-(r.clientWidth-sel.offsetWidth)/2});
-  for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avLogo=false;paintAvRows();paintBig();
+  for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avSp=0;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`);if(f)f.focus()};
-  if($('avlogo'))$('avlogo').onclick=()=>{avLogo=!avLogo;paintAvRows();paintBig();$('avlogo').focus()}}
+  // tapping the chosen one again goes back to the builder avatar
+  for(const b of $('avrows').querySelectorAll('[data-sp]'))b.onclick=()=>{const v=+b.dataset.sp;avSp=avSp===v?0:v;paintAvRows();paintBig();
+    const f=$('avrows').querySelector(`[data-sp="${v}"]`);if(f)f.focus()}}
 function avRandom(keepSkin){const X=Acct.AVX,r=n=>Math.floor(Math.random()*n);
-  avCfg={st:r(X.STYLES.length),hc:r(X.HAIR.length),sk:keepSkin?avCfg.sk:r(X.SKIN.length),bg:r(X.BG.length),em:0};avLogo=false}
+  avCfg={st:r(X.STYLES.length),hc:r(X.HAIR.length),sk:keepSkin?avCfg.sk:r(X.SKIN.length),bg:r(X.BG.length),em:0};avSp=0}
 $('avdice').onclick=()=>{avRandom(false);avCfg.em=Math.floor(Math.random()*Acct.AVX.EMOS.length);paintAvRows(true);paintBig()};
 function openSetup(first){const p=Acct.profile;
   $('t-setup').textContent=first?'Pick a username':'Username and avatar';
   $('suname').value=p?p.name:(Acct.user&&Acct.user.isAnonymous?'Guest'+Math.floor(1000+Math.random()*9000):'');
-  if(p&&p.av===Acct.DEV_AV){avLogo=true;avCfg={st:0,hc:0,sk:0,bg:0,em:0}}
-  else if(p){avLogo=false;avCfg=Acct.avDecode(p.av)}
+  if(p&&(p.av===Acct.DEV_AV||p.av===Acct.DEV_ME)){avSp=p.av;avCfg={st:0,hc:0,sk:0,bg:0,em:0}}
+  else if(p){avSp=0;avCfg=Acct.avDecode(p.av)}
   else{avRandom(true);avCfg.sk=0}
   $('suerr').textContent='';$('susave').disabled=false;
   toggleAcct(false);for(const d of document.querySelectorAll('dialog[open]'))d.close();$('dlg-setup').showModal();paintAvRows(true);paintBig();$('suname').focus()}
