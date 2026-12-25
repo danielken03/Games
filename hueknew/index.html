@@ -45,6 +45,7 @@ main{max-width:480px;margin:0 auto;padding:0 16px 40px}
 .seg button{flex:1;border:0;background:none;padding:9px 10px;border-radius:999px;font-weight:600;color:var(--muted)}
 .seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
 
+.tright{display:flex;gap:8px}
 /* playing: the color fills the screen above a panel of controls */
 body{display:flex;flex-direction:column}
 body.playing,body.reveal{background:var(--target);padding-bottom:0}
@@ -76,7 +77,6 @@ body.split .space{min-height:190px}
 .rv{display:flex;align-items:center;justify-content:space-between;gap:16px}
 .pts{text-align:right;flex:none}.pts b{display:block;font-family:var(--display);font-weight:800;font-size:3rem;line-height:.95;font-variant-numeric:tabular-nums}
 .pts small,.mut{color:var(--muted);font-size:.9rem;margin:0}
-.vs{margin:0;font-weight:600;font-variant-numeric:tabular-nums}
 /* split screen: the real color on top, yours below, in equal halves above the panel */
 body.split .top{position:absolute;top:env(safe-area-inset-top);left:0;right:0;z-index:2}
 body.split .space{margin-top:calc(-1*env(safe-area-inset-top))}
@@ -84,7 +84,7 @@ body.split .space{margin-top:calc(-1*env(safe-area-inset-top))}
 body.split .half{flex:1;display:flex;align-items:flex-end;justify-content:center;padding:10px;min-height:0}
 #top2{background:var(--real)}#bot2{background:var(--target)}
 .tag{background:rgba(25,25,25,.86);color:var(--ink);border-radius:12px;padding:6px 12px;font-size:.85rem;line-height:1.3;text-align:center}
-.tag b{display:block}.tag small{color:#cfcbc3;font-size:.82rem;font-variant-numeric:tabular-nums}.tag small:empty{display:none}
+.tag b{display:block}.tag small{color:#cfcbc3;font-size:.82rem;font-variant-numeric:tabular-nums}
 @media (min-width:700px) and (min-height:700px){body.split #top2{flex:none;height:50dvh}}
 
 /* the day's result */
@@ -123,7 +123,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <header class="top">
   <a class="iconbtn" href="/" aria-label="All games" id="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
   <span class="ttl notr" id="toptitle"></span>
-  <button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button>
+  <span class="tright"><button class="iconbtn" id="calbtn" type="button" aria-label="Choose colors" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button></span>
 </header>
 
 <main id="main">
@@ -131,7 +131,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
   <div class="space" id="space" hidden>
     <div class="half" id="top2"><div class="tag"><b>The color</b><small class="notr" id="topv"></small></div></div>
-    <div class="half" id="bot2"><div class="tag"><b id="botl"></b><small class="notr" id="botv"></small></div></div>
+    <div class="half" id="bot2"><div class="tag"><b>Your guess</b><small class="notr" id="botv"></small></div></div>
   </div>
   <section class="sheet" id="play" hidden>
     <div class="count"><span id="which"></span><span class="pips" aria-hidden="true"><i></i><i></i><i></i></span></div>
@@ -151,7 +151,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
   <section class="sheet" id="rev" aria-live="polite" hidden>
     <div class="rv"><div><h1 class="cname notr" id="cname"></h1><p class="mut" id="coff"></p></div><div class="pts"><b id="cpts"></b><small>points</small></div></div>
-    <p class="vs" id="vs" hidden></p>
     <button class="btn" id="nextbtn" type="button">Next color</button>
   </section>
 
@@ -162,9 +161,6 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="panel graph"><div id="graph"></div><p class="tip" id="tip" aria-live="polite"></p></div>
     <ul class="res" id="res"></ul>
     <button class="btn" id="share" type="button">Share your score</button>
-    <button class="btn ghost" id="replay" type="button" style="margin-top:10px">Play again</button>
-    <p class="mut" id="prnote" style="margin-top:8px">Same colors, just for practice. Your score won't change.</p>
-    <button class="btn ghost" id="nextround" type="button" style="margin-top:14px" hidden>Next round</button>
     <p class="nextin" id="nextin"></p>
     <a class="back" href="/">← All games</a>
   </section>
@@ -199,34 +195,33 @@ const wait=ms=>new Promise(r=>setTimeout(r,ms));
 const shift=/^(localhost|127\.)/.test(location.hostname)?+localStorage.getItem('hue-test-shift')||0:undefined;
 const calm=matchMedia('(prefers-reduced-motion: reduce)').matches;
 let S=null,busy=false,nextAt=0;
-// testing: the developer account can play extra rounds the same day (the server ignores this for anyone else)
-const R0=store.get('hue-round');let round=R0&&Number.isInteger(R0.r)?R0.r:0,roundDay=R0&&R0.day;
 
-async function call(body){
+async function post(body){
   if(window.Acct&&Acct.ready)await Promise.race([Acct.ready,wait(4000)]);
   const token=window.Acct&&Acct.token?await Acct.token():null;
-  const r=await fetch('/api/hue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,dev,token,shift,round})});
+  const r=await fetch('/api/hue',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...body,dev,token,shift})});
   const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'The daily game could not be reached. Try again in a moment.');e.srv=!!j.error;throw e}
-  nextAt=Date.now()+j.next;
-  if(round&&j.dev&&roundDay!==j.day){round=0;return call(body)}   // a new day starts with the real colors
-  return S=j}
+  return j}
+async function call(body){const j=await post(body);nextAt=Date.now()+j.next;if(j.dev)devTools();return S=j}
+// developer account only: the calendar for choosing colors (hueknew/colors.js, not loaded for anyone else)
+let tools=false;
+function devTools(){if(tools)return;tools=true;const s=document.createElement('script');s.src='/hueknew/colors.js';
+  s.onload=()=>{HueColors.init(post);$('calbtn').hidden=false;$('calbtn').onclick=HueColors.open};s.onerror=()=>{tools=false};document.head.appendChild(s)}
 
 function show(v){
   document.body.classList.toggle('playing',v==='play');document.body.classList.toggle('reveal',v==='rev');
   for(const k of ['msg','play','rev','final'])$(k).hidden=k!==v;$('space').hidden=v!=='play'&&v!=='rev';
   $('toptitle').textContent=v==='final'||v==='msg'?NAME:'';scrollTo(0,0)}
-// split the screen: real color on top, a guess below (null = one color)
-function split(real,guess,label,showReal){document.body.classList.toggle('split',!!real);if(!real)return;
+// split the screen: real color on top, your guess below (null = one color)
+function split(real,guess){document.body.classList.toggle('split',!!real);if(!real)return;
   document.body.style.setProperty('--real','#'+real);document.body.style.setProperty('--target','#'+guess);document.querySelector('meta[name=theme-color]').content='#'+real;
-  const v=h=>'#'+h.toUpperCase()+' · '+ch(h).join(', ');$('topv').textContent=showReal?v(real):'';$('botl').textContent=label;$('botv').textContent=v(guess)}
+  const v=h=>'#'+h.toUpperCase()+' · '+ch(h).join(', ');$('topv').textContent=v(real);$('botv').textContent=v(guess)}
 function paint(hex){split(null);document.body.style.setProperty('--target','#'+hex);document.querySelector('meta[name=theme-color]').content='#'+hex}
 async function load(){
-  pr=null;$('prnote').textContent="Same colors, just for practice. Your score won't change.";
   $('retry').hidden=true;$('msgtext').textContent='Loading…';show('msg');
   try{await call({op:'today'});step()}
   catch(e){$('msgtext').textContent=navigator.onLine===false?'You need to be online to play the daily colors.':e.srv?e.message:'The daily game could not be reached. Try again in a moment.';$('retry').hidden=false}}
 $('retry').onclick=load;
-$('nextround').onclick=()=>{round=(S.round||0)+1;roundDay=S.day;store.set('hue-round',{day:roundDay,r:round});load()};
 function step(){S.color?startColor():final()}
 
 // ---------- guessing ----------
@@ -250,25 +245,13 @@ rows.forEach(([a,n],i)=>{
 $('hex').oninput=()=>{const c=cleanHex().toUpperCase();if($('hex').value!==c)$('hex').value=c;ready()};
 $('hex').onkeydown=e=>{if(e.key==='Enter')$('lock').click()};
 $('mhex').onclick=()=>setMode('hex');$('mrgb').onclick=()=>setMode('rgb');
-// practice (Play again): the day's colors once more, scored on this page only and never sent anywhere
-let pr=null;   // {i, off[]}
-const offBy=(a,b)=>{const x=ch(a),y=ch(b);return Math.round(Math.sqrt(x.reduce((s,v,i)=>s+(v-y[i])**2,0)))};
-const ptsFor=o=>o<=25?100:o>=175?0:Math.max(1,Math.min(99,Math.round(100*(175-o)/150)));   // same as lib/fn/hue.js
 const pips=i=>document.querySelectorAll('.pips i').forEach((p,k)=>p.className=k<i?'on':k===i?'now':'');
-function startPractice(i){
-  pr.i=i;const r=S.results[i];$('which').textContent=`Practice: color ${i+1} of 3`;pips(i);
-  // start from the first guess, so it can be nudged closer
-  val=ch(r.guess);paintRows();$('hex').value=r.guess.toUpperCase();$('err').hidden=true;setMode(mode);
-  split(r.hex,r.guess,'Your first guess',false);show('play')}
-$('replay').onclick=()=>{pr={i:0,off:[]};startPractice(0)};
-$('backbtn').addEventListener('click',e=>{if(pr){e.preventDefault();final()}});
 function startColor(){
   const i=S.results.length;paint(S.color);$('which').textContent=`Color ${i+1} of 3`;
   pips(i);
   $('hex').value='';val=[128,128,128];paintRows();touched=false;$('err').hidden=true;setMode(mode);show('play')}
 $('lock').onclick=async()=>{
   if($('lock').disabled||busy)return;const i=S.results.length,hex=(mode==='hex'?cleanHex():hx(val)).toLowerCase();
-  if(pr){if(document.activeElement)document.activeElement.blur();const o=offBy(S.results[pr.i].hex,hex);pr.off[pr.i]=o;reveal(pr.i,{...S.results[pr.i],guess:hex,off:o,score:ptsFor(o)});return}
   busy=true;ready();$('err').hidden=true;$('lock').textContent='Checking…';if(document.activeElement)document.activeElement.blur();
   try{await call({op:'guess',day:S.day,i,hex});reveal(i)}
   catch(e){if(e.message==='newday'){load()}else{$('err').textContent=e.srv?e.message:"That didn't send. Check your connection and try again.";$('err').hidden=false}}
@@ -276,18 +259,16 @@ $('lock').onclick=async()=>{
 
 // ---------- after each guess ----------
 const offText=o=>o?`Off by ${o}`:'Exact match!';
-function reveal(i,r=S.results[i]){
-  split(r.hex,r.guess,pr?'This try':'Your guess',true);
+function reveal(i){
+  const r=S.results[i];split(r.hex,r.guess);
   $('cname').textContent=r.name;$('coff').textContent=offText(r.off);
-  $('vs').hidden=!pr;
-  if(pr){const f=S.results[i].off,d=f-r.off;$('vs').textContent=d>0?`${d} closer than your first guess!`:d<0?`${-d} farther than your first guess.`:'Same distance as your first guess.'}
   $('nextbtn').textContent=i<2?'Next color':'See your results';show('rev');
   const t0=performance.now(),D=calm?1:700;(function up(t){const k=Math.min(1,Math.max(0,(t-t0)/D));$('cpts').textContent=Math.round(r.score*(1-(1-k)**3));if(k<1&&!$('rev').hidden)requestAnimationFrame(up)})(t0)}
-$('nextbtn').onclick=()=>{if(!pr)step();else if(pr.i<2)startPractice(pr.i+1);else final()};
+$('nextbtn').onclick=()=>step();
 
 // ---------- the day's result ----------
 const dayText=()=>new Date(S.day+'T12:00:00Z').toLocaleDateString(ZH?'zh-CN':'en-US',{timeZone:'UTC',month:'long',day:'numeric',year:'numeric'});
-const headText=()=>S.round?`Test round ${S.round}`:`#${S.no} · ${dayText()}`;
+const headText=()=>`#${S.no} · ${dayText()}`;
 const betterText=()=>S.graph.better==null?"You're the first to finish today!":`You did better than ${S.graph.better}% of other players!`;
 // the graph's line: one point per 20 points of score, joined by a smooth curve that never dips below 0 (monotone cubic).
 // returns f(score 0 to 300) -> 0 to 1
@@ -300,8 +281,7 @@ function curve(bars){
 const range=i=>i===14?'280 to 300':`${i*20} to ${i*20+19}`;
 const playersText=n=>n===1?'1 player':n.toLocaleString('en-US')+' players';
 function final(){
-  if(pr&&pr.off.filter(o=>o!=null).length===3)$('prnote').textContent=`Practice score: ${pr.off.reduce((t,o)=>t+ptsFor(o),0)} / 300. Your score won't change.`;
-  pr=null;const g=S.graph;paint('191919');$('fday').textContent=headText();$('nextround').hidden=!S.dev;$('fday').className='mut notr';
+  const g=S.graph;paint('191919');$('fday').textContent=headText();$('fday').className='mut notr';
   $('ftot').innerHTML=`${g.total}<small> / 300</small>`;$('better').textContent=betterText();
   // how many players got each score; the yellow dot is you
   const W=420,H=150,f=curve(g.bars),px=v=>v/300*W,py=v=>H-f(v)*(H-34),mx=px(g.total),my=py(g.total);
