@@ -14,7 +14,8 @@
   let done; const ready = new Promise(r => { done = r; });
   window.HowTo = { ready, off: () => !!read()[page] };
 
-  const css = `.howoff{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:12px;box-sizing:border-box;cursor:pointer;user-select:none;-webkit-user-select:none;
+  const css = `#howto a{color:#ffd166;overflow-wrap:anywhere}
+.howoff{position:sticky;bottom:0;z-index:1;display:flex;align-items:center;gap:12px;box-sizing:border-box;cursor:pointer;user-select:none;-webkit-user-select:none;
   font-size:1rem;font-weight:600;line-height:1.3;text-align:left;color:var(--ink,#f3f1ec)}
 .dlg>.howoff{margin:4px -22px -22px;padding:15px 22px;background:var(--surface,#222);border-top:1px solid var(--line,#333)}
 .dlg>.howhead{position:sticky;top:0;z-index:2;display:flex;flex-direction:column;gap:12px;margin:-22px -22px 4px;padding:20px 64px 14px 22px;background:var(--surface,#222);border-bottom:1px solid var(--line,#333)}

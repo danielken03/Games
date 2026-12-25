@@ -65,13 +65,7 @@ GAME_HTML = C.GAME_TOP + r'''    <div class="board" id="boardwrap">
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Tap one of your pieces to see where it can go, then tap a dot. Rings mark captures.</li>
-    <li>Checkmate the other king to win: put it in check with no way out.</li>
-    <li>All the usual rules apply: castling, en passant, and promotion (you choose the piece).</li>
-    <li>It's a draw by stalemate, three repetitions, 50 moves without a capture or pawn move, or when neither side can checkmate.</li>
-    <li>White moves first, and you swap colors every round.</li>
-  </ul>
+  <p>Chess is a very complex game. Head to <a href="https://www.chess.com/learn-how-to-play-chess" target="_blank" rel="noopener">https://www.chess.com/learn-how-to-play-chess</a> to learn how to play by masters of the game!</p>
 </div></dialog>'''
 
 DAY_JS = r'''

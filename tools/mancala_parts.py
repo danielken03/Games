@@ -51,12 +51,7 @@ GAME_HTML = r'''  <!-- game -->
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Tap one of your pits (the right side). Its stones are dropped one at a time into the next pits, going up into your store at the top, then down your opponent's side. You skip their store.</li>
-    <li>If your last stone lands in your store, you go again.</li>
-    <li>If your last stone lands in an empty pit on your side, you capture it plus every stone in the pit straight across.</li>
-    <li>When one side runs out of stones, the other player keeps what's left on their side. Most stones in your store wins.</li>
-  </ul>
+  <p>Tap one of your pits (the right side). Its stones are dropped one at a time into the next pits, going up into your store at the top, then down your opponent's side. You skip their store. If your last stone lands in your store, you go again. If your last stone lands in an empty pit on your side, you capture it plus every stone in the pit straight across. When one side runs out of stones, the other player keeps what's left on their side. Most stones in your store wins.</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
 // Kalah rules. Pits 0-5 are player A's (store 6), pits 7-12 are player B's (store 13).
