@@ -132,6 +132,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dlg p,.dlg li{color:var(--muted);line-height:1.5;margin:0}
 .dlg ul{margin:0;padding-left:20px}
 .dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);padding:0;font-size:1.2rem}
+.howlines{display:flex;flex-direction:column;gap:7px}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
 /* online tables: 2 to 4 players */
 .stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700}
@@ -245,15 +246,20 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Roll up to three times a turn. Tap a die to keep it, and tap it again to let it go.</li>
-    <li>Tap a score to use it for this turn. Tap it again to change your mind, until you roll again.</li>
-    <li>Each score can be used once. Fill all 13 to finish the game.</li>
-    <li>Score 63 or more from Ones to Sixes for a 35-point bonus.</li>
-    <li>Five of a kind is a High Five, worth 50. Roll another one after that for a 100-point bonus, and it can also count as a Full House or a Straight.</li>
-    <li>High Five +: rolls you don't use are saved as extra rolls for later turns.</li>
-    <li>Online, 2 to 4 players take turns, with 60 seconds for each turn. The highest total wins.</li>
-  </ul>
+  <p>Roll your dice and get a high score! You get 3 rolls each turn, and after you roll you can tap to lock dice, which will keep their number and unlocked dice will continue rolling.</p>
+  <div class="howlines">
+    <p>Tap a score to lock in your score for each turn. The left column scores only count the total on that number dice. For example, ones count your total score of all the 1's rolled, twos count your total score for all the 2's rolled.</p>
+    <p>Bonus is scored if you score 63 in the left column, or scoring 3 of every number (3-6-9-12-15-18)</p>
+  </div>
+  <div class="howlines">
+    <p>On the right column, three of a kind is the score of all 5 dice as long as 3 of them are the same number. Four of a kind is the same, but 4 must be the same number.</p>
+    <p>Full House gives 25 points if 3 dice are the same number and 2 dice are the same number.</p>
+    <p>Small straight is 30 points, and needs 4 dice in a sequence ascending or descending. The dice can be in any order, as long as their numbers are sequential. For example, 1-2-3-4 Large straight is the same, but all 5 dice must be sequential.</p>
+    <p>High Five is worth 50 points and is scored by getting 5 dice all the same number.</p>
+    <p>Chance is the score of all dice with no other criteria.</p>
+    <p>Bonus is scored 100 points for each additional High Five achieved after getting your first High Five. Additional High Five can also give points for any of the right column scores.</p>
+  </div>
+  <p>High Five + is a separate game mode where you can bank additional rolls to use later in the game. Each turn you get 3 rolls, but if you end your turn early, the extra rolls will be stored, and can be used during any other turn.</p>
 </div></dialog>
 
 <script>

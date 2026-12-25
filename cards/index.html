@@ -154,6 +154,20 @@ main.wide{padding-bottom:10px}
 .card .cn{position:absolute;font-family:var(--display);font-weight:800;font-size:12px;line-height:1}
 .card.big .cn{font-size:15px}
 .card .cn.a{top:4px;left:6px}.card .cn.b{bottom:4px;right:6px;transform:rotate(180deg)}
+/* small cards beside the names in How to play. Drawn in CSS only, so the Chinese text can carry the same tags */
+.hc{display:inline-grid;place-items:center;box-sizing:border-box;width:20px;height:26px;margin:-2px 2px;vertical-align:middle;border:2.5px solid var(--k);border-radius:6px;background:#fff center/13px no-repeat;color:var(--k);font:800 .72rem/1 var(--display);font-style:normal;text-align:center;white-space:pre}
+.hc.skip{--k:#e5484d;background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23e5484d" stroke-width="3" stroke-linecap="round"%3E%3Ccircle cx="12" cy="12" r="8"/%3E%3Cpath d="M6.5 17.5l11-11"/%3E%3C/svg%3E')}
+.hc.rev{--k:#3b7cf0;background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%233b7cf0" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/%3E%3C/svg%3E')}
+.hc.d2{--k:#2fa866}.hc.d2::before{content:"+2"}
+.hc.clr{--k:#e8b520;background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23e8b520" stroke-width="3.6" stroke-linecap="round"%3E%3Cpath d="M6 6l12 12M18 6L6 18"/%3E%3C/svg%3E')}
+.hc.swap{--k:#3b7cf0;background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%233b7cf0" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M2.42 8.51A10.2 10.2 0 0 1 19.58 5.17"/%3E%3Cpath d="M21.32 7.11 L17.07 5.82 L20.49 2.74Z" fill="%233b7cf0" stroke-width="1"/%3E%3Cpath d="M21.58 15.49A10.2 10.2 0 0 1 4.42 18.83"/%3E%3Cpath d="M2.68 16.89 L6.93 18.18 L3.51 21.26Z" fill="%233b7cf0" stroke-width="1"/%3E%3Ccircle cx="12" cy="9.4" r="2.6" fill="%233b7cf0" stroke="none"/%3E%3Cpath d="M7.6 17.2c0-2.7 2-4.4 4.4-4.4s4.4 1.7 4.4 4.4z" fill="%233b7cf0" stroke="none"/%3E%3C/svg%3E')}
+.hc.shd{--k:#e5484d;background-image:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23e5484d" stroke-width="2.4" stroke-linejoin="round"%3E%3Cpath d="M12 2.5l8 3.2v5.6c0 5-3.4 8.8-8 10.2-4.6-1.4-8-5.2-8-10.2V5.7z" fill="%23e5484d" fill-opacity=".18"/%3E%3Cpath d="M12 7v9M8.5 11h7" stroke-linecap="round"/%3E%3C/svg%3E')}
+.hc.all1{--k:#2fa866;font-size:.62rem}.hc.all1::before{content:"+1\A ALL";font-size:.5rem;line-height:1.05}
+.hc.wild,.hc.w4,.hc.wskip,.hc.wrev{--k:#0d0d0d;color:#fff;background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0);text-shadow:0 1px 2px #000;box-shadow:0 0 0 1px #4a4a4a}
+.hc.w4::before{content:"+4"}
+.hc.wskip{background:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23fff" stroke-width="3" stroke-linecap="round"%3E%3Ccircle cx="12" cy="12" r="8"/%3E%3Cpath d="M6.5 17.5l11-11"/%3E%3C/svg%3E') center/15px no-repeat,conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)}
+.hc.wrev{background:url('data:image/svg+xml,%3Csvg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="%23fff" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"%3E%3Cpath d="M4 9h13l-3.5-3.5M20 15H7l3.5 3.5"/%3E%3C/svg%3E') center/15px no-repeat,conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)}
+.howlines{display:flex;flex-direction:column;gap:7px}
 .howsub{margin:14px 0 4px;font-size:1rem}
 .card.r{--cc:#e5484d}.card.y{--cc:#e8b520}.card.g{--cc:#2fa866}.card.b{--cc:#3b7cf0}
 .card.w{--cc:#262626}
@@ -313,25 +327,26 @@ main.wide{padding-bottom:10px}
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Everyone starts with 7 cards. On your turn, play a card that matches the top card's color, number or symbol. Wild cards go on anything.</li>
-    <li>Tap a card to pick it up. Tap it again, or tap the pile in the middle, to play it.</li>
-    <li>Can't play? Tap the deck to draw one. If it fits it's picked up for you, so you can play it right away, or keep it.</li>
-    <li>The arrows around the pile show which way play is going. <b>Skip</b> skips the next player. <b>Reverse</b> turns play around and flips the arrows (with two players it works like Skip). <b>+2</b> makes the next player draw 2 and miss their turn.</li>
-    <li><b>Stacking:</b> hit with a +2 or +4? Play your own +2 (any color) or +4 to pass it on, and the total grows. The first player who can't add one draws the whole total and misses their turn. You can also tap the deck to take it.</li>
-    <li><b>Wild</b> lets you pick the color. <b>Wild +4</b> also makes the next player draw 4 and miss their turn. Both can be played at any time.</li>
-    <li>When you're down to one card, tap <b>Last card!</b> If someone catches you before you do (and before the next player moves), you draw 2.</li>
-    <li>First to play all their cards wins the round.</li>
-  </ul>
+  <p>Play all of your cards in the middle deck first to win! Each player starts with 7 cards. Cards can be any number 0-9 in either red, blue, green, or yellow. On your turn, you can either play the same color card but a different number, or the same number card but a different color. If you cannot play a card, you can draw a card from the deck. If you still cannot play the card you just drew, your turn will go to the next player.</p>
+  <div class="howlines">
+    <p>There are special cards as well:</p>
+    <p><b>Skip</b> <i class="hc skip"></i> will let you skip the next player.</p>
+    <p><b>Reverse</b> <i class="hc rev"></i> will change the turn order, from clockwise or counterclockwise.</p>
+    <p><b>+2</b> <i class="hc d2"></i> will make the next player draw 2 cards and skip their turn. If that player also has a +2 or a wild +4, they can play it to stack the cards drawn and give it to the next player.</p>
+    <p><b>Wild</b> <i class="hc wild"></i> lets you change the color to any color you want. This card can be played at any time.</p>
+    <p><b>Wild +4</b> <i class="hc w4"></i> lets you change the color to any color you want, and makes the next player draw 4 cards. If that player also has a +2 of the color you chose, or a wild +4, they can play it to stack the cards drawn and give it to the next player.</p>
+  </div>
+  <p>When you only have 1 card left, tap the <b>Last card!</b> button before playing to call it. If you forget, someone can catch you and you will be forced to draw 2 cards. If you see another player who forgot to call <b>Last card!</b> you can touch the <b>Catch</b> button above their player avatar to make them draw 2 cards.</p>
+  <p>First player to play all of their cards wins the game!</p>
   <h4 class="howsub">Custom cards</h4>
-  <ul>
-    <li>Pick <b>Custom</b> on the menu for bot games and private rooms. Quick match is always Classic.</li>
-    <li><b>Clear</b> (X): every other card of its color in your hand goes down with it. Their effects don't count. The next player must play that color or a Wild.</li>
-    <li><b>Swap</b>: trade your whole hand with a player you choose. It only goes on its own color.</li>
-    <li><b>Shield</b>: blocks an attack. Owed +2s and +4s go back to whoever added the last one, and a Swap aimed at you is cancelled. You can Shield a Shield. Any Shield blocks any attack; its color becomes the new color.</li>
-    <li><b>+1 All</b>: every other player draws 1. A player who Shields it sends their 1 back to you.</li>
-    <li><b>Wild Skip</b> and <b>Wild Reverse</b> replace the plain Wild: pick a color, then skip the next player or turn play around.</li>
-  </ul>
+  <p>Pick <b>Custom</b> on the menu for bot games and private rooms. Quick match is always Classic.</p>
+  <div class="howlines">
+    <p><b>Clear</b> <i class="hc clr"></i> every card of its color in your hand is played at the same time when playing this card. The cards played under this card will not have any effect, such as skip or +2. The next player can only play that same color or a wild card.</p>
+    <p><b>Swap</b> <i class="hc swap"></i> makes you trade your whole hand with a player you choose. It can only be played on it's own color, and cannot be stacked together with different colors.</p>
+    <p><b>+1 All</b> <i class="hc all1"></i> makes every other player draw 1. A player who Shields it sends their 1 back to you.</p>
+    <p><b>Shield</b> <i class="hc shd"></i> lets you block an attack. Blocking +2 and +4 makes the person who played the card draw +1, +2 or +4. Blocking a swap cancels the swap. You can play a shield on a shield to deflect a deflect. Shields act as a wild card, so you can play it on any color, however the color of the shield will be the new color the game is paled with.</p>
+    <p><b>Wild Skip</b> <i class="hc wskip"></i> and <b>Wild Reverse</b> <i class="hc wrev"></i> replace the plain Wild cards. In addition to changing the color, you can skip or reverse turn order.</p>
+  </div>
   <p class="ai">It's an original take on the classic color-matching card game.</p>
 </div></dialog>
 
