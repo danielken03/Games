@@ -263,7 +263,7 @@ A.invites=[];A.requests=0;
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const fst=document.createElement('style');fst.textContent=`
 .acct-toast{position:fixed;left:50%;bottom:calc(16px + env(safe-area-inset-bottom));transform:translateX(-50%);z-index:90;width:min(420px,calc(100vw - 24px));display:flex;align-items:center;gap:10px;padding:12px;border-radius:16px;background:#2a2a2a;border:1px solid #3d3d3d;box-shadow:0 18px 50px rgba(0,0,0,.6);color:#f3f1ec;font:600 .9rem Inter,system-ui,sans-serif}
-.acct-toast .acct-av{width:34px;height:34px}.acct-toast span{flex:1;min-width:0}.acct-toast small{display:block;color:#a6a39c;font-weight:500}
+.acct-drop{position:fixed;left:50%;bottom:0;z-index:95;width:min(440px,calc(100vw - 20px));transform:translate(-50%,125%);transition:transform .38s cubic-bezier(.2,.9,.25,1.1);margin-bottom:calc(12px + env(safe-area-inset-bottom));padding:14px;border-radius:20px;background:#262626;border:2px solid #ffd166;box-shadow:0 18px 50px rgba(0,0,0,.65);color:#f3f1ec;font:600 .95rem Inter,system-ui,sans-serif}.acct-drop.in{transform:translate(-50%,0)}.acct-drop .ad-lbl{display:block;font-size:.72rem;font-weight:800;letter-spacing:.06em;text-transform:uppercase;color:#ffd166;margin:0 0 8px}.acct-drop .ad-main{display:flex;align-items:center;gap:12px}.acct-drop .acct-av{width:52px;height:52px}.acct-drop .ad-txt{flex:1;min-width:0;line-height:1.3}.acct-drop .ad-who{display:block;font-size:1.08rem;font-weight:800;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.acct-drop .ad-says{display:block;color:#bdbab3;font-weight:500;font-size:.88rem}.acct-drop .ad-game{display:flex;align-items:center;gap:7px;margin-top:3px;font-weight:800;font-size:1.02rem}.acct-drop .ad-game img{width:24px;height:24px;border-radius:6px}.acct-drop .ad-btns{display:flex;gap:8px;margin-top:12px}.acct-drop button{flex:1;border:0;border-radius:999px;padding:11px 14px;font:800 .92rem Inter,system-ui,sans-serif;cursor:pointer}.acct-drop .go{background:#ffd166;color:#1d1d1d}.acct-drop .no{background:#3a3a3a;color:#f3f1ec}.acct-toast .acct-av{width:34px;height:34px}.acct-toast span{flex:1;min-width:0}.acct-toast small{display:block;color:#a6a39c;font-weight:500}
 .acct-toast button{border:0;border-radius:999px;padding:9px 14px;font:700 .85rem Inter,system-ui,sans-serif;cursor:pointer}
 .acct-toast .go{background:#ffd166;color:#2a2003}.acct-toast .no{background:none;color:#a6a39c;padding:9px}
 .acct-pick{position:fixed;inset:0;z-index:95;display:grid;place-items:center;background:rgba(0,0,0,.6)}
@@ -283,7 +283,13 @@ function busyNow(){const c=document.body&&document.body.classList;if(!here||!c)r
 {let was=null,t=null;const look=()=>{const b=busyNow();if(was!==null&&b!==was){clearTimeout(t);t=setTimeout(()=>{ping();if(!b)showRequest()},1500)}was=b};
   const go=()=>{was=busyNow();new MutationObserver(look).observe(document.body,{attributes:true,attributeFilter:['class']})};
   if(document.body)go();else document.addEventListener('DOMContentLoaded',go)}
-setInterval(ping,30000);A.on(()=>{if(A.profile&&!A._pinged){A._pinged=1;ping()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
+setInterval(ping,30000);
+// invites shouldn't wait for the 30-second ping: a quick invite-only check every 8 seconds while the page is open
+// (not hidden, not mid-game), and at once when a phone notification arrives (sw.js tells open pages)
+async function invCheck(){if(!A.signedIn||!A.profile||document.hidden||busyNow())return;
+  try{const j=await api('inv',{});A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite()}catch(e){}}
+setInterval(invCheck,8000);
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='acct-ping')ping()})}catch(e){}A.on(()=>{if(A.profile&&!A._pinged){A._pinged=1;ping()}});document.addEventListener('visibilitychange',()=>{if(!document.hidden)ping()});
 A.ping=ping;
 let toastEl=null;
 // friend requests: a pop-up on any page (Accept, or ✕ to leave it for the Friends tab).
@@ -305,16 +311,23 @@ function showRequest(){
   el.querySelector('.no').onclick=seen;
   document.body.appendChild(el)}
 const T_=s=>window.Lang&&Lang.t?Lang.t(s):s;
-function showInvite(){const v=A.invites[0];if(!v){if(toastEl){toastEl.remove();toastEl=null}return}
-  // don't interrupt a game that's already going
+// game invites (Dec 2026, owner's request): a bold card that slides up from the bottom (owner prefers the bottom): "<friend> is inviting you to play <game>"
+// with Join and Not now. Not during a game that's already going: it shows as soon as the game is over.
+function showInvite(){const v=A.invites[0];
+  const drop=()=>{const el=toastEl;toastEl=null;if(!el)return;el.classList.remove('in');setTimeout(()=>el.remove(),400)};
+  if(!v){drop();return}
   if(document.body.classList.contains('playing')&&here)return;
-  if(toastEl&&toastEl.dataset.id===v.id)return;if(toastEl)toastEl.remove();
-  const gm=GAMES[v.game]||['a game','/'];toastEl=document.createElement('div');toastEl.className='acct-toast';toastEl.dataset.id=v.id;toastEl.setAttribute('role','alert');
-  toastEl.innerHTML=`${avatar(v.av,34)}<span>${esc(v.from)} invited you<small>${esc(gm[0])}</small></span><button class="go" type="button">Join</button><button class="no" type="button" aria-label="Dismiss">✕</button>`;
+  if(toastEl&&toastEl.dataset.id===v.id)return;if(toastEl){toastEl.remove();toastEl=null}
+  const gm=GAMES[v.game]||['a game','/'],el=toastEl=document.createElement('div');el.className='acct-drop';el.dataset.id=v.id;el.setAttribute('role','alert');
+  el.innerHTML=`<span class="ad-lbl">${esc(T_('Game invite'))}</span><div class="ad-main">${avatar(v.av,52)}<div class="ad-txt"><span class="ad-who notr"></span><span class="ad-says">${esc(T_('is inviting you to play'))}</span>`
+    +`<span class="ad-game">${gm[1]!=='/'?`<img src="${gm[1]}icon.svg" alt="">`:''}<span>${esc(gm[0])}</span></span></div></div>`
+    +`<div class="ad-btns"><button class="no" type="button">${esc(T_('Not now'))}</button><button class="go" type="button">${esc(T_('Join'))}</button></div>`;
+  el.querySelector('.ad-who').textContent=v.from;
   const seen=()=>{dismissed.add(v.id);LS.set('games-inv-seen',[...dismissed].slice(-50));A.invites=A.invites.filter(x=>x.id!==v.id);emit()};
-  toastEl.querySelector('.go').onclick=()=>{seen();location.href=gm[1]+'?join='+encodeURIComponent(v.code)};
-  toastEl.querySelector('.no').onclick=()=>{seen();toastEl.remove();toastEl=null;showInvite()};
-  document.body.appendChild(toastEl)}
+  el.querySelector('.go').onclick=()=>{seen();location.href=gm[1]+'?join='+encodeURIComponent(v.code)+'&inv='+encodeURIComponent(v.id)};
+  el.querySelector('.no').onclick=()=>{seen();drop();setTimeout(showInvite,450)};
+  document.body.appendChild(el);requestAnimationFrame(()=>requestAnimationFrame(()=>el.classList.add('in')));
+  try{navigator.vibrate&&navigator.vibrate([60,40,60])}catch(e){}}
 // the friends screen lists invites too: joining or dismissing one there also clears its pop-up
 A.dismissInvite=id=>{dismissed.add(id);LS.set('games-inv-seen',[...dismissed].slice(-50));A.invites=A.invites.filter(x=>x.id!==id);
   if(toastEl&&toastEl.dataset.id===id){toastEl.remove();toastEl=null}emit();showInvite()};

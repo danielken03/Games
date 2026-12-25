@@ -72,8 +72,10 @@ function netFirst(req, key) {
 self.addEventListener('push', e => {
   let d = {};
   try { d = e.data ? e.data.json() : {}; } catch (_) { d = { body: e.data ? e.data.text() : '' }; }
-  e.waitUntil(self.registration.showNotification(d.title || 'Games', {
-    body: d.body || '', icon: '/icon-192.png', tag: d.tag || undefined, renotify: !!d.tag, data: { url: d.url || '/' } }));
+  e.waitUntil(Promise.all([self.registration.showNotification(d.title || 'Games', {
+    body: d.body || '', icon: '/icon-192.png', tag: d.tag || undefined, renotify: !!d.tag, data: { url: d.url || '/' } }),
+    // open pages check for the new invite or request right away
+    self.clients.matchAll({ type: 'window' }).then(list => list.forEach(c => c.postMessage({ t: 'acct-ping' })))]));
 });
 // tapping one opens the right page: the game's room for an invite, the Friends tab for a request
 self.addEventListener('notificationclick', e => {
