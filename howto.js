@@ -46,7 +46,7 @@
     box.appendChild(l);
     const opener = document.getElementById('helpbtn') || document.querySelector('[data-howto]');
     // Gloop Gloop's bot frames and pages inside another page never show it
-    if (!opener || HowTo.off() || resuming() || window.top !== window || new URLSearchParams(location.search).has('bot')) { done(); return; }
+    if (!opener || HowTo.off() || resuming() || window.top !== window || new URLSearchParams(location.search).has('bot') || new URLSearchParams(location.search).has('game')) { done(); return; }
     const isOpen = () => card.tagName === 'DIALOG' ? card.open : !card.hidden;
     opener.click();
     if (!isOpen()) { done(); return; }

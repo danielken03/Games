@@ -332,6 +332,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <button type="button" role="tab" id="tab-friends" aria-controls="pane-friends" aria-selected="false" tabindex="-1"><span>Friends</span><span class="tb" id="tabbadge" hidden></span></button>
   </nav></div>
   <div class="rjbar" id="rjbar" hidden><p id="rjtext"></p><a id="rjgo" href="/">Rejoin</a></div>
+  <div id="turnbars"></div>
   <p class="offbar" role="status"><b>You're offline.</b> Solo and bot games still work. Online play, friends and leaderboards come back when you reconnect.</p>
   <div class="pager" id="pager"><div class="track" id="track">
   <section class="pane" id="pane-games" role="tabpanel" aria-labelledby="tab-games">
@@ -851,7 +852,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-chess">Chess</h3>
   <p>Checkmate the other king. Castling, en passant and promotion are all included.</p>
-  <ul><li>Easy, Normal and Hard bots</li><li>Play random players or a friend with a room code</li></ul>
+  <ul><li>Easy, Normal and Hard bots</li><li>Play random players or a friend with a room code</li><li>Private rooms give you 1 day for each move, so you can leave and come back</li></ul>
   <div class="row"><a class="btn" href="/chess/">Play Chess</a></div>
 </div></dialog>
 
@@ -1445,6 +1446,12 @@ const ONLINE={gloop:'/api/mp',hf:'/api/hf',curl:'/api/curl',ttt:'/api/ttt',dab:'
 function paintRejoin(){const r=window.Rejoin&&Rejoin.pending()[0];$('rjbar').hidden=!r;if(!r)return;
   $('rjtext').textContent='Your '+r.title+' game with '+r.oppName+' is still on.';$('rjgo').href=r.page}
 paintRejoin();setInterval(paintRejoin,5000);
+// saved games (Chess private rooms, 1 day a move) where it's your turn; the account ping brings them
+function paintTurns(){const box=$('turnbars'),list=(Acct.profile&&Acct.turns||[]).filter(v=>Acct.GAMES[v.g]).slice(0,3),k=JSON.stringify(list.map(v=>[v.id,v.n]));
+  if(box.dataset.k===k)return;box.dataset.k=k;box.textContent='';
+  for(const v of list){const [name,page]=Acct.GAMES[v.g],d=document.createElement('div');d.className='rjbar';d.innerHTML='<p></p><a>Play</a>';
+    d.firstChild.textContent='Your turn in '+name+' against '+v.who+'.';d.lastChild.href=page+'?game='+v.id;box.append(d)}}
+Acct.on(paintTurns);
 // offline (the installed app opens from its saved copy): hide online-only parts, see .offbar
 const netState=()=>document.documentElement.classList.toggle('offline',!navigator.onLine);
 netState();addEventListener('online',()=>{netState();refreshOnline()});addEventListener('offline',netState);

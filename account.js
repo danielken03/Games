@@ -280,10 +280,10 @@ const fst=document.createElement('style');fst.textContent=`
 document.head.appendChild(fst);
 const dismissed=new Set(LS.get('games-inv-seen')||[]);
 async function ping(){if(!A.signedIn||!A.profile||document.hidden)return;
-  try{const j=await api('ping',{game:here,busy:busyNow()});A._pinged=1;A.requests=j.requests||0;A.reqs=j.reqs||[];A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite();showRequest()}catch(e){}}
+  try{const j=await api('ping',{game:here,busy:busyNow()});A._pinged=1;A.requests=j.requests||0;A.reqs=j.reqs||[];A.turns=j.turns||[];A.invites=(j.invites||[]).filter(v=>!dismissed.has(v.id));emit();showInvite();showRequest();showTurn()}catch(e){}}
 // in a game right now (a match or a bot game, not just a game's menu): friends see "In a game"
 function busyNow(){const c=document.body&&document.body.classList;if(!here||!c)return 0;return c.contains('playing')||(here==='gloop'&&!c.contains('inlobby'))?1:0}
-{let was=null,t=null;const look=()=>{const b=busyNow();if(was!==null&&b!==was){clearTimeout(t);t=setTimeout(()=>{ping();if(!b)showRequest()},1500)}was=b};
+{let was=null,t=null;const look=()=>{const b=busyNow();if(was!==null&&b!==was){clearTimeout(t);t=setTimeout(()=>{ping();if(!b){showRequest();showTurn()}},1500)}was=b};
   const go=()=>{was=busyNow();new MutationObserver(look).observe(document.body,{attributes:true,attributeFilter:['class']})};
   if(document.body)go();else document.addEventListener('DOMContentLoaded',go)}
 setInterval(ping,30000);
@@ -313,6 +313,19 @@ function showRequest(){
       if(isHub&&location.hash==='#friends')dispatchEvent(new HashChangeEvent('hashchange'))}
     catch(e){el.querySelector('span').textContent=e.message}};
   el.querySelector('.no').onclick=seen;
+  document.body.appendChild(el)}
+// saved games (Chess private rooms, 1 day a move): "Your turn" pops up on the other games' pages, never mid-game.
+// The hub has its own bar for these, and the game's own menu lists them.
+A.turns=[];const turnSeen=new Set(LS.get('games-turn-seen')||[]);let turnEl=null;
+function showTurn(){const drop=()=>{if(turnEl){turnEl.remove();turnEl=null}};
+  const v=here&&!busyNow()&&(A.turns||[]).find(x=>x.g!==here&&GAMES[x.g]&&!turnSeen.has(x.id+x.n));
+  if(!v||toastEl||reqEl){drop();return}
+  const k=v.id+v.n;if(turnEl&&turnEl.dataset.k===k)return;drop();
+  const el=turnEl=document.createElement('div');el.className='acct-toast';el.dataset.k=k;el.setAttribute('role','status');
+  el.innerHTML='<span></span><button class="go" type="button">Play</button><button class="no" type="button" aria-label="Dismiss">✕</button>';
+  el.querySelector('span').textContent='Your turn in '+GAMES[v.g][0]+' against '+v.who+'.';
+  const seen=()=>{turnSeen.add(k);LS.set('games-turn-seen',[...turnSeen].slice(-50));drop()};
+  el.querySelector('.go').onclick=()=>{seen();location.href=GAMES[v.g][1]+'?game='+v.id};el.querySelector('.no').onclick=seen;
   document.body.appendChild(el)}
 const T_=s=>window.Lang&&Lang.t?Lang.t(s):s;
 // game invites (Dec 2026, owner's request): a bold card that slides up from the bottom (owner prefers the bottom): "<friend> is inviting you to play <game>"

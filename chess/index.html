@@ -111,6 +111,18 @@ main{max-width:460px;margin:0 auto;padding:0 16px 40px}
 .capt{display:flex;flex-wrap:wrap;gap:0;min-height:16px;justify-content:flex-start}
 .pl.r .capt{justify-content:flex-end}
 .capt svg{width:15px;height:15px;margin-right:-3px}
+/* private rooms: saved games, 1 day for each move */
+.daynote{margin:0;font-size:.85rem;line-height:1.45;color:var(--muted);text-align:center}
+#daylist{display:flex;flex-direction:column;gap:8px}
+.dayrow{display:flex;align-items:center;gap:4px;border-radius:14px;border:1px solid var(--line2);background:var(--surface2)}
+.dayrow.turn{border-color:var(--accent)}
+.daygo{flex:1;min-width:0;display:flex;align-items:center;gap:10px;padding:10px 6px 10px 12px;border:0;background:none;text-align:left}
+.daygo span{min-width:0}.daygo b{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.daygo small{color:var(--muted);font-weight:600}.dayrow.turn small{color:var(--accent)}
+.dayx{flex:none;min-width:44px;min-height:44px;padding:0 14px;border:0;background:none;color:var(--muted);font-weight:600;font-size:.85rem}
+.daytip{display:flex;align-items:center;gap:8px;margin-top:14px;padding:10px 6px 10px 14px;border-radius:14px;background:var(--surface);border:1px solid var(--line)}
+.daytip p{flex:1;margin:0;font-size:.88rem;line-height:1.4;color:var(--muted)}
+.daytip .btn{width:auto;flex:none;padding:9px 14px;font-size:.88rem}
 /* how to */
 dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);padding:0;width:min(400px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.6)}
 dialog::backdrop{background:rgba(0,0,0,.6)}
@@ -129,6 +141,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
+<script src="/chess/core.js"></script>
 </head>
 <body>
 <header class="top">
@@ -143,6 +156,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <div class="hero">
       <h1>Ch<span style="color:#c98a4e">ess</span></h1>
       <span class="online off" id="online"><i></i><span>Connecting…</span></span>
+    </div>
+    <div class="panel" id="daypanel" hidden>
+      <h2>Your private games</h2>
+      <div id="daylist"></div>
     </div>
     <div class="panel">
       <h2>Play a bot</h2>
@@ -163,6 +180,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
           <input id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code">
           <button class="btn ghost" id="joinroom" type="button">Join room</button>
         </div>
+        <p class="daynote">Private rooms give you 1 day for each move. Your game is saved, so you can leave and come back.</p>
       </div>
       <div class="wait" id="wait" hidden>
         <p id="waittitle">Looking for another player…</p>
@@ -209,11 +227,17 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button class="btn ghost" id="leave2" type="button">Leave</button>
     </div>
     <p class="sub" id="sub" aria-live="polite"></p>
+    <div class="daytip" id="daytip" hidden><p id="daytiptext"></p><button class="btn" type="button" id="daytipon">Turn on</button><button class="dayx" type="button" id="daytipx" aria-label="Dismiss">✕</button></div>
   </section>
 
 <dialog id="promo" aria-labelledby="promot"><div class="dlg">
   <h3 id="promot">Promote to</h3>
   <div class="promo" id="promobtns"></div>
+</div></dialog>
+<dialog id="resign" aria-labelledby="resignt"><div class="dlg">
+  <h3 id="resignt">Resign this game?</h3>
+  <p id="resignp"></p>
+  <div class="joinrow"><button class="btn ghost" type="button" id="resignno" style="flex:1">Keep playing</button><button class="btn" type="button" id="resigngo" style="flex:1">Resign</button></div>
 </div></dialog>
 </main>
 
@@ -366,49 +390,8 @@ let botTimer=null;
 // ---------- the game ----------
 // b[0..63], row 0 is the 8th rank (Black's back row). White pieces are uppercase. White moves first.
 const KEY='chess',SQ=100;
-const colorOf=p=>!p?'':p===p.toUpperCase()?'w':'b',other=s=>s==='w'?'b':'w';
-function newPos(){const b=Array(64).fill(''),back='rnbqkbnr';for(let c=0;c<8;c++){b[c]=back[c];b[8+c]='p';b[48+c]='P';b[56+c]=back[c].toUpperCase()}
-  return {b,turn:'w',castle:{K:1,Q:1,k:1,q:1},ep:-1,half:0}}
-const N8=[[-2,-1],[-2,1],[-1,-2],[-1,2],[1,-2],[1,2],[2,-1],[2,1]],K8=[[-1,-1],[-1,0],[-1,1],[0,-1],[0,1],[1,-1],[1,0],[1,1]],
-  DIAG=[[-1,-1],[-1,1],[1,-1],[1,1]],ORTH=[[-1,0],[1,0],[0,-1],[0,1]];
-const on=(r,c)=>r>=0&&r<8&&c>=0&&c<8;
-// is square i attacked by side s?
-function attacked(b,i,s){const r=i>>3,c=i&7,up=s==='w'?1:-1;
-  for(const dc of [-1,1]){const rr=r+up,cc=c+dc;if(on(rr,cc)&&b[rr*8+cc]===(s==='w'?'P':'p'))return true}
-  for(const [dr,dc] of N8){const rr=r+dr,cc=c+dc;if(on(rr,cc)&&b[rr*8+cc]===(s==='w'?'N':'n'))return true}
-  for(const [dr,dc] of K8){const rr=r+dr,cc=c+dc;if(on(rr,cc)&&b[rr*8+cc]===(s==='w'?'K':'k'))return true}
-  for(const [dirs,set] of [[DIAG,'BQ'],[ORTH,'RQ']])for(const [dr,dc] of dirs){let rr=r+dr,cc=c+dc;
-    while(on(rr,cc)){const p=b[rr*8+cc];if(p){if(colorOf(p)===s&&set.includes(p.toUpperCase()))return true;break}rr+=dr;cc+=dc}}
-  return false}
-const kingAt=(b,s)=>b.indexOf(s==='w'?'K':'k');
-const inCheck=(P,s)=>attacked(P.b,kingAt(P.b,s),other(s));
-function pseudo(P){const b=P.b,s=P.turn,out=[];
-  for(let i=0;i<64;i++){const p=b[i];if(colorOf(p)!==s)continue;const r=i>>3,c=i&7,t=p.toUpperCase();
-    const add=(to,extra)=>out.push(Object.assign({from:i,to},extra||{}));
-    if(t==='P'){const d=s==='w'?-1:1,start=s==='w'?6:1,last=s==='w'?0:7,r1=r+d;
-      const push=(to,ex)=>{if((to>>3)===last)for(const pr of 'QRBN')add(to,Object.assign({promo:pr},ex));else add(to,ex)};
-      if(on(r1,c)&&!b[r1*8+c]){push(r1*8+c);if(r===start&&!b[(r+2*d)*8+c])add((r+2*d)*8+c,{dbl:1})}
-      for(const dc of [-1,1]){const cc=c+dc;if(!on(r1,cc))continue;const to=r1*8+cc;
-        if(b[to]&&colorOf(b[to])!==s)push(to);else if(to===P.ep)add(to,{ep:1})}}
-    else if(t==='N'||t==='K'){for(const [dr,dc] of t==='N'?N8:K8){const rr=r+dr,cc=c+dc;if(on(rr,cc)&&colorOf(b[rr*8+cc])!==s)add(rr*8+cc)}
-      if(t==='K'){const home=s==='w'?60:4;
-        if(i===home&&!attacked(b,i,other(s))){
-          if(P.castle[s==='w'?'K':'k']&&!b[i+1]&&!b[i+2]&&b[i+3]===(s==='w'?'R':'r')&&!attacked(b,i+1,other(s))&&!attacked(b,i+2,other(s)))add(i+2,{castle:'K'});
-          if(P.castle[s==='w'?'Q':'q']&&!b[i-1]&&!b[i-2]&&!b[i-3]&&b[i-4]===(s==='w'?'R':'r')&&!attacked(b,i-1,other(s))&&!attacked(b,i-2,other(s)))add(i-2,{castle:'Q'})}}}
-    else for(const [dr,dc] of t==='B'?DIAG:t==='R'?ORTH:DIAG.concat(ORTH)){let rr=r+dr,cc=c+dc;
-      while(on(rr,cc)){const q=b[rr*8+cc];if(q){if(colorOf(q)!==s)add(rr*8+cc);break}add(rr*8+cc);rr+=dr;cc+=dc}}}
-  return out}
-function make(P,m){const b=P.b.slice(),s=P.turn,p=b[m.from];const cap=b[m.to]||(m.ep?b[m.to+(s==='w'?8:-8)]:'');
-  b[m.to]=m.promo?(s==='w'?m.promo:m.promo.toLowerCase()):p;b[m.from]='';
-  if(m.ep)b[m.to+(s==='w'?8:-8)]='';
-  if(m.castle==='K'){b[m.to-1]=b[m.to+1];b[m.to+1]=''}else if(m.castle==='Q'){b[m.to+1]=b[m.to-2];b[m.to-2]=''}
-  const cs=Object.assign({},P.castle);
-  if(p==='K'){cs.K=0;cs.Q=0}if(p==='k'){cs.k=0;cs.q=0}
-  for(const [sq,k] of [[63,'K'],[56,'Q'],[7,'k'],[0,'q']])if(m.from===sq||m.to===sq)cs[k]=0;
-  return {b,turn:other(s),castle:cs,ep:m.dbl?(m.from+m.to)/2:-1,half:(p.toUpperCase()==='P'||cap)?0:P.half+1,cap}}
-function legal(P){return pseudo(P).filter(m=>{const Q=make(P,m);return !attacked(Q.b,kingAt(Q.b,P.turn),Q.turn)})}
-const keyOf=P=>P.b.map(p=>p||'.').join('')+P.turn+Object.values(P.castle).join('')+P.ep;
-function insufficient(b){const rest=b.filter(p=>p&&p.toUpperCase()!=='K');return !rest.length||(rest.length===1&&'BN'.includes(rest[0].toUpperCase()))}
+// the rules are in chess/core.js (the server uses them too)
+const {colorOf,other,newPos,attacked,kingAt,inCheck,make,legal,keyOf,insufficient,same}=ChessCore;
 const VAL={P:100,N:320,B:330,R:500,Q:900,K:0};
 
 // ---------- drawing (your side always at the bottom) ----------
@@ -442,13 +425,15 @@ function newRound(){
   $('mkme').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'K':'k')}</g>`;$('mkopp').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'k':'K')}</g>`;
   $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   paintSquares();startTurn();draw()}
+// games against the clock of days (private rooms) are scored by the server, see below
+const finish=(w,why)=>g.mode==='day'?dayEnd(w,why):endRound(w,why);
 function startTurn(){
   g.moves=legal(g.P);g.sel=null;const k=keyOf(g.P);g.reps[k]=(g.reps[k]||0)+1;
   const mover=g.P.turn;
-  if(!g.moves.length){if(inCheck(g.P,mover))endRound(other(mover),'Checkmate.');else endRound(null,'Stalemate.');return}
-  if(g.reps[k]>=3){endRound(null,'The same position came up three times.');return}
-  if(g.P.half>=100){endRound(null,'50 moves without a capture or pawn move.');return}
-  if(insufficient(g.P.b)){endRound(null,'Neither side has enough to checkmate.');return}
+  if(!g.moves.length){if(inCheck(g.P,mover))finish(other(mover),'Checkmate.');else finish(null,'Stalemate.');return}
+  if(g.reps[k]>=3){finish(null,'The same position came up three times.');return}
+  if(g.P.half>=100){finish(null,'50 moves without a capture or pawn move.');return}
+  if(insufficient(g.P.b)){finish(null,'Neither side has enough to checkmate.');return}
   render();if(g.mode==='bot'&&g.P.turn!==g.me)botMove()}
 function material(s){return g.P.b.reduce((a,p)=>a+(colorOf(p)===s?VAL[p.toUpperCase()]:0),0)}
 function render(){
@@ -474,13 +459,13 @@ $('hit').addEventListener('click',e=>{if(!g||g.over||g.busy||g.P.turn!==g.me)ret
   if(colorOf(g.P.b[i])===g.me&&g.moves.some(o=>o.from===i)){g.sel=g.sel===i?null:i;blip(520,.03,'triangle',.03)}else g.sel=null;marks()});
 function askPromo(ms){const s=g.me;$('promobtns').innerHTML='QRBN'.split('').map(k=>`<button type="button" data-k="${k}" aria-label="${({Q:'Queen',R:'Rook',B:'Bishop',N:'Knight'})[k]}"><svg viewBox="-50 -50 100 100">${pieceSVG(s==='w'?k:k.toLowerCase())}</svg></button>`).join('');
   for(const b of $('promobtns').children)b.onclick=()=>{$('promo').close();commit(ms.find(o=>o.promo===b.dataset.k))};$('promo').showModal()}
-function commit(m){if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{from:m.from,to:m.to,promo:m.promo||null}});play(m,g.me)}
-function theirMove(mv){if(!g||g.over||g.P.turn===g.me||!mv)return;const m=g.moves.find(o=>o.from===mv.from&&o.to===mv.to&&(o.promo||null)===(mv.promo||null));if(m)play(m,g.P.turn)}
+function commit(m){if(g.mode==='day')dayMove({from:m.from,to:m.to,promo:m.promo||null});if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{from:m.from,to:m.to,promo:m.promo||null}});play(m,g.me)}
+function theirMove(mv){if(!g||g.over||g.P.turn===g.me||!mv)return;const m=g.moves.find(o=>same(o,mv));if(m)play(m,g.P.turn)}
 
 // rejoin: redraw the position from g; your own move is found in the legal moves and played again
 function restoreView(){$('mkme').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'K':'k')}</g>`;$('mkopp').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'k':'K')}</g>`;
   g.sel=null;g.moves=legal(g.P);paintSquares();draw();render()}
-function replayOwn(mv){if(!mv||g.P.turn!==g.me)return;const m=legal(g.P).find(o=>o.from===mv.from&&o.to===mv.to&&(o.promo||null)===(mv.promo||null));if(m)play(m,g.me)}
+function replayOwn(mv){if(!mv||g.P.turn!==g.me)return;const m=legal(g.P).find(o=>same(o,mv));if(m)play(m,g.me)}
 // bot games after a refresh: let the bot go on if it's its turn
 function botKick(){if(!g.over&&g.P.turn!==g.me)botMove()}
 
@@ -511,6 +496,129 @@ function pick(P,level){const ms=legal(P),rnd=a=>a[Math.random()*a.length|0];
   return best}
 function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if(g!==gg||g.over||g.P.turn===g.me)return;if(g.busy){botMove();return}
   play(pick(g.P,g.level),g.P.turn)},350+Math.random()*300)}
+
+// ---------- private rooms: saved games, 1 day for each move (server: lib/day.js) ----------
+// g.mode is 'day'. The server has the real game; this page shows it, sends your moves and asks for news.
+// Signed in, your games are on your account (any device). Signed out, this device keeps each game's key.
+const DAY_LS='chess-day',dayMine=()=>{try{const a=JSON.parse(localStorage.getItem(DAY_LS));return Array.isArray(a)?a:[]}catch(e){return []}};
+const dayKeep=a=>{try{a.length?localStorage.setItem(DAY_LS,JSON.stringify(a.slice(-40))):localStorage.removeItem(DAY_LS)}catch(e){}};
+const dayTr=s=>window.Lang&&Lang.t?Lang.t(s):s;
+let dayGames=[],dayOff=0,dayT=null,dayQuiet=0,dayOpening=false;
+async function dayApi(op,b,signed){const t=signed&&window.Acct?await Acct.token():null;return api(op,t?Object.assign({token:t},b):b)}
+const dayLeft=dl=>{const m=Math.max(1,Math.ceil((dl-Date.now()-dayOff)/60000));return m>=60?Math.floor(m/60)+' h':m+' min'};
+{const live=startNet;startNet=j=>{if(j.day)dayOpen(j.mid,j.k,true);else live(j)}}
+
+async function dayOpen(id,k,fresh){
+  if(dayOpening||g)return;dayOpening=true;$('note').textContent='';
+  let s;try{s=await dayApi('dstate',{id,k},!k)}
+  catch(e){if(!g){$('note').textContent=e.message;history.replaceState(null,'','/chess/')}dayRefresh();return}
+  finally{dayOpening=false}
+  if(g)return;stopWaiting(true);
+  if(!s.acct&&!dayMine().some(x=>x.id===id))dayKeep(dayMine().concat({id,k:s.k}));
+  window.__oppAv=s.opp.av;
+  g={mode:'day',id,k:s.k,seat:s.seat,oppName:s.opp.name,round:s.r,wins:s.wins,n:0};
+  if(s.acct)myName=s.me;
+  showGame();if(window.Acct)Acct.badge($('nmopp'),s.opp.av,true);
+  history.replaceState(null,'','/chess/?game='+id);   // a refresh opens it again
+  if(window.Emote)Emote.link(g.dlink={closed:false,send(m){api('demote',{id,k:s.k,e:m.e}).catch(()=>{})},close(){this.closed=true}},e=>({t:'emote',e}));
+  dayQuiet=Date.now();dayLoad(s);dayTake(s);dayTip();dayNext();if(fresh)blip(660,.12,'triangle')}
+// set the board up from the server's list of moves
+function dayLoad(s){queue.length=0;g.busy=false;g.round=s.r;g.wins=s.wins;newRound();
+  for(const mv of s.moves){const m=legal(g.P).find(o=>same(o,mv));if(!m)break;g.P=make(g.P,m);g.last=m;const k=keyOf(g.P);g.reps[k]=(g.reps[k]||0)+1}
+  g.n=s.n;g.moves=legal(g.P);draw();render()}
+function dayTake(s){if(!g||g.mode!=='day'||s.id!==g.id)return;
+  dayOff=s.now-Date.now();g.sv=s;g.oppLeft=s.left;
+  if(s.r!==g.round){if(s.from!==0||s.r<g.round)return;dayQuiet=Date.now();blip(660,.12,'triangle');dayLoad(s)}
+  else s.moves.forEach((m,i)=>{if(s.from+i===g.n){g.n++;dayQuiet=Date.now();queue.push(m)}});
+  drain();
+  if(s.em&&s.em.t!==g.emT){g.emT=s.em.t;if(window.Emote)Emote.take({t:'emote',e:s.em.e},g.oppName)}
+  dayShow()}
+const DAY_WHY={mate:'Checkmate.',stale:'Stalemate.',rep:'The same position came up three times.',fifty:'50 moves without a capture or pawn move.',few:'Neither side has enough to checkmate.'};
+// the lines under the board: the clock, or the rematch once it's over
+function dayShow(){if(!g||g.mode!=='day'||!g.sv)return;const s=g.sv,gg=g;
+  if(g.busy||queue.length){clearTimeout(g.showT);g.showT=setTimeout(()=>{if(g===gg)dayShow()},150);return}
+  if(s.over&&!g.out){g.wins=s.wins;const w=s.over.me==='d'?null:s.over.me==='w'?g.me:other(g.me);
+    dayEnd(w,DAY_WHY[s.over.why]||(s.over.why==='resign'?(w===g.me?g.oppName+' resigned.':'You resigned.'):w===g.me?g.oppName+' ran out of time.':'You ran out of time.'));
+    render();$('again').disabled=s.left||s.again.me;
+    $('sub').textContent=s.left?g.oppName+' left.':s.again.me?'Waiting for '+g.oppName+'…':s.again.opp?g.oppName+' wants a rematch!':''}
+  else if(!g.over){const t=dayLeft(s.dl);
+    $('sub').textContent=g.fail?'Your move hasn\'t been sent yet. Trying again…':g.out?'':g.P.turn===g.me?'You have '+t+' to move.':s.here?g.oppName+' is here. '+t+' left.':g.oppName+' has '+t+' to move. You can leave and come back.'}
+  $('daytip').hidden=!g.tip||g.over}
+function dayEnd(w,why){if(g.over)return;g.over=true;const st=$('status');
+  st.textContent=!w?'Draw':w===g.me?'You win!':g.oppName+' wins';st.className='status'+(w?(w===g.me?' win':' lose'):'');$('substatus').textContent=why||'';
+  if(!w)blip(330,.25);else if(w===g.me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}else blip(200,.4,'sawtooth',.06);
+  render();$('actions').hidden=false}
+// your move: shown at once, then sent until the server has it (even if you go back to the menu meanwhile)
+function dayMove(m){const o=g.out={id:g.id,k:g.k,r:g.round,n:g.n,m};g.n++;g.fail=false;$('sub').textContent='';dayQuiet=Date.now();daySend(o)}
+async function daySend(o){const mine=()=>g&&g.mode==='day'&&g.out===o;
+  try{const s=await api('dmove',Object.assign({here:mine()&&!document.hidden?1:0},o));if(mine()){g.out=null;g.fail=false;dayTake(s);dayNext()}else if(!g)dayRefresh()}
+  catch(e){if(e.status&&e.status<500){if(mine()){g.out=null;daySync()}return}   // refused: show the real position
+    if(mine()){g.fail=true;dayShow()}setTimeout(()=>daySend(o),3000)}}
+async function daySync(){try{const gg=g,s=await api('dstate',{id:g.id,k:g.k});if(g===gg&&!g.out){dayLoad(s);dayTake(s)}}catch(e){}dayNext()}
+// ask for news: every second while you're both looking, slower while the other player is away, not at all in the background
+function dayNext(ms){clearTimeout(dayT);if(!g||g.mode!=='day'||document.hidden)return;
+  const s=g.sv,quiet=Date.now()-dayQuiet>180000;
+  dayT=setTimeout(dayPoll,ms!=null?ms:g.over?3000:s&&s.turn?4000:s&&s.here&&!quiet?1000:quiet?5000:2000)}
+async function dayPoll(){const gg=g;if(!g||g.mode!=='day')return;if(g.out){dayNext(1000);return}
+  try{const s=await api('dstate',{id:g.id,k:g.k,r:g.round,n:g.n});if(g===gg&&!g.out)dayTake(s)}
+  catch(e){if(g===gg&&e.status===404){dayGone();$('note').textContent=e.message;return}}
+  if(g===gg)dayNext()}
+// leaving the page: the other player's next move should send a notification (and a move still on its way goes out now)
+function dayAway(){if(!g||g.mode!=='day')return;const send=b=>{try{navigator.sendBeacon(API,new Blob([JSON.stringify(Object.assign({pid:PID},b))],{type:'application/json'}))}catch(e){}};
+  if(g.out)send(Object.assign({op:'dmove',here:0},g.out));send({op:'daway',id:g.id,k:g.k})}
+addEventListener('pagehide',dayAway);
+document.addEventListener('visibilitychange',()=>{if(document.hidden){clearTimeout(dayT);dayAway()}else{dayNext(0);dayRefresh()}});
+addEventListener('pageshow',e=>{if(e.persisted)dayNext(0)});
+try{navigator.serviceWorker&&navigator.serviceWorker.addEventListener('message',e=>{if(e.data&&e.data.t==='acct-ping'){dayNext(0);dayRefresh()}})}catch(e){}
+// back to this game's menu, where the saved games are listed
+function dayGone(){clearTimeout(dayT);if(g.dlink)g.dlink.close();$('daytip').hidden=true;leaveGame();history.replaceState(null,'','/chess/');dayRefresh();scrollTo(0,0)}
+document.querySelector('header a.iconbtn[href="/"]').addEventListener('click',e=>{if(!g||g.mode!=='day')return;e.preventDefault();dayAway();dayGone()});
+{const a=$('again').onclick,l=$('leave2').onclick;
+  $('again').onclick=async()=>{if(!g||g.mode!=='day'){a();return}const gg=g;$('again').disabled=true;
+    try{const s=await api('dagain',{id:g.id,k:g.k,r:g.round,n:g.n});if(g===gg)dayTake(s)}catch(e){if(g===gg){$('again').disabled=false;$('sub').textContent=e.message}}};
+  $('leave2').onclick=async()=>{if(!g||g.mode!=='day'){l();return}const {id,k}=g;dayGames=dayGames.filter(x=>x.id!==id);dayGone();await dayDrop(id,k)}}
+async function dayDrop(id,k){try{await api('dleave',{id,k})}catch(e){}dayKeep(dayMine().filter(x=>x.id!==id));dayRefresh()}
+
+// notifications: offered under the board while they're off
+function dayTip(){if(!g||g.mode!=='day')return;const st=window.Acct&&Acct.push?Acct.push.state():'',p=window.Acct&&Acct.profile;let later=0;try{later=+localStorage.getItem('push-later')||0}catch(e){}
+  const t=$('daytiptext'),b=$('daytipon');b.hidden=true;b.disabled=false;g.tip=true;
+  if(!p)t.textContent='Sign in on the home screen to get a notification when it\'s your turn.';
+  else if(st==='off'&&Date.now()>later){t.textContent='Get a notification when it\'s your turn.';b.hidden=false}
+  else if(st==='ios-install'&&Date.now()>later)t.textContent='For a notification when it\'s your turn, add Games to your Home Screen, open it from there and turn on notifications.';
+  else g.tip=false;
+  $('daytip').hidden=!g.tip||g.over}
+$('daytipon').onclick=async()=>{const b=$('daytipon');b.disabled=true;
+  try{const r=await Acct.push.enable();if(r==='granted')dayTip();else{$('daytiptext').textContent='Notifications are still off.';b.hidden=true}}
+  catch(e){$('daytiptext').textContent='Notifications aren\'t available on this device.';b.hidden=true}};
+$('daytipx').onclick=()=>{if(g)g.tip=false;$('daytip').hidden=true;if(window.Acct&&Acct.profile)try{localStorage.setItem('push-later',String(Date.now()+14*864e5))}catch(e){}};
+
+// ---------- the menu's list of saved games ----------
+async function dayRefresh(){if($('menu').hidden||document.hidden)return;const mine=dayMine();if(!mine.length&&!(window.Acct&&Acct.profile)){dayGames=[];dayPaint();return}
+  try{const j=await dayApi('dlist',{mine},true);dayOff=j.now-Date.now();dayGames=j.games;
+    // games that moved to the account, or are gone, don't need this device's key any more
+    dayKeep(mine.filter(m=>dayGames.some(x=>x.id===m.id&&!x.acct)));dayPaint()}catch(e){}}
+function dayPaint(){const box=$('daylist');$('daypanel').hidden=!dayGames.length;box.textContent='';
+  for(const s of dayGames){const row=document.createElement('div');row.className='dayrow'+(!s.over&&s.turn?' turn':'');
+    const go=document.createElement('button');go.type='button';go.className='daygo';
+    go.innerHTML=(window.Acct?Acct.avatar(s.opp.av,38):'')+'<span><b class="notr"></b><small></small></span>';
+    go.querySelector('b').textContent=s.opp.name;
+    go.querySelector('small').textContent=s.over?dayTr(s.over.me==='d'?'Draw':s.over.me==='w'?'You won':'You lost')+(s.again.opp&&!s.left?' · '+dayTr('wants a rematch'):'')
+      :dayTr(s.turn?'Your turn':'Their turn')+' · '+dayTr(dayLeft(s.dl)+' left');
+    go.onclick=()=>dayOpen(s.id,s.k);
+    const x=document.createElement('button');x.type='button';x.className='dayx';x.textContent=s.over?'✕':'Resign';if(s.over)x.setAttribute('aria-label','Remove this game');
+    x.onclick=()=>{if(s.over){dayGames=dayGames.filter(z=>z!==s);dayPaint();dayDrop(s.id,s.k);return}
+      $('resignp').textContent=s.opp.name+' will win this game.';$('resigngo').onclick=async()=>{$('resign').close();try{await api('dresign',{id:s.id,k:s.k,here:0})}catch(e){$('note').textContent=e.message}dayRefresh()};$('resign').showModal()};
+    row.append(go,x);box.append(row)}}
+$('resignno').onclick=()=>$('resign').close();
+setInterval(()=>{if(g&&g.mode==='day'){if(!g.over)dayShow();return}if(dayGames.length)dayRefresh()},15000);
+if(window.Acct)Acct.on(()=>{dayRefresh();dayTip()});else dayRefresh();
+// opened from a notification, the hub, or a refresh mid-game
+setTimeout(async()=>{const id=new URLSearchParams(location.search).get('game');if(!id)return;
+  if(g||!/^[a-z0-9]{12}$/.test(id)){history.replaceState(null,'','/chess/');return}   // a live match is already on
+  const m=dayMine().find(x=>x.id===id);$('note').textContent='Opening your game…';
+  if(!m&&window.Acct)await Acct.ready;
+  if(!g)dayOpen(id,m&&m.k)},0);
+if(location.hostname==='localhost'&&/[?&]rjtest/.test(location.search))window.__day={g:()=>g,commit:m=>{const o=g.moves.find(x=>same(x,m));commit(o)},take:dayTake};
 
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
