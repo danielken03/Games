@@ -168,10 +168,21 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .menu .who .acct-av{width:36px;height:36px}
 .gbtn{background:#fff;color:#1f1f1f}
 .gbtn svg{width:20px;height:20px}
-.avgrid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
-.avgrid button{border:2px solid transparent;background:var(--bg);border-radius:16px;padding:8px;display:grid;place-items:center;aspect-ratio:1}
-.avgrid button .acct-av{width:100%;height:100%}
-.avgrid button[aria-checked="true"]{border-color:var(--accent);background:var(--surface2)}
+/* avatar builder (Dec 2026): the avatar in a bubble on top, then rows of choices that redraw it */
+.avx .avx-hero{position:relative;width:132px;margin:2px auto 14px}
+.avx-big{display:block;width:132px;height:132px;border-radius:50%;box-shadow:0 0 0 3px var(--line2)}
+.avx-dice{position:absolute;right:-6px;bottom:-2px;width:40px;height:40px;border-radius:50%;border:2px solid var(--line2);background:var(--surface2);color:var(--ink);display:grid;place-items:center;padding:0;cursor:pointer}
+.avx-dice svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8}.avx-dice svg circle{fill:currentColor;stroke:none}
+.avx-dice:active{transform:rotate(25deg)}
+.avx-rows{display:grid;gap:12px;margin:6px 0 4px}
+.avx-row b{display:block;font-size:.85rem;color:var(--muted);margin-bottom:6px}
+.avx-opts{display:flex;flex-wrap:wrap;gap:7px}.avx-opts:has(.avx-sw){gap:6px}
+.avx-chip{border:2px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 .85rem inherit;cursor:pointer}
+.avx-chip[aria-checked="true"]{border-color:var(--accent);background:var(--surface2)}
+.avx-sw{width:32px;height:32px;border-radius:50%;padding:0;cursor:pointer;border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.avx-sw[aria-checked="true"]{outline:3px solid var(--accent);outline-offset:2px}
+/* Save stays in reach while the choices scroll */
+.avx #susave{position:sticky;bottom:0;box-shadow:0 10px 0 4px var(--surface),0 -14px 14px -4px var(--surface)}
 .err{color:var(--danger);font-size:.88rem;min-height:1.2em}
 .me{display:flex;align-items:center;gap:14px}
 .me .acct-av{width:64px;height:64px}
@@ -997,13 +1008,16 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p class="err" id="sierr" aria-live="polite"></p>
 </div></dialog>
 
-<dialog id="dlg-setup" aria-labelledby="t-setup"><div class="dlg">
+<dialog id="dlg-setup" aria-labelledby="t-setup"><div class="dlg avx">
   <button class="x" type="button" data-close aria-label="Close" id="setupx">×</button>
   <h3 id="t-setup">Pick a username</h3>
+  <div class="avx-hero">
+    <svg class="avx-big" id="avbig" viewBox="0 0 24 24" role="img" aria-label="Your avatar"><circle id="avbigbg" cx="12" cy="12" r="12"/><image id="avbigimg" width="24" height="24"/><path id="avbiglogo" hidden transform="translate(12 12) scale(0.0389) translate(-186.0 -191.5)" fill="#191919"/></svg>
+    <button class="avx-dice" id="avdice" type="button" aria-label="Surprise me" title="Surprise me"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/></svg></button>
+  </div>
   <label class="f">Username<input id="suname" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="3 to 16 characters"></label>
   <p style="font-size:.85rem">Everyone sees this name, and only you can use it.</p>
-  <b style="font-size:.9rem">Avatar</b>
-  <div class="avgrid" id="avgrid" role="radiogroup" aria-label="Avatar"></div>
+  <div class="avx-rows" id="avrows"></div>
   <p class="err" id="suerr" aria-live="polite"></p>
   <button class="btn" id="susave" type="button">Save</button>
 </div></dialog>
@@ -1128,20 +1142,42 @@ async function trySignIn(fn){$('sierr').textContent='';
 $('sigoogle').onclick=()=>trySignIn(Acct.signInGoogle);
 $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
 
-// username + avatar
-let pickAv=0;
-function paintAvs(){
-  // the developer account also gets the kenndoesdev logo as a choice
-  const list=Array.from({length:Acct.AV_COUNT},(_,i)=>i);if(Acct.profile&&Acct.profile.dev)list.push(Acct.DEV_AV);
-  $('avgrid').innerHTML=list.map((v,i)=>`<button type="button" role="radio" aria-label="${v===Acct.DEV_AV?'kenndoesdev logo':'Avatar '+(i+1)}" aria-checked="${v===pickAv}" data-av="${v}">${Acct.avatar(v,48)}</button>`).join('');
-  for(const b of $('avgrid').children)b.onclick=()=>{pickAv=+b.dataset.av;paintAvs();$('avgrid').querySelector(`[data-av="${pickAv}"]`).focus()}}
+// username + avatar builder (Dec 2026)
+// The avatar shows in a bubble on top; each row (hairstyle, emotion, hair color, skin, background) redraws it.
+// Hair and skin are recoloured by account.js, so every combination comes from one picture per hairstyle and emotion.
+let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avLogo=false,avShown=-1;
+const pickAv=()=>avLogo?Acct.DEV_AV:Acct.avEncode(avCfg);
+function paintBig(){const X=Acct.AVX,av=pickAv();
+  $('avbiglogo').hidden=!avLogo;$('avbigimg').style.display=avLogo?'none':'';
+  $('avbigbg').setAttribute('fill',avLogo?'#fff':X.BG[avCfg.bg][1]);
+  if(avLogo){if(!$('avbiglogo').getAttribute('d'))$('avbiglogo').setAttribute('d',(Acct.avatar(Acct.DEV_AV,10).match(/ d="([^"]+)"/)||[])[1]||'');return}
+  avShown=av;Acct.avDraw(av,512).then(u=>{if(avShown===av)$('avbigimg').setAttribute('href',u)}).catch(()=>{})}
+function paintAvRows(){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avLogo&&c[k]===i;
+  const chips=(k,list,lbl)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}">${v[1]}</button>`).join('')+'</div></div>';
+  const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`).join('')+'</div></div>';
+  let h=chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
+    +sws('hc',X.HAIR.map(v=>({n:v[0],col:v[1]})),'Hair color',v=>v.n)
+    +sws('sk',X.SKIN.map(v=>({col:`rgb(${v})`})),'Skin',(v,i)=>'Skin tone '+(i+1))
+    +sws('bg',X.BG.map(v=>({n:v[0],col:v[1]})),'Background',v=>v.n);
+  // the developer account also gets the kenndoesdev logo
+  if(Acct.profile&&Acct.profile.dev)h+=`<div class="avx-row"><b>Developer</b><div class="avx-opts"><button class="avx-chip" type="button" role="switch" id="avlogo" aria-checked="${avLogo}">kenndoesdev logo</button></div></div>`;
+  $('avrows').innerHTML=h;
+  for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avLogo=false;paintAvRows();paintBig();
+    const f=$('avrows').querySelector(`[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`);if(f)f.focus()};
+  if($('avlogo'))$('avlogo').onclick=()=>{avLogo=!avLogo;paintAvRows();paintBig();$('avlogo').focus()}}
+function avRandom(keepSkin){const X=Acct.AVX,r=n=>Math.floor(Math.random()*n);
+  avCfg={st:r(X.STYLES.length),hc:r(X.HAIR.length),sk:keepSkin?avCfg.sk:r(X.SKIN.length),bg:r(X.BG.length),em:0};avLogo=false}
+$('avdice').onclick=()=>{avRandom(false);avCfg.em=Math.floor(Math.random()*Acct.AVX.EMOS.length);paintAvRows();paintBig()};
 function openSetup(first){const p=Acct.profile;
   $('t-setup').textContent=first?'Pick a username':'Username and avatar';
   $('suname').value=p?p.name:(Acct.user&&Acct.user.isAnonymous?'Guest'+Math.floor(1000+Math.random()*9000):'');
-  pickAv=p?p.av:Math.floor(Math.random()*Acct.AV_COUNT);paintAvs();$('suerr').textContent='';$('susave').disabled=false;
+  if(p&&p.av===Acct.DEV_AV){avLogo=true;avCfg={st:0,hc:0,sk:0,bg:0,em:0}}
+  else if(p){avLogo=false;avCfg=Acct.avDecode(p.av)}
+  else{avRandom(true);avCfg.sk=0}
+  paintAvRows();paintBig();$('suerr').textContent='';$('susave').disabled=false;
   toggleAcct(false);for(const d of document.querySelectorAll('dialog[open]'))d.close();$('dlg-setup').showModal();$('suname').focus()}
 $('susave').onclick=async()=>{$('susave').disabled=true;$('suerr').textContent='';
-  try{await Acct.setup($('suname').value,pickAv);$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
+  try{await Acct.setup($('suname').value,pickAv());$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
 $('suname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('susave').click()}});
 
 

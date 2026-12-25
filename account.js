@@ -5,7 +5,7 @@
 //   Acct.on(fn)             called whenever sign-in or the profile changes
 //   Acct.record(game,key,r) r = 'w' | 'l' | 'd'       (does nothing when signed out)
 //   Acct.best(game,key,v,low) -> Promise<{best,isBest}|null>
-//   Acct.avatar(av,size)    SVG markup for an avatar
+//   Acct.avatar(av,size)    SVG markup for an avatar (the picture fills in a moment later the first time)
 //   Acct.badge(el,av,show)  puts a small avatar in front of a name
 //   Acct.later(kind,body)   keep a stat or leaderboard time made offline; it's sent once back online
 (function(){
@@ -16,34 +16,75 @@ const LS={get(k){try{return JSON.parse(localStorage.getItem(k))}catch(e){return 
 const FAKE=location.hostname==='localhost'&&(/[?&]fakeauth/.test(location.search)||LS.get('games-fakeauth'));
 if(FAKE)LS.set('games-fakeauth',1);
 
-// ---------- avatars (placeholders until the real art is ready) ----------
-const AV=[
- ['#ff7a9a','M12 4l2.4 5 5.4.6-4 3.7 1.1 5.4L12 16l-4.9 2.7 1.1-5.4-4-3.7 5.4-.6z'],
- ['#5ac8ff','M12 20s-7-4.4-7-9.6A3.9 3.9 0 0 1 12 8a3.9 3.9 0 0 1 7 2.4C19 15.6 12 20 12 20z'],
- ['#ffd166','M13 3L6 13h5l-1 8 7-10h-5z'],
- ['#8ab4ff','M15 4a8 8 0 1 0 5 13A7 7 0 0 1 15 4z'],
- ['#3ddc6a','M19 5c-8 0-14 4-14 11 0 1 .2 2 .5 3C7 13 11 10 16 9c-4 2-7 5-8.5 9.5C15 19 19 14 19 5z'],
- ['#f5c542','M4 17l1.5-9 4 4L12 6l2.5 6 4-4L20 17z'],
- ['#c792ff','M12 3l7 9-7 9-7-9z'],
- ['#ff9f43','M12 3c1 4 6 6 6 11a6 6 0 0 1-12 0c0-3 2-4.5 2-7 2 1 3 3 3 4 1-2 1-5 1-8z'],
- ['#4dd4c6','M12 3s6 7 6 11a6 6 0 0 1-12 0c0-4 6-11 6-11z'],
- ['#e5484d','M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0zM19 16a2.5 2.5 0 1 1-5 0 2.5 2.5 0 0 1 5 0z'],
- ['#a3e36b','M7 18a4 4 0 0 1-.5-8A6 6 0 0 1 18 9a4.5 4.5 0 0 1-.5 9z'],
- ['#ffb36b','M12 4a8 8 0 1 0 0 16 8 8 0 0 0 0-16zM9 10h.01M15 10h.01M8.5 14a4 4 0 0 0 7 0'],
- ['#ff8fbf','M12 7a5 5 0 1 0 0 10 5 5 0 0 0 0-10zM12 2v2M12 20v2M2 12h2M20 12h2M5 5l1.4 1.4M17.6 17.6L19 19M5 19l1.4-1.4M17.6 6.4L19 5'],
- ['#7aa2ff','M6 20V10a6 6 0 0 1 12 0v10l-2-1.5-2 1.5-2-1.5-2 1.5-2-1.5zM10 11h.01M14 11h.01'],
- ['#d6d2c8','M5 12a7 7 0 0 1 14 0v1H5zM4 13h16M9 17h6'],
- ['#6be0a0','M4 20V5l4.5 4.5h7L20 5v15z'],
-];
-const STROKE=new Set([9,11,12,13,14]);
-// avatar 99 is the developer's kenndoesdev K logo. Everyone sees it, but only the developer account can pick it (the server checks).
+// ---------- avatars ----------
+// An avatar is one number. 99 is the developer's kenndoesdev K logo (everyone sees it, only the developer
+// account can pick it; the server checks). Avatars from the builder are AVB + packed choices:
+//   bits 0-3 expression, 4-7 background, 8-10 skin, 11-14 hair colour, 15-17 hairstyle
+// The art is in /av/<style>-<expression>.webp (made by tools/build_avatars.py): the top half is the picture,
+// the bottom half says which pixels are hair (red) and skin (green), so hair and skin are recoloured here.
+// Old avatars 0-15 (the placeholder icons) show as a builder avatar picked from the number.
 const DEV_AV=99,KLOGO='M164 192L164 18L108 18L52 18L52 25C52 28 52 36 51 42C51 48 51 56 52 61L52 70L73 70L94 70L94 81C95 87 95 142 95 203L94 314L73 314L52 314L52 322C52 326 52 337 52 347C52 357 52 365 52 365C52 366 77 366 108 366L164 366L164 192ZM322 340L322 314L314 314C299 314 291 309 285 297L282 291L281 261C280 234 280 230 278 224C274 212 265 201 255 196C252 195 249 193 249 193C249 193 251 192 254 191C259 188 268 181 272 174C274 172 276 166 278 162C280 154 280 153 280 129C280 115 280 101 281 97C282 89 285 83 290 78C296 72 300 71 312 70L322 70L322 44L322 18L304 18C284 18 273 19 261 23C238 31 223 46 216 70C215 74 215 82 214 110C213 144 213 146 211 151C207 163 197 170 182 174L174 176L174 194L174 212L182 213C195 215 204 220 209 229C213 237 214 242 214 271C214 301 215 311 219 321C228 346 248 360 283 365C284 366 294 366 304 366L322 366L322 340Z';
-const isAv=av=>av===DEV_AV||!!AV[av];
+const AVB=1<<20;
+const AVX={
+  STYLES:[['boy-messy','Messy'],['boy-short','Short'],['girl-long','Long'],['girl-pigtails','Pigtails']],
+  EMOS:[['general','Default'],['happy','Happy'],['confused','Confused'],['crying','Crying'],['cool','Cool'],['love','Love'],
+        ['disappointed','Disappointed'],['shocked','Shocked'],['angry','Angry'],['clapping','Clapping'],['thumbsup','Thumbs up']],
+  // [name, swatch, [shadow, base, shine]]; brown is the art's own colour
+  HAIR:[['Brown','#7f4f39',null],['Black','#34343f',[[30,30,40],[50,50,64],[98,102,124]]],['Blonde','#f0c870',[[205,155,72],[240,200,112],[255,238,175]]],
+        ['Red','#c8522f',[[160,52,32],[200,82,48],[240,140,95]]],['Grey','#a0a0aa',[[125,125,135],[160,160,170],[212,212,220]]],
+        ['White','#eceef4',[[200,205,218],[234,236,243],[255,255,255]]],['Blue','#4e7cd4',[[48,88,170],[78,124,212],[150,190,246]]],
+        ['Green','#48a462',[[42,122,72],[72,164,98],[146,216,150]]]],
+  SKIN:[[255,228,220],[250,218,192],[236,188,150],[204,152,108],[158,104,70],[104,66,46]],
+  BG:[['Sky','#d8eaf8'],['Peach','#ffd6a5'],['Mint','#bee6c8'],['Pink','#fac8dc'],['Lavender','#dcd0f5'],['Lemon','#fff0aa'],
+      ['Blue','#9ad0f5'],['Coral','#ff9e8a'],['White','#ffffff'],['Night','#3c3c50']]
+};
+function avDecode(av){av=+av||0;
+  if(av>=AVB&&av<AVB*2){const n=av-AVB,o={em:n&15,bg:n>>4&15,sk:n>>8&7,hc:n>>11&15,st:n>>15&7};
+    if(o.em<AVX.EMOS.length&&o.bg<AVX.BG.length&&o.sk<AVX.SKIN.length&&o.hc<AVX.HAIR.length&&o.st<AVX.STYLES.length)return o}
+  const k=av>=0&&av<16?av:0;return {st:(k>>1)%4,hc:k%8,sk:0,bg:(k*3)%10,em:0}}
+const avEncode=o=>AVB+((o.em|0)|(o.bg|0)<<4|(o.sk|0)<<8|(o.hc|0)<<11|(o.st|0)<<15);
+const isAv=av=>av===DEV_AV||(Number.isInteger(av)&&av>=0&&av<16)||(av>=AVB&&avEncode(avDecode(av))===av);
+// one sheet per hairstyle+expression, loaded once
+const sheets={};
+function sheet(st,em){const k=st+'-'+em;
+  return sheets[k]||(sheets[k]=new Promise((ok,bad)=>{const im=new Image();im.decoding='async';
+    im.onload=()=>{try{const c=document.createElement('canvas');c.width=512;c.height=1024;const x=c.getContext('2d',{willReadFrequently:true});x.drawImage(im,0,0);
+      ok({top:x.getImageData(0,0,512,512),mask:x.getImageData(0,512,512,512).data})}catch(e){bad(e)}};
+    im.onerror=()=>{delete sheets[k];bad(new Error('avatar art missing'))};im.src='/av/'+k+'.webp'}))}
+const luts={};
+function hairLut(i){if(luts[i])return luts[i];const s=AVX.HAIR[i][2],L=new Uint8ClampedArray(768);
+  const xs=[0,60,95,128,180,215,256],ys=[s[0].map(v=>v*.45),s[0].map(v=>v*.8),s[0],s[1],s[2],s[2],s[2]];
+  for(let v=0;v<256;v++){let j=0;while(v>=xs[j+1])j++;const t=(v-xs[j])/(xs[j+1]-xs[j]);
+    for(let c=0;c<3;c++)L[v*3+c]=ys[j][c]+(ys[j+1][c]-ys[j][c])*t}
+  return luts[i]=L}
+// draw an avatar (without its background colour) at px pixels; resolves to an image URL
+const drawn={},drawing={};
+function avDraw(av,px){const k=av+'@'+px;if(drawn[k])return Promise.resolve(drawn[k]);if(drawing[k])return drawing[k];
+  const o=avDecode(av);
+  return drawing[k]=sheet(AVX.STYLES[o.st][0],AVX.EMOS[o.em][0]).then(sh=>{
+    const t=sh.top.data,m=sh.mask,out=new ImageData(512,512),d=out.data;d.set(t);
+    const L=AVX.HAIR[o.hc][2]?hairLut(o.hc):null,S=o.sk?AVX.SKIN[o.sk]:null;
+    const k0=S?S[0]/255:1,k1=S?S[1]/228:1,k2=S?S[2]/220:1;
+    if(L||S)for(let i=0;i<d.length;i+=4){const al=t[i+3];if(!al)continue;
+      let h=L?m[i]/al:0,s=S?m[i+1]/al:0;if(!h&&!s)continue;if(h>1)h=1;if(s>1)s=1;
+      let r=t[i],g=t[i+1],b=t[i+2];
+      if(h){const v=(r>g?(r>b?r:b):(g>b?g:b))*3;r+=(L[v]-r)*h;g+=(L[v+1]-g)*h;b+=(L[v+2]-b)*h}
+      if(s){r+=(r*k0-r)*s;g+=(g*k1-g)*s;b+=(b*k2-b)*s}
+      d[i]=r;d[i+1]=g;d[i+2]=b}
+    let c=document.createElement('canvas');c.width=c.height=512;c.getContext('2d').putImageData(out,0,0);
+    // shrink in halves so small avatars stay smooth
+    while(c.width>px){const n=Math.max(px,c.width>>1),c2=document.createElement('canvas');c2.width=c2.height=n;
+      const x=c2.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,n,n);c=c2}
+    const url=c.toDataURL('image/png');drawn[k]=url;delete drawing[k];
+    for(const el of document.querySelectorAll('svg[data-avk="'+k+'"] image'))el.setAttribute('href',url);
+    return url}).catch(e=>{delete drawing[k];throw e})}
 function avatar(av,size){const s=size||40;
   if(av===DEV_AV)return `<svg class="acct-av" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path transform="translate(12 12) scale(0.0389) translate(-186.0 -191.5)" d="${KLOGO}" fill="#191919"/></svg>`;
-  av=AV[av]?av:0;const [c,d]=AV[av];
-  const glyph=STROKE.has(av)?`<path d="${d}" fill="none" stroke="#191919" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>`:`<path d="${d}" fill="#191919"/>`;
-  return `<svg class="acct-av" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${c}"/><g transform="translate(4.2 4.2) scale(.65)">${glyph}</g></svg>`}
+  av=isAv(av)?av:0;const o=avDecode(av);
+  // picture size: the shown size times the screen's pixel density, rounded up to 64/128/256/512
+  let px=64;const want=s*Math.min(3,window.devicePixelRatio||1);while(px<want&&px<512)px*=2;
+  const k=av+'@'+px,url=drawn[k];if(!url)avDraw(av,px).catch(()=>{});
+  return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${AVX.BG[o.bg][1]}"/><image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
 const st=document.createElement('style');
 st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
 document.head.appendChild(st);
@@ -51,7 +92,8 @@ function badge(el,av,show){if(!el)return;const name=el.textContent;
   if(show&&av!=null&&isAv(av)){el.innerHTML=`<span class="acct-badge">${avatar(av,18)}<span></span></span>`;el.querySelector('.acct-badge>span').textContent=name}}
 
 // ---------- state ----------
-const A={profile:LS.get('games-acct'),signedIn:!!LS.get('games-acct'),user:null,ready:null,enabled:!!(CFG.apiKey||FAKE),avatar,badge,AV_COUNT:AV.length,DEV_AV};
+const A={profile:LS.get('games-acct'),signedIn:!!LS.get('games-acct'),user:null,ready:null,enabled:!!(CFG.apiKey||FAKE),avatar,badge,DEV_AV,
+  AVX,avDecode,avEncode,avDraw,isAv};
 const subs=[];A.on=fn=>{subs.push(fn);try{fn(A)}catch(e){}};
 const emit=()=>{for(const f of subs)try{f(A)}catch(e){}};
 function setProfile(p){A.profile=p;LS.set('games-acct',p);

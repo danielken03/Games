@@ -9,6 +9,8 @@ import os, json
 
 ROOT = os.path.dirname(os.path.dirname(os.path.abspath(__file__)))
 SKIP_DIRS = {'api', 'lib', 'tools', 'node_modules', '.git', '.vercel', '.github'}
+# avatar art: 44 sheets (~4.5 MB). Not saved up front; each is saved the first time it's shown.
+NO_PRECACHE = {'av'}
 SKIP_FILES = {'README.md', 'HANDOFF.md', 'package.json', 'package-lock.json', 'vercel.json', 'sw.js'}
 
 urls = ['/']
@@ -18,7 +20,7 @@ for f in sorted(os.listdir(ROOT)):
         urls.append('/' + f)
 for d in sorted(os.listdir(ROOT)):
     p = os.path.join(ROOT, d)
-    if not os.path.isdir(p) or d in SKIP_DIRS or d.startswith('.'):
+    if not os.path.isdir(p) or d in SKIP_DIRS or d in NO_PRECACHE or d.startswith('.'):
         continue
     if os.path.exists(os.path.join(p, 'index.html')):
         urls.append('/' + d + '/')
