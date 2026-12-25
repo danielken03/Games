@@ -173,7 +173,10 @@ A.matchN=()=>cur?cur.n:0;   // how many results this match has reported (kept ac
 async function report(body){if(!cur||!A.signedIn)return;const c=cur,t=await token();if(!t)return;
   try{await ofetch(c.api,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op:'result',pid:tabPid(),mid:c.mid,token:t},body))})}catch(e){}}
 // the other player walked out: you win, once the server sees they're really gone (checked again a little later)
-A.oppLeft=()=>{if(!cur)return;const n=cur.n;report({n,r:'w',left:1});setTimeout(()=>report({n,r:'w',left:1}),25000);setTimeout(()=>report({n,r:'w',left:1}),50000)};
+// it also counts as an online win in your stats (Gloop Gloop, on /api/mp, records its own)
+A.oppLeft=()=>{if(!cur)return;const n=cur.n,gk=(cur.api.match(/\/api\/([a-z0-9]+)/)||[])[1];
+  if(gk&&gk!=='mp'&&A.signedIn){const f=gk+':online:w';api('record',{game:gk,key:'online',r:'w'}).then(()=>{if(A.stats)A.stats[f]=(+A.stats[f]||0)+1}).catch(()=>{})}
+  report({n,r:'w',left:1});setTimeout(()=>report({n,r:'w',left:1}),25000);setTimeout(()=>report({n,r:'w',left:1}),50000)};
 
 // ---------- stats ----------
 A.record=(game,key,r)=>{if(key==='online'&&cur){report({n:cur.n,r});cur.n++}if(!A.signedIn)return;const f=game+':'+key+':'+r;
