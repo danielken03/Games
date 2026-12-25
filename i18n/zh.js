@@ -1890,4 +1890,7 @@ window.LANG_DICT={
 "That day is not valid.":"日期无效。",
 "Loading the calendar didn't work. Try again.":"日历加载失败。请重试。",
 "Back to the calendar":"返回日历",
+"Day streak":"连续天数",
+"Personal best":"个人最佳",
+"Average score":"平均得分",
 };

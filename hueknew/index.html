@@ -96,6 +96,10 @@ body.split .half{flex:1;display:flex;align-items:flex-end;justify-content:center
 .graph svg{display:block;width:100%;height:auto;overflow:visible}
 .graph .tip{min-height:1.3em;margin:8px 0 0;color:var(--muted);font-size:.88rem}
 .graph rect.hit{fill:transparent;cursor:pointer}
+.mystats{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin:0 0 14px}
+.mystats div{background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:12px 6px}
+.mystats b{display:block;font-family:var(--display);font-weight:800;font-size:1.7rem;line-height:1.1;font-variant-numeric:tabular-nums}
+.mystats span{color:var(--muted);font-size:.82rem}
 .res{list-style:none;margin:0 0 14px;padding:0;display:flex;flex-direction:column;gap:8px;text-align:left}
 .res li{display:grid;grid-template-columns:44px 1fr auto;gap:12px;align-items:center;background:var(--surface);border:1px solid var(--line);border-radius:16px;padding:10px 14px 10px 10px}
 .res .sw{width:44px;height:44px;border-radius:12px;border:1px solid var(--line2)}
@@ -159,6 +163,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
     <h1 class="tot" id="ftot"></h1>
     <p class="better" id="better"></p>
     <div class="panel graph"><div id="graph"></div><p class="tip" id="tip" aria-live="polite"></p></div>
+    <div class="mystats" id="mystats"><div><b id="ststreak"></b><span>Day streak</span></div><div><b id="stbest"></b><span>Personal best</span></div><div><b id="stavg"></b><span>Average score</span></div></div>
     <ul class="res" id="res"></ul>
     <button class="btn" id="share" type="button">Share your score</button>
     <p class="nextin" id="nextin"></p>
@@ -283,6 +288,7 @@ const playersText=n=>n===1?'1 player':n.toLocaleString('en-US')+' players';
 function final(){
   const g=S.graph;paint('191919');$('fday').textContent=headText();$('fday').className='mut notr';
   $('ftot').innerHTML=`${g.total}<small> / 300</small>`;$('better').textContent=betterText();
+  const st=S.stats;$('mystats').hidden=!st;if(st){$('ststreak').textContent=st.streak;$('stbest').textContent=st.best;$('stavg').textContent=st.avg}
   // how many players got each score; the yellow dot is you
   const W=420,H=150,f=curve(g.bars),px=v=>v/300*W,py=v=>H-f(v)*(H-34),mx=px(g.total),my=py(g.total);
   const pts=[...Array(151)].map((_,k)=>`${px(k*2).toFixed(1)} ${py(k*2).toFixed(1)}`).join('L');
