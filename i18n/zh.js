@@ -1785,6 +1785,7 @@ window.LANG_DICT={
 "My picture":"我的形象",
 "Avatars changed!":"头像更新啦！",
 "Game invite":"游戏邀请",
+"Version":"版本",
 "is inviting you to play":"邀请你一起玩",
 "Please navigate to the account settings menu to make your own avatar!":"请前往账户设置，制作你自己的头像！",
 "Your private games":"你的私人对局",

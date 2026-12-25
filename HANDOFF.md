@@ -9,6 +9,7 @@ Notes for picking up work on games.kenndoesdev.com in a new chat. The code lives
 - **Analytics:** Vercel Web Analytics (enabled Dec 2026; cookieless, free plan). Every page loads `/_vercel/insights/script.js` just before `lang.js`, and `sw.js` skips `/_vercel/`. A new page needs the same two script tags. Visitor numbers are in the Vercel dashboard under Analytics. Firebase / Google Analytics is not used, so the Firebase Analytics dashboard stays empty.
 - **Sign-in:** Firebase project `kenndoesdev-games`, used for sign-in only (Google and guest). The auth pages are proxied through games.kenndoesdev.com/__/auth (see `vercel.json`).
 - **Developer account:** the developer key never goes in code or commits. Only its SHA-256 hash is used. The username "Daniel" is reserved for the developer.
+- **Version number** (owner's request, Dec 2026): shown at the bottom of the hub's About box (`#dlg-about .ver`, the only place it's written). Format `0.MINOR.PATCH` until the owner calls it 1.0: a new game or big feature raises MINOR (and PATCH goes back to 0), fixes and small changes raise PATCH. Started at **0.30.0** on Dec 25, 2026. Bump it in each chat that pushes changes (the owner may say which), and update `VERSION.md` in the project.
 - **Commits:** author `Daniel Kennedy <danielrkemail@gmail.com>`. Push with `git -c push.negotiate=true push origin main`. Test before pushing.
 
 ## Design rules
