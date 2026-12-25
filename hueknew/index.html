@@ -298,33 +298,43 @@ function tick(){if($('final').hidden)return;const s=Math.max(0,Math.ceil((nextAt
   delete $('nextin').dataset.done;const p=n=>String(n).padStart(2,'0');$('nextin').textContent=`New colors in ${p(s/3600|0)}:${p((s%3600)/60|0)}:${p(s%60)}`}
 setInterval(tick,1000);
 
-// the picture's background: turquoise, aquamarine and sky blue swirled together. Always the same, so it gives nothing away.
-// worked out small, then stretched smooth
-let swirlC=null;
+// the picture's background: a new random swirl every time, so no two shared pictures look the same. The colors, the
+// direction and the whirlpools are all random (never taken from the day's colors, so it gives nothing away).
+// oklch keeps every color about as light as the others, so the dark text always reads
+const oklch=(L,C,h)=>{const a=C*Math.cos(h*Math.PI/180),b=C*Math.sin(h*Math.PI/180),l=(L+.3963*a+.2158*b)**3,m=(L-.1056*a-.0639*b)**3,s=(L-.0895*a-1.2915*b)**3;
+  return [4.0767*l-3.3077*m+.231*s,-1.2685*l+2.6098*m-.3413*s,-.0042*l-.7034*m+1.7076*s].map(v=>{v=Math.min(1,Math.max(0,v));return 255*(v<=.0031308?12.92*v:1.055*v**(1/2.4)-.055)})};
+// worked out small, then stretched smooth. ink = a very dark shade of its main color, for the text
 function swirl(){
-  if(swirlC)return swirlC;const w=270,h=338,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
-  const P=[[30,170,190],[64,224,208],[127,255,212],[178,246,240],[135,206,235],[74,168,226],[30,170,190]];
+  const R=(a,b)=>a+Math.random()*(b-a),sg=()=>Math.random()<.5?-1:1;
+  const w=270,h=338,c=document.createElement('canvas');c.width=w;c.height=h;const x=c.getContext('2d'),im=x.createImageData(w,h),d=im.data;
+  // six shades stepping round the color wheel from a random start, then back to the first
+  const h0=R(0,360),turn=sg()*R(70,170),P=[.72,.82,.92,.95,.84,.74].map((L,i)=>{const H=((h0+turn*i/5)%360+360)%360;L=Math.min(.95,L+.14*Math.exp(-(((H-95)/32)**2)));   // dark yellow looks muddy: keep it bright
+    return oklch(L,L>.9?.09:.135,H)});P.push(P[0]);
+  const ang=R(0,6.283),ca=Math.cos(ang),sa=Math.sin(ang),z=R(1.8,2.3),ph=[R(0,6.283),R(0,6.283),R(0,6.283)];
+  // whirlpools in different corners, each turning its own way
+  const spots=[[-.3,-.42],[.3,-.42],[-.3,.42],[.3,.42]].sort(()=>Math.random()-.5).slice(0,Math.random()<.4?3:2).map(([a,b])=>[(a+R(-.15,.15))*z,(b+R(-.15,.15))*z,sg()*R(2.8,4),R(.55,.78)]);
   for(let j=0,k=0;j<h;j++)for(let i=0;i<w;i++,k+=4){
-    let u=i/w*2.1-.5,v=j/w*2.1-.35;
-    // two whirlpools turn the space around them, then slow waves fold it
-    for(const [cx,cy,a,r] of [[.95,.42,3.6,.62],[.12,1.72,-3.8,.7]]){const p=u-cx,q=v-cy,t=a*Math.exp(-(p*p+q*q)/(r*r)),C=Math.cos(t),N=Math.sin(t);u=cx+p*C-q*N;v=cy+p*N+q*C}
-    const a=u+.22*Math.sin(2.3*v+1.1)+.1*Math.sin(4.7*v-2*u),b=v+.2*Math.sin(2.1*u+.4);
-    let m=.5+.5*Math.sin(2.5*a+1.5*b+.6*Math.sin(2.2*b-a));
-    m=Math.min(.9999,Math.max(0,m))*(P.length-1);const n=m|0,f=m-n,s=f*f*(3-2*f);
+    let u=(i/w-.5)*z,v=(j/w-h/w/2)*z;
+    for(const [cx,cy,a,r] of spots){const p=u-cx,q=v-cy,t=a*Math.exp(-(p*p+q*q)/(r*r)),C=Math.cos(t),N=Math.sin(t);u=cx+p*C-q*N;v=cy+p*N+q*C}
+    [u,v]=[u*ca-v*sa,u*sa+v*ca];
+    const a=u+.22*Math.sin(2.3*v+ph[0])+.1*Math.sin(4.7*v-2*u),b=v+.2*Math.sin(2.1*u+ph[1]);
+    const m=Math.min(.9999,Math.max(0,.5+.5*Math.sin(2.5*a+1.5*b+ph[2]+.6*Math.sin(2.2*b-a))))*(P.length-1),n=m|0,f=m-n,s=f*f*(3-2*f);
     for(let q=0;q<3;q++)d[k+q]=P[n][q]+(P[n+1][q]-P[n][q])*s;d[k+3]=255}
-  x.putImageData(im,0,0);return swirlC=c}
+  x.putImageData(im,0,0);
+  const css=v=>'rgb('+v.map(Math.round)+')';return {c,ink:css(oklch(.27,.05,h0)),soft:css(oklch(.35,.06,h0))}}
 
 // ---------- the picture to share: total, graph, and how far off each guess was. Never the colors, their names or the guesses ----------
-let card=null;
-async function makeCard(){
+let card=null,making=null;
+const makeCard=()=>making=drawCard();
+async function drawCard(){
   const day=S.day;try{await Promise.all([document.fonts.load('800 80px "Bricolage Grotesque"'),document.fonts.load('600 40px Inter'),document.fonts.load('700 40px Inter')])}catch(e){}
   if(!S.graph||S.day!==day)return;
   const W=1080,H=1350,c=document.createElement('canvas');c.width=W;c.height=H;const x=c.getContext('2d'),g=S.graph;
   const cjk=',"PingFang SC","Noto Sans SC","Microsoft YaHei"',disp=(w,s)=>`${w} ${s}px "Bricolage Grotesque"${cjk},sans-serif`,body=(w,s)=>`${w} ${s}px Inter${cjk},sans-serif`;
   const t=(s,X,Y,f,col,al='center',max)=>{x.font=f;x.fillStyle=col;x.textAlign=al;max?x.fillText(s,X,Y,max):x.fillText(s,X,Y)};
-  const INK='#08303a',SOFT='#17505c',GLASS='rgba(255,255,255,.5)';
+  const bg=swirl(),INK=bg.ink,SOFT=bg.soft,GLASS='rgba(255,255,255,.5)';
   const box=(X,Y,w,h,r)=>{x.fillStyle=GLASS;x.beginPath();x.roundRect?x.roundRect(X,Y,w,h,r):x.rect(X,Y,w,h);x.fill()};
-  x.imageSmoothingQuality='high';x.drawImage(swirl(),0,0,W,H);
+  x.imageSmoothingQuality='high';x.drawImage(bg.c,0,0,W,H);
   t(NAME,W/2,125,disp(800,84),INK);t(T(headText()),W/2,185,body(600,34),INK);
   x.font=disp(800,190);const a=x.measureText(g.total).width;x.font=disp(800,62);const b=x.measureText(' / 300').width,L=(W-a-b)/2;
   t(g.total,L,378,disp(800,190),INK,'left');t(' / 300',L+a,378,disp(800,62),INK,'left');
@@ -332,8 +342,8 @@ async function makeCard(){
   box(60,496,W-120,362,34);
   const gx=110,gw=W-220,base=786,gh=190,f=curve(g.bars),px=v=>gx+v/300*gw,py=v=>base-f(v)*gh,mx=px(g.total),my=py(g.total);
   const line=()=>{for(let v=0;v<=300;v+=2)x.lineTo(px(v),py(v))};
-  x.fillStyle='rgba(8,48,58,.14)';x.beginPath();x.moveTo(gx,base);line();x.lineTo(gx+gw,base);x.fill();
-  x.fillStyle='rgba(8,48,58,.35)';x.fillRect(gx,base,gw,2);
+  x.globalAlpha=.14;x.fillStyle=INK;x.beginPath();x.moveTo(gx,base);line();x.lineTo(gx+gw,base);x.fill();
+  x.globalAlpha=.35;  x.fillStyle=INK;x.fillRect(gx,base,gw,2);x.globalAlpha=1;
   x.lineJoin=x.lineCap='round';x.lineWidth=6;x.strokeStyle=INK;x.beginPath();line();x.stroke();
   x.lineWidth=4;x.strokeStyle=INK;x.setLineDash([6,10]);x.beginPath();x.moveTo(mx,my);x.lineTo(mx,base);x.stroke();x.setLineDash([]);
   x.fillStyle='#ffd166';x.strokeStyle=INK;x.lineWidth=6;x.beginPath();x.arc(mx,my,17,0,7);x.fill();x.stroke();
@@ -346,8 +356,10 @@ async function makeCard(){
   card=new File([blob],`hue-knew-${S.day}.png`,{type:'image/png'});
   if($('shareimg').src)URL.revokeObjectURL($('shareimg').src);$('shareimg').src=URL.createObjectURL(card)}
 const canSend=()=>!!(card&&navigator.canShare&&navigator.canShare({files:[card]}));
+// closing the box makes the next picture, so every press of Share your score shows a new swirl
+$('sharedlg').addEventListener('close',()=>makeCard());
 // the picture is ready before the tap: phones only open the share menu straight from one
-$('share').onclick=async()=>{if(!card)await makeCard();$('dosend').hidden=!canSend();$('dosave').classList.toggle('ghost',canSend());
+$('share').onclick=async()=>{await (making||makeCard());if(!card)await makeCard();$('dosend').hidden=!canSend();$('dosave').classList.toggle('ghost',canSend());
   $('sharenote').textContent=canSend()?'Pick Instagram, Facebook, Messages or any app on your device.':'Download the picture, then post it anywhere.';$('sharedlg').showModal()};
 $('dosend').onclick=async()=>{try{await navigator.share({files:[card]})}catch(e){if(e.name!=='AbortError')$('sharenote').textContent='Sharing is not available here. Download the picture instead.'}};
 $('dosave').onclick=()=>{const a=document.createElement('a');a.href=$('shareimg').src;a.download=card.name;document.body.appendChild(a);a.click();a.remove()};
