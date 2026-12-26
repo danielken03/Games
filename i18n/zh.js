@@ -159,6 +159,7 @@ window.LANG_DICT={
 "Add Google to this account":"为此账户绑定 Google",
 "Sign out":"退出登录",
 "Delete account":"删除账户",
+"by <b>kenndoesdev</b>.com":"由 <b>kenndoesdev</b>.com 制作",
 "Games · kenndoesdev":"游戏 · kenndoesdev",
 "{0} online":"{0} 人在线",
 "Almost there":"快好了",
