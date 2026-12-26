@@ -794,7 +794,6 @@ window.LANG_DICT={
 "Hit!":"命中！",
 "Miss":"未命中",
 "fire again":"再开一炮",
-"still afloat":"尚未击沉",
 "Let’s play":"开始吧",
 "{0} pit, {1} stones":"{0}的坑，{1} 颗石子",
 "{0} pit, {1} stone":"{0}的坑，{1} 颗石子",
