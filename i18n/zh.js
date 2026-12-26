@@ -283,7 +283,7 @@ window.LANG_DICT={
 "Board":"棋盘",
 "Play again":"再玩一局",
 "Leave":"离开",
-"Take turns placing an X or an O on the board, and try to get 3 in a row to win! Fill the board with no three in a row and it's a draw. Try to block your opponent and get 3 in a row, but if the board fills with neither player getting 3 in a row, the game is a tie and you can try again.":"轮流在棋盘上放 X 或 O，先把 3 个连成一线就获胜！棋盘填满而没有三个连成一线，就是平局。试着挡住对手，同时自己连成 3 个。如果棋盘填满时双方都没有连成 3 个，本局为平局，可以再来一局。",
+"Take turns placing an X or an O on the board, and try to get 3 in a row to win! Try to block your opponent and get 3 in a row, but if the board fills with neither player getting 3 in a row, the game is a tie and you can try again.":"轮流在棋盘上放 X 或 O，先把 3 个连成一线就获胜！试着挡住对手，同时自己连成 3 个。如果棋盘填满时双方都没有连成 3 个，本局为平局，可以再来一局。",
 "Tic Tac Toe · Games":"井字棋 · 游戏",
 "Guest {0}":"访客 {0}",
 "Easy bot":"简单电脑",
