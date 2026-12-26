@@ -1395,7 +1395,7 @@ window.LANG_DICT={
 "Bots at Easy, Normal or Hard, 2 to 6 seats":"简单、普通或困难电脑，2 到 6 个座位",
 "Find a match (up to 4 players), or make a private room for 2 to 6 where empty seats become bots":"快速匹配（最多 4 名玩家），或创建 2 到 6 人的私人房间，空座位由电脑补上",
 "Tap a card in your hand, then tap a player, then Ask. If they have that rank, you get them all and go again. If not, you go fish from the pond. Four of a rank make a book.":"点手里的一张牌，再点一名玩家，然后点“要牌”。对方有这个点数的话，全部归你，你可以接着要；没有的话，你就去池塘钓牌。同一点数的四张牌凑成一套。",
-"Collect <b>books</b>: all four cards cards, like four 7s. Most books wins.":"收集<b>套牌</b>：四张相同的牌，比如四张 7。套牌最多的人获胜。",
+"Collect <b>books</b>: all four cards, like four 7s. Most books wins.":"收集<b>套牌</b>：四张相同的牌，比如四张 7。套牌最多的人获胜。",
 "Everyone gets 7 cards (5 cards with 4 or more players). The rest make the pond. On your turn, tap a card in your hand, then tap a player, then <b>Ask</b>. You can only ask for a card you already have in your hand. If they have any, they hand them all over and you go again. If not, they say <b>Go fish!</b> and you draw from the pond. If you draw the card you asked for, you play again, otherwise it's the next player's turn. As soon as you hold all four of a kind, the book is laid down. If you run out of cards, you draw one from the pond on your turn. The round ends when all 13 books are made and there are no cards left. The player with the most books wins!":"每人发 7 张牌（4 人或以上时每人 5 张），剩下的牌组成池塘。轮到你时，点一张手牌，再点一位玩家，然后点<b>要牌</b>。你只能要自己手里已有的牌。如果对方有，就要全部交给你，你可以再来一次。如果没有，对方会说<b>去钓鱼！</b>，你就从池塘摸一张牌。如果摸到了你要的牌，你可以再来一次，否则轮到下一位玩家。一旦集齐四张相同的牌，这套牌就会亮出来。如果手牌用完了，轮到你时从池塘摸一张。13 套牌全部凑齐且没有剩余的牌时，本局结束。套牌最多的玩家获胜！",
 "{0} cards in the pond":"池塘里还有 {0} 张牌",
 "1 card in the pond":"池塘里还有 1 张牌",
