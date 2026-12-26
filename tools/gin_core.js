@@ -38,11 +38,11 @@ function layGroups(melds,def){
     for(let r=hi+1;r<=13&&has.has(cid(s,r));r++)high.push(cid(s,r));
     for(let a=0;a<=low.length;a++)for(let b=0;b<=high.length;b++)if(a+b)out.push({m:low.slice(0,a).concat(high.slice(0,b)),k})});
   return out}
-// a knock: kHand is the knocker's 10 cards after the face-down discard
+// a knock: kHand is the knocker's 10 cards after the face-down discard, or all 11 for Big Gin (nothing left to discard)
 function settle(kHand,dHand){
   const K=arrange(kHand),gin=K.dw===0,D=gin?arrange(dHand):arrange(dHand,layGroups(K.melds,dHand));
   const r={gin,kdw:K.dw,ddw:D.dw,kMelds:K.melds,kDead:K.dead,dMelds:D.melds,dDead:D.dead,lay:D.lay};
-  if(gin){r.win='k';r.pts=25+D.dw}else if(D.dw>K.dw){r.win='k';r.pts=D.dw-K.dw}else{r.win='d';r.under=true;r.pts=K.dw-D.dw+25}
+  if(gin){r.win='k';if(kHand.length===11)r.big=true;r.pts=(r.big?50:25)+D.dw}else if(D.dw>K.dw){r.win='k';r.pts=D.dw-K.dw}else{r.win='d';r.under=true;r.pts=K.dw-D.dw+25}
   return r}
 // the least deadwood after discarding one of these cards (not the one just taken from the pile)
 function bestDiscard(hand,not){let best=null;
@@ -90,9 +90,11 @@ function botTakes(info){const t=info.top;if(t==null)return false;const h=info.ha
   if(lv==='normal')return after.dw<=now-4;
   const U=new Set(unseenOf(info));
   return handValue(withT.filter(x=>x!==botDiscard({...info,hand:withT},t)),U,'hard')<handValue(h,U,'hard')-3}
+// Big Gin: after drawing, all 11 cards are in melds
+const bigGin=hand=>hand.length===11&&deadwood(hand)===0;
 // after drawing: knock (and with which card), or discard
 function botKnock(info,not){const b=bestDiscard(info.hand,not);if(!b)return null;
   if(b.dw===0)return b.c;if(b.dw>10)return null;
   if(info.level==='hard'){const lim=info.stock>22?10:info.stock>14?7:info.stock>8?5:3;return b.dw<=lim?b.c:null}
   return b.c}
-if(typeof module!=='undefined')module.exports={SUITS,RKS,cs,cr,cv,cid,cname,allMelds,arrange,deadwood,layGroups,settle,bestDiscard,seedOf,shuffled,unseenOf,botDiscard,botTakes,botKnock,W};
+if(typeof module!=='undefined')module.exports={SUITS,RKS,cs,cr,cv,cid,cname,allMelds,arrange,deadwood,layGroups,settle,bestDiscard,bigGin,seedOf,shuffled,unseenOf,botDiscard,botTakes,botKnock,W};

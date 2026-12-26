@@ -224,18 +224,13 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
+  <p>The goal of Gin Rummy is to make matches or runs, either 3 or 4 of the same card, or 3+ cards of the same suit in sequential order. On your turn, draw from the deck or take the top card of the discard pile, then discard a card. Tap the card you want to draw, and tap the card you want to discard, and either press the card again or press the discard pile. You can't discard a card you took off the discard pile. To start the game, the first player can choose to take the top card or pass it to the next player. The next player can take it or pass, allowing the first player to draw a new card from the deck. To end a round, you can either knock, get Gin, or big Gin.</p>
   <ul>
-    <li>Make melds: 3 or 4 cards of the same rank, or 3 or more cards in a row in one suit. Aces are low (A-2-3, never Q-K-A).</li>
-    <li>On your turn, draw from the stock or take the top card of the discard pile, then discard a card. You can't throw back the card you just took from the pile.</li>
-    <li>To open each hand, the player who didn't deal may take the up card or pass, then the dealer may. If both pass, the first player draws from the stock.</li>
-    <li>Deadwood is every card outside your melds: Aces count 1, number cards their number, and J, Q and K count 10.</li>
-    <li>Once your deadwood is 10 or less after your discard, you can <b>Knock</b> to end the hand. With no deadwood at all you go <b>Gin</b>.</li>
-    <li>After a knock, the other player lays off what they can onto the knocker's melds (not after Gin). Melds and layoffs are worked out for you, the best way.</li>
-    <li>The knocker scores the difference in deadwood. If the other player has the same or less, it's an <b>undercut</b>: they score the difference plus 25. Gin scores 25 plus the other player's deadwood.</li>
-    <li>If the stock is down to 2 cards and nobody has knocked, the hand is void and dealt again.</li>
-    <li>The first to 100 wins the game and gets 100 more, plus 25 for every hand they won. A game won without the loser taking a single hand scores double.</li>
-    <li>Tap a card to pick it, then tap it again or tap the discard pile to discard it. Your melds are tinted: the first blue, the second red and the third yellow.</li>
+    <li><p><b>Knock:</b> when you have 10 or less deadwood (value of the cards in your hand not part of a match or run), you can knock. If you have less deadwood than your opponent, you take the extra deadwood as your points for the round. For example, if you have 5 deadwood and your opponent has 10, 10-5=5 so you get 5 points for the round.</p><p>If you knock, but your opponent has less deadwood than you, your opponent gets 25 points + the extra deadwood from your hand.</p></li>
+    <li><b>Gin:</b> if you get two matches or runs of 3 and one match or run of 4, you get Gin. This means you have 0 deadwood, or 0 cards in your hand not part of a match or run. You get 25 points + your opponent's deadwood as your score for the round.</li>
+    <li><b>Big Gin:</b> to get big Gin, you need the same as Gin +1, or basically you do not have anything to discard as all 11 cards in your hand after drawing are all a part of a match or run. You get 50 points + your opponent's deadwood as your score for the round.</li>
   </ul>
+  <p>Play rounds to earn points, and the first player to get 100 points wins!</p>
 </div></dialog>
 
 <script>
@@ -413,11 +408,11 @@ function layGroups(melds,def){
     for(let r=hi+1;r<=13&&has.has(cid(s,r));r++)high.push(cid(s,r));
     for(let a=0;a<=low.length;a++)for(let b=0;b<=high.length;b++)if(a+b)out.push({m:low.slice(0,a).concat(high.slice(0,b)),k})});
   return out}
-// a knock: kHand is the knocker's 10 cards after the face-down discard
+// a knock: kHand is the knocker's 10 cards after the face-down discard, or all 11 for Big Gin (nothing left to discard)
 function settle(kHand,dHand){
   const K=arrange(kHand),gin=K.dw===0,D=gin?arrange(dHand):arrange(dHand,layGroups(K.melds,dHand));
   const r={gin,kdw:K.dw,ddw:D.dw,kMelds:K.melds,kDead:K.dead,dMelds:D.melds,dDead:D.dead,lay:D.lay};
-  if(gin){r.win='k';r.pts=25+D.dw}else if(D.dw>K.dw){r.win='k';r.pts=D.dw-K.dw}else{r.win='d';r.under=true;r.pts=K.dw-D.dw+25}
+  if(gin){r.win='k';if(kHand.length===11)r.big=true;r.pts=(r.big?50:25)+D.dw}else if(D.dw>K.dw){r.win='k';r.pts=D.dw-K.dw}else{r.win='d';r.under=true;r.pts=K.dw-D.dw+25}
   return r}
 // the least deadwood after discarding one of these cards (not the one just taken from the pile)
 function bestDiscard(hand,not){let best=null;
@@ -465,12 +460,14 @@ function botTakes(info){const t=info.top;if(t==null)return false;const h=info.ha
   if(lv==='normal')return after.dw<=now-4;
   const U=new Set(unseenOf(info));
   return handValue(withT.filter(x=>x!==botDiscard({...info,hand:withT},t)),U,'hard')<handValue(h,U,'hard')-3}
+// Big Gin: after drawing, all 11 cards are in melds
+const bigGin=hand=>hand.length===11&&deadwood(hand)===0;
 // after drawing: knock (and with which card), or discard
 function botKnock(info,not){const b=bestDiscard(info.hand,not);if(!b)return null;
   if(b.dw===0)return b.c;if(b.dw>10)return null;
   if(info.level==='hard'){const lim=info.stock>22?10:info.stock>14?7:info.stock>8?5:3;return b.dw<=lim?b.c:null}
   return b.c}
-if(typeof module!=='undefined')module.exports={SUITS,RKS,cs,cr,cv,cid,cname,allMelds,arrange,deadwood,layGroups,settle,bestDiscard,seedOf,shuffled,unseenOf,botDiscard,botTakes,botKnock,W};
+if(typeof module!=='undefined')module.exports={SUITS,RKS,cs,cr,cv,cid,cname,allMelds,arrange,deadwood,layGroups,settle,bestDiscard,bigGin,seedOf,shuffled,unseenOf,botDiscard,botTakes,botKnock,W};
 
 // ---------- the table ----------
 // Seats are 'a' and 'b' (against a bot you are 'a'). g.hands[seat] are card ids; g.stock and g.pile end with their top card.
@@ -558,6 +555,7 @@ function act(m,who){if(!g||!g.hands||!m)return false;const P=g.phase,h=g.hands[w
   else if(m.k==='take'){if(!(P==='first1'||P==='first2'||(P==='draw'&&!g.stockOnly))||!g.pile.length)return false;
     const c=g.pile.pop();h.push(c);g.drew=c;g.newc=c;g.pick[who].push(c);g.phase='disc';g.stockOnly=false;blip(520,.05,'triangle',.05)}
   else if(m.k==='stock'){if(P!=='draw'||!g.stock.length)return false;const c=g.stock.pop();h.push(c);g.drew=null;g.newc=c;g.phase='disc';g.stockOnly=false;blip(460,.05,'triangle',.05)}
+  else if(m.k==='big'){if(P!=='disc'||!bigGin(h))return false;g.sel=null;g.drew=null;g.newc=null;g.knockC=null;blip(380,.05,'triangle',.05);endHand(who);return true}
   else if(m.k==='disc'||m.k==='knock'){if(P!=='disc'||!h.includes(m.c)||m.c===g.drew)return false;const rest=h.filter(x=>x!==m.c);
     if(m.k==='knock'&&deadwood(rest)>10)return false;
     g.hands[who]=rest;g.pile.push(m.c);g.dis[who].push(m.c);g.sel=null;g.drew=null;g.newc=null;blip(380,.05,'triangle',.05);
@@ -584,13 +582,14 @@ function render(){if(!g||!g.hands)return;const me=g.me,op=oth(me),end=g.phase===
   const myT=!g.over&&!end&&g.turn===me;
   $('plme').classList.toggle('turn',myT);$('plopp').classList.toggle('turn',!g.over&&!end&&g.turn!==me);
   if(!g.over){const st=$('status');st.className='status';
-    if(end){const R=g.res;st.textContent=R.void?'No score':R.gin?'Gin!':R.under?'Undercut!':'Knock!';if(!R.void)st.className='status '+(R.w===me?'win':'lose')}
+    if(end){const R=g.res;st.textContent=R.void?'No score':R.big?'Big Gin!':R.gin?'Gin!':R.under?'Undercut!':'Knock!';if(!R.void)st.className='status '+(R.w===me?'win':'lose')}
     else if(myT)st.textContent=P==='first1'||P==='first2'?'Take the up card or pass':P==='draw'?(g.stockOnly?'Draw from the stock':'Draw a card'):'Discard a card';
     else st.textContent=g.oppName+"'s turn";
     if(!myT||P!=='disc')$('substatus').textContent=''}
   $('ctl').hidden=end;$('passbtn').hidden=!(myT&&(P==='first1'||P==='first2'));
   let kc=null;if(myT&&P==='disc'){const h=g.hands[me];if(g.sel!=null&&g.sel!==g.drew&&deadwood(h.filter(x=>x!==g.sel))<=10)kc=g.sel;else{const b=bestDiscard(h,g.drew);if(b&&b.dw<=10)kc=b.c}}
-  g.kc=kc;const kb=$('knockbtn');kb.hidden=kc==null;if(kc!=null)kb.textContent=(deadwood(g.hands[me].filter(x=>x!==kc))?'Knock: discard ':'Gin: discard ')+cname(kc);
+  g.big=myT&&P==='disc'&&bigGin(g.hands[me]);
+  g.kc=kc;const kb=$('knockbtn');kb.hidden=kc==null&&!g.big;if(g.big)kb.textContent='Big Gin';else if(kc!=null)kb.textContent=(deadwood(g.hands[me].filter(x=>x!==kc))?'Knock: discard ':'Gin: discard ')+cname(kc);
   $('sortbtn').textContent=SORTN[sortMode];
   $('res').hidden=!end;if(end){$('reslines').innerHTML=resHTML();const nb=$('nextbtn');nb.hidden=g.matchOver;nb.disabled=g.rdy[me];
     if(!g.matchOver&&g.mode==='net')$('sub').textContent=g.rdy[me]&&!g.rdy[op]?'Waiting for '+g.oppName+'…':!g.rdy[me]&&g.rdy[op]?g.oppName+' is ready for the next hand.':''}}
@@ -598,10 +597,10 @@ const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;',
 function resHTML(){const R=g.res,me=g.me,op=oth(me),on=esc(g.oppName),L=[],line=(s,yours,theirs,cls)=>L.push(`<p${cls?' class="'+cls+'"':''}>${s===me?yours:theirs}</p>`);
   if(R.void)L.push('<p class="big">The stock ran out. No one scores this hand.</p>');
   else{const k=R.k,d=oth(k);
-    if(R.gin)line(k,'You went gin!',on+' went gin!','big');else line(k,'You knocked with '+R.kdw+' deadwood.',on+' knocked with '+R.kdw+' deadwood.','big');
+    if(R.big)line(k,'You got Big Gin!',on+' got Big Gin!','big');else if(R.gin)line(k,'You went gin!',on+' went gin!','big');else line(k,'You knocked with '+R.kdw+' deadwood.',on+' knocked with '+R.kdw+' deadwood.','big');
     const n=R.lay.length;if(n)line(d,n===1?'You laid off 1 card.':'You laid off '+n+' cards.',n===1?on+' laid off 1 card.':on+' laid off '+n+' cards.');
     line(d,'You had '+R.ddw+' deadwood.',on+' had '+R.ddw+' deadwood.');
-    if(R.gin)L.push('<p>Gin bonus: +25</p>');if(R.under)L.push('<p>Undercut bonus: +25</p>');
+    if(R.gin)L.push(R.big?'<p>Big Gin bonus: +50</p>':'<p>Gin bonus: +25</p>');if(R.under)L.push('<p>Undercut bonus: +25</p>');
     line(R.w,'You score '+R.pts+'.',on+' scores '+R.pts+'.','big');
     L.push('<p class="key"><span><i style="background:#3fa45a"></i>Laid off</span><span><i style="background:#8a8780"></i>Deadwood</span></p>')}
   if(R.fin){const F=R.fin,w=F.w,l=oth(w);line(w,'You reached 100.',on+' reached 100.','big');
@@ -627,7 +626,7 @@ TBL.addEventListener('click',e=>{if(!g||!g.hands||g.over||g.turn!==g.me||g.phase
     if(g.sel===id){discardSel(id);return}
     g.sel=id;$('substatus').textContent=id===g.drew?"You can't throw back the card you just took.":'Tap it again or tap the pile to discard it.';blip(560,.03,'triangle',.03);layout();render()}});
 $('passbtn').onclick=()=>{if(g&&g.turn===g.me&&(g.phase==='first1'||g.phase==='first2'))commit({k:'pass'})};
-$('knockbtn').onclick=()=>{if(g&&g.kc!=null&&g.turn===g.me&&g.phase==='disc')commit({k:'knock',c:g.kc})};
+$('knockbtn').onclick=()=>{if(!g||g.turn!==g.me||g.phase!=='disc')return;if(g.big)commit({k:'big'});else if(g.kc!=null)commit({k:'knock',c:g.kc})};
 $('sortbtn').onclick=()=>{sortMode=sortMode==='suit'?'rank':'suit';try{localStorage.setItem('gin-sort',sortMode)}catch(e){}if(g&&g.hands){layout();render()}};
 $('nextbtn').onclick=()=>{if(g&&g.phase==='end'&&!g.matchOver&&!g.rdy[g.me])commit({k:'next',h:g.dealNo})};
 function commit(m){if(g.mode==='net')g.link.send({t:'move',r:g.round,m});act(m,g.me)}
@@ -642,7 +641,7 @@ function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if
   const s=g.turn,I=botInfo(s),P=g.phase;let m;
   if(P==='first1'||P==='first2')m=botTakes(I)?{k:'take'}:{k:'pass'};
   else if(P==='draw')m=!g.stockOnly&&botTakes(I)?{k:'take'}:{k:'stock'};
-  else{const kc=botKnock(I,g.drew);m=kc!=null?{k:'knock',c:kc}:{k:'disc',c:botDiscard(I,g.drew)}}
+  else{const kc=botKnock(I,g.drew);m=bigGin(I.hand)?{k:'big'}:kc!=null?{k:'knock',c:kc}:{k:'disc',c:botDiscard(I,g.drew)}}
   act(m,s)},g.phase==='disc'?1200+Math.random()*500:1400+Math.random()*700)}
 // local tests: a look at the game
 if(location.hostname==='localhost'&&/[?&]gintest/.test(location.search))window.__gin={g:()=>g,act,arrange,settle};
