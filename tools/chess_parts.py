@@ -65,7 +65,7 @@ GAME_HTML = C.GAME_TOP + r'''    <div class="board" id="boardwrap">
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <p>Chess is a very complex game. Head to <a href="https://www.chess.com/learn-how-to-play-chess" target="_blank" rel="noopener">https://www.chess.com/learn-how-to-play-chess</a> to learn how to play by masters of the game!</p>
+  <p>Chess is a very complex game. Head to <a href="https://www.chess.com/learn-how-to-play-chess" target="_blank" rel="noopener">chess.com</a> to learn how to play by masters of the game!</p>
 </div></dialog>'''
 
 DAY_JS = r'''
