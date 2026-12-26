@@ -61,12 +61,7 @@ GAME_HTML = r'''  <!-- game -->
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Tap a column to drop your piece. It falls to the lowest open spot.</li>
-    <li>Get four of your pieces in a row (across, down or diagonal) to win.</li>
-    <li>Red always goes first, and you swap colors every round.</li>
-    <li>If the board fills up with no four in a row, it's a draw.</li>
-  </ul>
+  <p>Tap a column to drop your piece, and it will fall to the lowest available slot. Get four of your pieces in a row (across, down or diagonal) to win. Red always goes first, and you swap colors every round. If the board fills up with neither player getting 4 in a row, the game is a tie. Get 4 in a row, and block your opponent so you can get it first. First player to get 4 in a row wins!</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
 // 7 columns x 6 rows; cell (c,r) with r=0 at the top. Red always moves first.
