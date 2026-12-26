@@ -1068,7 +1068,7 @@ window.LANG_DICT={
 "Block from the top":"在顶部拦截",
 "Stones on their way to you show as dots at the top. Merge two gloops in the top row to knock them out before they land.":"飞向你的石块会以圆点显示在顶部。在顶行合并两个泡泡，可以在它们落下之前把它们打掉。",
 "Outlast them":"坚持到最后",
-"If both side pads fill up, you lose. Last one standing wins! Make an {0} to set off a shockwave that clears every stone in your pit.":"如果两侧的压力板都被压满，你就输了。坚持到最后的人获胜！合出 {0} 会引发冲击波，清除你坑里的所有石块。",
+"If both side walls turn red, they break and you lose. Last one standing wins! Make an {0} to set off a shockwave that clears every stone in your pit.":"如果两侧的墙都变红，墙就会破裂，你就输了。坚持到最后的人获胜！合出 {0} 会引发冲击波，清除你坑里的所有石块。",
 "Close how to play":"关闭玩法说明",
 "New Easy":"新的简单",
 "Continue {0} · {1}":"继续 {0} · {1}",

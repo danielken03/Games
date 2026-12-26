@@ -8,7 +8,7 @@
 <meta name="mobile-web-app-capable" content="yes">
 <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 <meta name="apple-mobile-web-app-title" content="Gloop Gloop">
-<meta name="description" content="A squishy merge game. Launch gloops, merge matching numbers, and keep the pressure pads from maxing out.">
+<meta name="description" content="A squishy merge game. Launch gloops, merge matching numbers, and keep the walls from breaking.">
 <link rel="icon" href="/gloop/icon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/icon-180.png">
 <link rel="manifest" href="/manifest.webmanifest">
@@ -688,9 +688,9 @@ const cnt=l=>isHard()?hardSize(l):COUNT[l];
 function tint(b){if(b&&isHard()&&!b.stone)b.ci=hardCi(b.level)}
 const LOOKS={
   midnight:{name:'Midnight',gloops:["#b9a9e0","#ff8fbf","#ffb36b","#f5e663","#7fe08a","#5fd8e8","#6fa0ff","#a18cff","#f28cf0","#ff7b7b","#f0c987"],more:[82,72,66],
-    stone:'#5d6273',frame:'#0f1219',floor:'#07080d',edge:'#262b3a',line:'14,16,26',dot:'#0e101a',score:'#ffe6a3',glow:'255,230,163',padHue:250,padLight:78,padSat:[35,50],padMax:[95,70]},
+    stone:'#5d6273',frame:'#0f1219',floor:'#07080d',edge:'#262b3a',line:'14,16,26',dot:'#0e101a',score:'#ffe6a3',glow:'255,230,163',padHue:250,padLight:78,padSat:[35,50],padMax:[95,70],wall:'#39445f'},
   original:{name:'Original',gloops:["#c7bedb","#ff8fb0","#ffa86b","#ffe066","#9fe36b","#56d6c2","#6bb4ff","#9c8cff","#e07bff","#ff6b6b","#fff4d6"],more:[85,70,62],
-    stone:'#6f6c66',frame:'#222222',floor:'#141414',edge:'#3d3d3d',line:'18,18,18',dot:'#141414',score:'#ffd166',glow:'255,209,102',padHue:45,padLight:62,padSat:[8,62],padMax:[100,58]}};
+    stone:'#6f6c66',frame:'#222222',floor:'#141414',edge:'#3d3d3d',line:'18,18,18',dot:'#141414',score:'#ffd166',glow:'255,209,102',padHue:45,padLight:62,padSat:[8,62],padMax:[100,58],wall:'#5e574c'}};
 let LOOK=LOOKS.original;
 const COLORS=[];
 function fillColors(){COLORS.length=0;for(const c of LOOK.gloops)COLORS.push(c);
@@ -875,7 +875,7 @@ function layoutRow(dt){
   }
 }
 function reset(){
-  for(const pd of pads){pd.p=0;pd.r=PADR}sim=newSim();pops=[];score=0;over=false;danger=0;grab=null;refill=0;maxLevel=0;ez={v:3};setCounts();pending=rnd();
+  brk=null;for(const pd of pads){pd.p=0;pd.r=PADR}sim=newSim();pops=[];score=0;over=false;danger=0;grab=null;refill=0;maxLevel=0;ez={v:3};setCounts();pending=rnd();
   $('score').textContent=0;$('over').hidden=true;
   for(let i=0;i<5;i++){refill=0;sim.stats();layoutRow(0)}
   for(let i=0;i<240;i++){sim.step();handleMerges(true);if(i%20==0){sim.stats();refill=0;layoutRow(0)}}
@@ -1017,18 +1017,91 @@ function drawFluid(){
   for(const b of sim.blobs.values()){const rr=Math.sqrt(b.n)*3.4;c.moveTo(b.cx-rr*.4+rr*.32,b.cy-rr*.45);c.ellipse(b.cx-rr*.4,b.cy-rr*.45,rr*.32,rr*.17,-.5,0,6.2832)}
   c.fill();
 }
+// ---------- the breakable walls (Dec 2026, owner's idea; purely visual) ----------
+// The pressure pads still work exactly as before: each is a round bump in the wall that the goo presses on (pads[],
+// same physics, same pressure reading, same game over). They're drawn as part of a long panel in each side wall that
+// warms from its calm colour to amber to red as its pad fills, cracks in steps, and shakes when maxed. At game over the
+// panels break: a short shake, then chunks fall and the goo spills out through the gaps, played on a throwaway copy of
+// the pit (startBreak); then the pit snaps back to the moment it broke, for the end card and the X / photo view.
+const WALL_TOP=16,WALL_BOT=PADY+PADR*1.75,WALL_W=9,AMBER=[240,164,58],REDW=[255,77,90];
+const hexRgb=h=>[1,3,5].map(i=>parseInt(h.slice(i,i+2),16));
+const mixC=(a,b,t)=>a.map((v,i)=>Math.round(v+(b[i]-v)*t));
+const clamp01=v=>v<0?0:v>1?1:v;
+function wallRGB(p){const a=hexRgb(LOOK.wall||'#555555');let c=mixC(a,AMBER,clamp01((p-.2)/.5));c=mixC(c,REDW,clamp01((p-.7)/.3));
+  if(p>=1&&!over){const k=.5+.5*Math.sin(time*14);c=mixC(c,[255,140,150],k*.35)}return c}
+// cracks: worked out once, appear one by one as the pressure climbs
+const CRACKS=(()=>{let sd=7;const r=()=>(sd=(sd*16807)%2147483647)/2147483647,out=[];
+  const th=[.45,.55,.63,.7,.77,.84,.9,.95];
+  for(let k=0;k<th.length;k++){const pts=[];
+    if(k%3===2){const a=-Math.PI/2+r()*Math.PI;let x=L,y=PADY,len=PADR*(.6+r()*.4);pts.push([x,y]);for(let j=1;j<=3;j++){const d=len*j/3;pts.push([L+Math.cos(a+(r()-.5)*.6)*d,PADY+Math.sin(a+(r()-.5)*.6)*d])}}
+    else{const y0=WALL_TOP+8+r()*(WALL_BOT-WALL_TOP-16);pts.push([L-WALL_W,y0]);for(let j=1;j<=3;j++)pts.push([L-WALL_W+(WALL_W+3)*j/3,y0+(r()-.5)*9])}
+    out.push({th:th[k],pts})}return out})();
+function panelPath(c,pd,side,p){
+  const x0=side>0?L-WALL_W:R-2,w=WALL_W+2;
+  c.beginPath();c.roundRect?c.roundRect(x0,WALL_TOP,w,WALL_BOT-WALL_TOP,4):c.rect(x0,WALL_TOP,w,WALL_BOT-WALL_TOP);
+  const rx=pd.r,ry=PADR*(1+0.25*p);
+  c.moveTo(pd.x,pd.y-ry);c.ellipse(pd.x,pd.y,rx,ry,0,side>0?-Math.PI/2:Math.PI*1.5,side>0?Math.PI/2:Math.PI/2,side<0);c.closePath()}
+function drawPanel(c,pd,p,dim){
+  const side=pd.x<W/2?1:-1,col=wallRGB(p),full=p>=1;
+  let sx=0,sy=0;if(full&&!over){sx=Math.sin(time*47)*1.4;sy=Math.cos(time*53)*.8}
+  if(brk&&brk.t<BRK_SHAKE){const k=brk.t/BRK_SHAKE;sx=Math.sin(time*70)*3*(1-k*.3);sy=Math.cos(time*61)*2}
+  c.save();c.translate(sx,sy);
+  c.fillStyle=`rgb(${col})`;c.strokeStyle=`rgba(${LOOK.line},.75)`;c.lineWidth=2.5;c.lineJoin='round';
+  panelPath(c,pd,side,p);c.fill();c.stroke();
+  // shine on the bulge, and a soft glow once it's straining
+  const rx=pd.r,ry=PADR*(1+0.25*p);
+  c.fillStyle='rgba(255,255,255,.28)';c.beginPath();c.ellipse(pd.x+side*rx*.35,pd.y-ry*.45,rx*.18,ry*.14,0,0,7);c.fill();
+  if(p>.7){c.globalAlpha=(p-.7)/.3*.35;c.strokeStyle=`rgb(${REDW})`;c.lineWidth=6;panelPath(c,pd,side,p);c.stroke();c.globalAlpha=1}
+  // cracks (mirrored for the right wall)
+  c.lineCap='round';
+  for(const cr of CRACKS){if(p<cr.th)continue;c.beginPath();cr.pts.forEach(([x,y],i)=>{const X=side>0?x:W-x;i?c.lineTo(X,y):c.moveTo(X,y)});
+    c.strokeStyle='rgba(0,0,0,.55)';c.lineWidth=1.6;c.stroke();c.strokeStyle='rgba(255,255,255,.18)';c.lineWidth=.8;c.translate(.8,.8);c.stroke();c.translate(-.8,-.8)}
+  if(brk&&brk.t<BRK_SHAKE){c.globalAlpha=.5*(1-brk.t/BRK_SHAKE);c.fillStyle='#fff';panelPath(c,pd,side,p);c.fill();c.globalAlpha=1}
+  c.restore()}
+
+// ---------- the break: shake, chunks fall, goo spills; then back to the moment it broke ----------
+const BRK_SHAKE=.35,BRK_LEN=1.9;
+let brk=null;
+function startBreak(done){
+  if(BOT||!sim){done();return}
+  brk={t:0,frozen:sim,spill:null,chunks:[],done,acc:0};
+  blip(140,.35,'square',.08);setTimeout(()=>blip(90,.5,'sawtooth',.1),BRK_SHAKE*1000)}
+function breakNow(){
+  // chunks: each panel splits along its length, and the bulge comes off in two halves
+  const g=brk;g.chunks=[];
+  for(const pd of pads){const side=pd.x<W/2?1:-1,col=wallRGB(1),x0=side>0?L-WALL_W:R-2,w=WALL_W+2;
+    let y=WALL_TOP;const cuts=[];while(y<WALL_BOT-4){const h=Math.min(WALL_BOT-y,18+Math.random()*16);cuts.push([y,h]);y+=h}
+    for(const [yy,h] of cuts){const cx=x0+w/2,cy=yy+h/2,j=()=>(Math.random()-.5)*4;
+      g.chunks.push({x:cx,y:cy,pts:[[-w/2,-h/2+j()],[w/2,-h/2+j()],[w/2,h/2+j()],[-w/2,h/2+j()]],vx:side*(-30+Math.random()*90),vy:-40-Math.random()*80,a:0,va:(Math.random()-.5)*8,col})}
+    for(const half of [-1,1]){const pts=[[0,0]];for(let k=0;k<=6;k++){const a=half*k/6*Math.PI/2;pts.push([side*Math.cos(a)*pd.r,Math.sin(a)*PADR])}
+      g.chunks.push({x:pd.x,y:pd.y,pts,vx:side*(60+Math.random()*80),vy:-60-Math.random()*60+half*20,a:0,va:(Math.random()-.5)*6,col})}}
+  // the spill: a copy of the pit whose upper side walls are gone (the walls below the panels stay)
+  const st=g.frozen.exportState(),old=[...g.frozen.blobs.values()];
+  const low=[];for(let y=WALL_BOT+8;y<B-CH;y+=10)low.push({x:L-8,y,r:8,zone:1,cnt:0,press:0},{x:R+8,y,r:8,zone:1,cnt:0,press:0});
+  const sp=createSim({W,H,planes:PLANES.filter(pl=>pl[1]!==0||pl[0]===0),circles:low,...(difficulty==='water'?PHYS_HARD:PHYS_NORMAL)});
+  sp.importState(st);
+  old.forEach((b,k)=>{const nb=sp.blobs.get(k+1);if(!nb)return;for(const f of ['ci','stone','hits','dmg'])if(b[f]!=null)nb[f]=b[f]});
+  for(const b of sp.blobs.values()){if(b.hover)continue;const side=b.cx<W/2?-1:1;if(b.cy<WALL_BOT+40)sp.nudge(b.id,side*1.6,-.6)}
+  g.spill=sp;sim=sp}
+function breakFrame(dt){
+  const g=brk,before=g.t;g.t+=dt;
+  if(before<BRK_SHAKE&&g.t>=BRK_SHAKE)breakNow();
+  if(g.spill){g.acc+=dt*STEP_HZ;let k=0;const sp=g.spill;
+    while(g.acc>=1&&k<4){sp.step();sp.merges.length=0;
+      const X=sp.x,VX=sp.vx;for(let i=0;i<sp.n;i++){if(X[i]<L-2)VX[i]-=.35;else if(X[i]>R+2)VX[i]+=.35}
+      sp.removeWhere(i=>X[i]<-12||X[i]>W+12||sp.y[i]>H+30||((X[i]<L-3||X[i]>R+3)&&sp.y[i]>WALL_BOT+20));
+      g.acc--;k++}
+    sp.stats();for(const [id,b] of sp.blobs)if(!b.n)sp.blobs.delete(id)}
+  for(const ch of g.chunks){ch.vy+=1400*dt;ch.x+=ch.vx*dt;ch.y+=ch.vy*dt;ch.a+=ch.va*dt}
+  if(g.t>=BRK_LEN){sim=g.frozen;const d=g.done;brk=null;d()}}
+function drawChunks(c){
+  const k=clamp01((brk.t-BRK_SHAKE)/(BRK_LEN-BRK_SHAKE)),al=k<.7?1:1-(k-.7)/.3;c.globalAlpha=al;
+  for(const ch of brk.chunks){c.save();c.translate(ch.x,ch.y);c.rotate(ch.a);c.beginPath();ch.pts.forEach(([x,y],i)=>i?c.lineTo(x,y):c.moveTo(x,y));c.closePath();
+    c.fillStyle=`rgb(${ch.col})`;c.fill();c.strokeStyle=`rgba(${LOOK.line},.8)`;c.lineWidth=2;c.stroke();c.restore()}
+  c.globalAlpha=1}
 function drawFg(){
   const c=gctx;c.setTransform(scale*dpr,0,0,scale*dpr,0,0);c.clearRect(0,0,W,H);
-  for(const pd of pads){const p=Math.min(1,pd.p),side=pd.x<W/2?1:-1,full=p>=1;
-    // wall plate
-    c.fillStyle=LOOK.edge;c.beginPath();c.roundRect?c.roundRect(pd.x-side*4-3,pd.y-PADR*1.45,6,PADR*2.9,3):c.rect(pd.x-3,pd.y-PADR*1.45,6,PADR*2.9);c.fill();
-    // the bubble flattens as it's pushed in and goes red at max
-    const rx=pd.r,ry=PADR*(1+0.25*p),hue=LOOK.padHue*(1-p),light=full?LOOK.padMax[1]+8*Math.sin(time*14):LOOK.padLight;
-    c.fillStyle=full?`hsl(354,${LOOK.padMax[0]}%,${light}%)`:`hsl(${hue<0?0:hue},${LOOK.padSat[0]+LOOK.padSat[1]*p}%,${light}%)`;
-    c.strokeStyle=`rgba(${LOOK.line},.75)`;c.lineWidth=3;
-    c.beginPath();c.ellipse(pd.x,pd.y,rx,ry,0,side>0?-Math.PI/2:Math.PI/2,side>0?Math.PI/2:Math.PI*1.5);c.closePath();c.fill();c.stroke();
-    c.fillStyle='rgba(255,255,255,.35)';c.beginPath();c.ellipse(pd.x+side*rx*.35,pd.y-ry*.45,rx*.18,ry*.14,0,0,7);c.fill();
-    c.fillStyle=LOOK.dot;c.beginPath();c.arc(pd.x,pd.y,3,0,7);c.fill()}
+  if(brk&&brk.t>=BRK_SHAKE)drawChunks(c);else for(const pd of pads)drawPanel(c,pd,Math.min(1,pd.p));
   if(grab){const b=sim.blobs.get(grab.id);const m=Math.hypot(grab.dx,grab.dy);
     if(b&&m>4){const ux=grab.dx/m,uy=grab.dy/m,r=radOf(b.n)*.6,x0=b.cx+ux*r,y0=b.cy+uy*r,len=24+m*.9,x1=x0+ux*len,y1=y0+uy*len,t=m/MAXDRAG;
       const col=`hsl(${48-t*48},100%,${70-t*8}%)`;
@@ -1063,6 +1136,7 @@ function frame(now){
     const maxed=pads.every(pd=>pd.p>=1);danger=maxed?danger+dt:0;
     if(danger>0.4)gameOver();
   }
+  if(brk)breakFrame(dt);
   for(const p of pops)p.t+=dt*1.2;pops=pops.filter(p=>p.t<1);
   if(BOT&&!BOTDRAW)return;
   drawFluid();drawFg();if(vs&&!BOT)drawOpp();if(!BOT)requestAnimationFrame(frame);
@@ -1080,7 +1154,7 @@ function gameOver(){
   clearSave();
   showMode();$('final').textContent=fmt(score);
   $('bestline').textContent=(newBest?'New best!':'Best: '+fmt(curBest()))+(difficulty!=='normal'?' · '+modeName(difficulty):'');
-  $('over').hidden=false;$('again').focus();
+  startBreak(()=>{if(!over||vs)return;$('over').hidden=false;$('again').focus()});
 }
 function fit(){
   const st=$('stage').getBoundingClientRect();
@@ -1502,16 +1576,18 @@ function reportWin(w){
   const l=vs.link,round=vs.round;if(!(window.Acct&&Acct.signedIn&&Acct.token))return;
   Acct.token().then(t=>{if(t)apiT('result',{tid:l.tid,round,winner:w,token:t}).catch(()=>{})}).catch(()=>{})}
 function vsLose(){if(vs.ended)return;vs.ended=true;over=true;grab=null;
-  if(vs.multi){vs.place=1+vs.opps.filter(o=>!o.out).length;vs.link.send({t:'lose',r:vs.round});blip(200,.6,'sawtooth',.12);vsCard(false,'');roundCheck('');return}
-  vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);vsCard(false,'')}
+  const me=vs;
+  if(vs.multi){vs.place=1+vs.opps.filter(o=>!o.out).length;vs.link.send({t:'lose',r:vs.round});blip(200,.6,'sawtooth',.12);startBreak(()=>{if(vs!==me)return;vsCard(false,'');roundCheck('')});return}
+  vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);startBreak(()=>{if(vs===me)vsCard(false,'')})}
 function vsWin(note){if(vs.ended)return;vs.ended=true;over=true;grab=null;if(vs.multi){vs.place=1;vs.winSeat=vs.link.seat;reportWin(vs.winSeat)}blip(660,.3,'triangle',.1);setTimeout(()=>blip(990,.35,'triangle',.1),160);vsCard(true,note)}
 const ORD=['','1st','2nd','3rd','4th'];
-if(/[?&]gtest=1/.test(location.search))window.__gloop={lose:()=>vs&&vsLose(),vs:()=>vs};   // test hook
+if(/[?&]gtest=1/.test(location.search))window.__gloop={lose:()=>vs&&vsLose(),vs:()=>vs,pads:()=>pads,pause:b=>{paused=b},end:()=>gameOver(),brk:()=>brk,row:()=>[...sim.blobs.values()].filter(b=>b.hover).map(b=>[b.cx,b.cy])};   // test hook
 function vsCard(win,note){
   if(BOT)return;
   if(window.Acct)Acct.record('gloop',vs.botLevel?'bot_'+vs.botLevel:'online',win?'w':'l');vs.myRe=false;vs.oppRe=false;
   $('vstitle').textContent=win?'You win!':vs.multi?"You're out":'You lost';$('vstitle').className=win?'win':'';
   $('vsline').textContent=vs.multi?(win?'Last one standing':ORD[vs.place]+' place')+' · '+fmtTime(vs.t|0):'vs '+vs.oppName+' · '+fmtTime(vs.t|0);$('vsscore').textContent=fmt(score);
+  if(vs.multi&&!win&&vs.winSeat!=null&&!note){const w=vs.opps.find(o=>o.seat===vs.winSeat);if(w)note=w.name+' wins!'}
   $('vsnote').textContent=note||'';$('rematch').disabled=vs.multi?!vs.opps.some(o=>!o.left)||vs.link.closed:vs.oppLeft||vs.link.closed;
   $('vsover').hidden=false;$('rematch').focus()}
 
@@ -1613,7 +1689,7 @@ function drawOppPit(cv,sn,dim){
   pitPath(c);c.closePath();c.fillStyle=LOOK.floor;c.fill();pitPath(c);c.strokeStyle=LOOK.edge;c.lineWidth=10;c.lineJoin='round';c.stroke();
   c.textAlign='center';c.textBaseline='middle';
   if(!sn){c.fillStyle=LOOK.edge;c.font='90px "Bagel Fat One", sans-serif';c.fillText('…',W/2,H/2);return}
-  sn.p.forEach((p,i)=>{c.fillStyle=p>=1?'#ff5a6a':`hsl(${LOOK.padHue*(1-p)},${30+50*p}%,${LOOK.padLight}%)`;c.beginPath();c.arc(i?R:L,PADY,PADR*1.2,0,7);c.fill()});
+  sn.p.forEach((p,i)=>{c.fillStyle=`rgb(${wallRGB(p)})`;c.beginPath();c.rect(i?R-6:L-10,WALL_TOP,16,WALL_BOT-WALL_TOP);c.arc(i?R:L,PADY,PADR*1.1,0,7);c.fill()});
   for(const [x,y,r,lv] of sn.b){c.fillStyle=lv<0?LOOK.stone:COLORS[Math.min(lv,LEVELS-1)];c.beginPath();c.arc(x,y,r,0,7);c.fill()}
   c.fillStyle='#fff';
   for(const [x,y,r,lv] of sn.b)if(r>40&&lv>=0){c.font=Math.min(110,r*.9)+'px "Bagel Fat One", sans-serif';c.fillText(label(lv),x,y)}
@@ -1667,7 +1743,7 @@ const HOWTO=[
   {t:'Chains attack',x:'When a merge sets off more merges, that’s a chain. Every extra merge in a chain sends a stone to your opponent. Bigger merges send bigger stones.'},
   {t:'Break stones',x:'Make an 8 or bigger right next to a stone to hit it. Small stones break in one hit. Bigger ones crack first, then split into smaller stones.'},
   {t:'Block from the top',x:'Stones on their way to you show as dots at the top. Merge two gloops in the top row to knock them out before they land.'},
-  {t:'Outlast them',x:'If both side pads fill up, you lose. Last one standing wins! Make an 8192 to set off a shockwave that clears every stone in your pit.'}];
+  {t:'Outlast them',x:'If both side walls turn red, they break and you lose. Last one standing wins! Make an 8192 to set off a shockwave that clears every stone in your pit.'}];
 let howI=0,howFrom=null;
 function gl(x,y,r,l,extra){return `<g ${extra||''}><circle cx="${x}" cy="${y}" r="${r}" fill="${COLORS[l]}"/><ellipse cx="${x-r*.3}" cy="${y-r*.38}" rx="${r*.28}" ry="${r*.16}" fill="#fff" opacity=".35"/>`+
   `<text x="${x}" y="${y+r*.36}" font-size="${r*1.02}" text-anchor="middle" fill="#fff" stroke="rgba(25,15,40,.55)" stroke-width="${r*.12}" paint-order="stroke" font-family="Bagel Fat One, sans-serif">${label(l)}</text></g>`}
@@ -1675,7 +1751,10 @@ function rock(x,y,r,cracks){let s=`<circle cx="${x}" cy="${y}" r="${r}" fill="${
   if(cracks)s+=`<path d="M${x-r*.05} ${y-r*.1} l${r*.22} ${-r*.3} l${r*.14} ${r*.08} l${r*.2} ${-r*.28} M${x-r*.05} ${y-r*.1} l${-r*.3} ${r*.12} l${r*.06} ${r*.2} l${-r*.26} ${r*.14} M${x-r*.05} ${y-r*.1} l${r*.1} ${r*.32} l${-r*.08} ${r*.24}" stroke="rgba(8,10,16,.85)" stroke-width="2.2" fill="none" stroke-linecap="round" stroke-linejoin="round"/>`;
   return s}
 function pitSvg(x,y,w,h,pads){const c=h*.12;let s=`<path d="M${x} ${y} V${y+h-c} L${x+c} ${y+h} H${x+w-c} L${x+w} ${y+h-c} V${y}" fill="${LOOK.floor}" stroke="${LOOK.edge}" stroke-width="3" stroke-linejoin="round"/>`;
-  if(pads)for(const px of [x,x+w])s+=`<circle cx="${px}" cy="${y+h*.24}" r="${h*.07}" fill="${pads==='red'?'#ff5a6a':COLORS[0]}"/>`;return s}
+  if(pads)for(const [px,sd] of [[x,1],[x+w,-1]]){const f=pads==='red'?'#ff4d5a':(LOOK.wall||'#5e574c');
+    s+=`<rect x="${sd>0?px-4:px-2}" y="${y+2}" width="6" height="${h*.34}" rx="2" fill="${f}"/><circle cx="${px}" cy="${y+h*.24}" r="${h*.07}" fill="${f}"/>`;
+    if(pads==='red')s+=`<path d="M${px-sd*3} ${y+h*.1} l${sd*4} 3 l${-sd*3} 4 M${px+sd*2} ${y+h*.2} l${sd*5} 4" stroke="#1a1a1a" stroke-width="1.2" fill="none"/>`}
+  return s}
 const arrow=(x1,y1,x2,y2,col)=>`<path d="M${x1} ${y1} L${x2} ${y2}" stroke="${col||LOOK.score}" stroke-width="3" stroke-dasharray="6 5" stroke-linecap="round" marker-end="url(#ah)"/>`;
 function howtoArt(k){
   const defs=`<defs><marker id="ah" viewBox="0 0 10 10" refX="7" refY="5" markerWidth="5" markerHeight="5" orient="auto"><path d="M0 0 L10 5 L0 10z" fill="${LOOK.score}"/></marker></defs>`;
