@@ -54,14 +54,7 @@ GAME_HTML = C.GAME_TOP + r'''    <div class="ffboard" id="ffboard"></div>
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Start by tapping a face to choose your secret person, or tap <b>Pick for me</b>. Your opponent chooses theirs from the same 24 faces. Find theirs before they find yours.</li>
-    <li>On your turn, tap a category, then a choice, to ask a yes-or-no question. The game answers for them.</li>
-    <li>A question goes away once you've asked it, and a whole category goes away once it's used up.</li>
-    <li>Then tap the faces the answer rules out to flip them down. Tap again to flip one back up. It's up to you, just like the real board.</li>
-    <li>Think you know? Tap <b>Make a guess</b>, pick a face, and confirm. Guess right and you win, guess wrong and you lose.</li>
-    <li>There's no chat. Every question comes from the buttons.</li>
-  </ul>
+  <p>The classic game of guessing who your opponent is! Start by tapping a face to choose your secret person, or tap <b>Pick for me</b> for a random person. Your opponent chooses theirs from the same 24 faces. Find theirs before they find yours. On your turn, tap a category, then a choice, to ask a yes-or-no question. After you guess and you get an answer, you can tap faces to flip them over and eliminate them as potential candidates. You can always flip them back if you think you flipped the wrong person. When you think you know your opponent's secret person, tap <b>Make a guess</b> and choose the person. If you're wrong, you automatically lose, so make sure you are confident in your guess. If you're right, you win!</p>
 </div></dialog>'''
 GAME_JS = r'''// ---------- the game ----------
 // 24 fixed people. Fields: n name, g gender, s skin 0-4, hc hair color ('' when bald), hl long/short/bald,

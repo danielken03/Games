@@ -129,14 +129,7 @@ GAME_HTML = r'''  <!-- game -->
 HOWTO = r'''<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <ul>
-    <li>Move all 15 of your checkers around the board into your home (the bottom right), then bear them off. First to bear off all 15 wins.</li>
-    <li>Tap Roll dice. Tap a checker, then one of the glowing spots to move it by one die. Doubles let you move four times. Tap a die first to choose which one to use.</li>
-    <li>You can't land on a point with two or more of your opponent's checkers. Landing on a single one hits it to the bar, and it has to come back in from the start.</li>
-    <li>If you have a checker on the bar, you must bring it in before moving anything else.</li>
-    <li>Once all your checkers are home, move them off the board with the dice.</li>
-    <li>You must use both dice if you can (or the bigger one if only one fits). Win with your opponent still having all 15 on the board for a gammon (2 points), or with one still on the bar or in your home for a backgammon (3 points).</li>
-  </ul>
+  <p>Move all of your checkers around the board and clear them off to win the game. Roll two dice and move your checkers forward toward your home board in the opposite direction of your opponent. To move, tap the checker you want to move and the space you want to move it to. You can land on any open point, including one with a single opponent checker to knock it onto the middle bar. If you have a checker on the bar, you have to bring it back onto your opponent's home board before making any other moves. Rolling doubles lets you play that number four times instead of two. Once all of your checkers are inside your home board, start rolling them off the edge. First player to remove every checker from the board wins!</p>
 </div></dialog>'''
 
 CORE = r'''// ---------- rules ----------
