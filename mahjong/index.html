@@ -320,7 +320,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 <dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
   <button class="x" type="button" id="howclose" aria-label="Close">×</button>
   <h3 id="howtitle">How to play</h3>
-  <p>Hong Kong style Mahjong for four. Build a hand of <b>four sets and a pair</b>: 14 tiles.</p>
+  <p>Hong Kong style Mahjong for three or four. Build a hand of <b>four sets and a pair</b>: 14 tiles.</p>
   <ul>
     <li>A set is a <b>pung</b> (three the same), a <b>kong</b> (four the same) or a <b>chow</b> (three in a row in one suit).</li>
     <li>On your turn you draw a tile, then discard one. Tap a tile to pick it, then tap it again to throw it.</li>
@@ -413,7 +413,7 @@ function Engine(seats,opt,emit){
   E.newHand=()=>{
     if(E.gameOver)return;
     if(E.next){E.dealer=E.next.dealer;E.roundWind=E.next.rw;E.next=null}
-    E.handNo++;E.result=null;E.wall=MJ.wall(opt.flowers);E.wallTotal=E.wall.length;E.wallBack=0;E.dice=E.handNo===1&&E.gameDice?E.gameDice:roll3();E.wallBreak=sum(E.dice);
+    E.handNo++;E.result=null;E.wall=MJ.wall(opt.flowers,Math.random,N===3?[1]:null);E.wallTotal=E.wall.length;E.wallBack=0;E.dice=E.handNo===1&&E.gameDice?E.gameDice:roll3();E.wallBreak=sum(E.dice);
     E.hands=blank();E.melds=blank();E.flowers=blank();E.discards=blank();
     for(let i=0;i<13;i++)for(let j=0;j<N;j++)E.hands[(E.dealer+j)%N].push(E.wall.shift());
     E.hands[E.dealer].push(E.wall.shift());
@@ -546,7 +546,7 @@ function planEval(H,melds,E,k){
   const consider=(id,sh,val)=>{const ok=val>=need+TUNE.margin-.05;const sc=-sh*12+(ok?Math.min(val,9)*(sh<=1?TUNE.w1:TUNE.w2):TUNE.bad+val*2);if(!best||sc>best.sc)best={id,sh,val,sc}};
   consider('any',MJ.shanten(H,m),base+hv);
   const mSuits=new Set(melds.filter(x=>x.k>=0&&x.k<27).map(x=>MJ.suit(x.k))),honM=melds.some(x=>x.k>=27);
-  for(let s=0;s<3;s++){if([...mSuits].some(x=>x!==s))continue;
+  for(let s=0;s<3;s++){if(E.seats.length===3||[...mSuits].some(x=>x!==s))continue;  // 3 players: dots only, no flush to aim for
     const Hs=H.filter(t=>t>=27||MJ.suit(t)===s);if(Hs.length<H.length-TUNE.flushMin)continue;
     const hon=honM||Hs.some(t=>t>=27);consider('f'+s,MJ.shanten(Hs,m),base+hv+(hon?3:6))}
   if(melds.every(x=>x.t!=='chow')){let p3=0,p2=0;for(let t=0;t<34;t++){if(c[t]>=3)p3++;else if(c[t]===2)p2++}
@@ -673,14 +673,18 @@ function render(){
 // which stacks are still there: the wall starts at the dealer's side, at the dice break, and goes clockwise
 let wallKey='';
 function renderWall(){
-  const total=V.wallTotal||144,S=total/2,per=S/4,back=IN?0:V.wallBack||0,front=IN?IN.front:Math.max(0,total-V.wall-back);
+  const total=V.wallTotal||144,S=total/2,back=IN?0:V.wallBack||0,front=IN?IN.front:Math.max(0,total-V.wall-back);
   const key=[total,front,back,V.wallBreak,V.dealer,G.me,V.handNo,V.phase==='over'].join(':');if(key===wallKey)return;wallKey=key;
   const rem=new Array(S).fill(2);let f=front;for(let j=0;f>0&&j<S;j++){const t=Math.min(2,f);rem[j]-=t;f-=t}
   let b=back;for(let j=S-1;b>0&&j>=0;j--){const t=Math.min(rem[j],b);rem[j]-=t;b-=t}
-  const side={0:2,1:1,2:0,3:3}[pos(V.dealer)],r0=side*per+(V.wallBreak||0);
+  // walls in ring order (top, right, bottom, left); 3 players: no top wall, so the stacks share three sides
+  const sides=V.seats.length===3?[1,2,3]:[0,1,2,3],base=Math.floor(S/sides.length),size=sides.map((_,i)=>base+(i<S%sides.length?1:0));
+  const off=[];size.reduce((a,n,i)=>(off[i]=a,a+n),0);
+  const di=sides.indexOf({0:2,1:1,2:0,3:3}[pos(V.dealer)]),r0=off[Math.max(0,di)]+(V.wallBreak||0)%size[Math.max(0,di)];
   const ring=new Array(S);for(let j=0;j<S;j++)ring[(r0+j)%S]=j;
   const nextJ=rem.findIndex(x=>x>0);
-  for(let sd=0;sd<4;sd++){let h='';for(let i=0;i<per;i++){const j=ring[sd*per+i],n=rem[j];h+=`<i class="${n===0?'gone':n===1?'one':''}${j===nextJ&&V.phase!=='over'?' next':''}"></i>`}$('wall'+sd).innerHTML=h}}
+  $('wall0').hidden=!sides.includes(0);
+  sides.forEach((sd,si)=>{let h='';for(let i=0;i<size[si];i++){const j=ring[off[si]+i],n=rem[j];h+=`<i class="${n===0?'gone':n===1?'one':''}${j===nextJ&&V.phase!=='over'?' next':''}"></i>`}$('wall'+sd).innerHTML=h})}
 // dice: they tumble for a moment at the start of every hand, then show the roll
 const PIPS={1:[5],2:[1,9],3:[1,5,9],4:[1,3,7,9],5:[1,3,5,7,9],6:[1,3,4,6,7,9]};
 const dieHTML=n=>`<span class="die">${PIPS[n].map(c=>`<i class="${n===1||n===4?'r':''}" style="grid-area:${(c-1)/3+1|0}/${(c-1)%3+1}"></i>`).join('')}</span>`;

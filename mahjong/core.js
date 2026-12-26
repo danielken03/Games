@@ -19,10 +19,11 @@
   MJ.name = k => k < 27 ? `${MJ.num(k)} ${SUITNAME[MJ.suit(k)]}` : k < 31 ? WIND[k - 27] + ' wind' : k < 34 ? DRAGON[k - 31] + ' dragon' : k < 38 ? 'Flower ' + (k - 33) : 'Season ' + (k - 37);
   MJ.ORPHANS = [0, 8, 9, 17, 18, 26, 27, 28, 29, 30, 31, 32, 33];
 
-  // a fresh shuffled wall: four of each tile, plus the eight flowers and seasons if they're in play
-  MJ.wall = (flowers, rnd = Math.random) => {
+  // a fresh shuffled wall: four of each tile, plus the eight flowers and seasons if they're in play.
+  // suits: which suits to use (0 characters, 1 dots, 2 bamboo); 3-player games use dots only
+  MJ.wall = (flowers, rnd = Math.random, suits = null) => {
     const w = [];
-    for (let k = 0; k < 34; k++) for (let i = 0; i < 4; i++) w.push(k);
+    for (let k = 0; k < 34; k++) if (k >= 27 || !suits || suits.includes(MJ.suit(k))) for (let i = 0; i < 4; i++) w.push(k);
     if (flowers) for (let k = 34; k < 42; k++) w.push(k);
     for (let i = w.length - 1; i > 0; i--) { const j = rnd() * (i + 1) | 0; [w[i], w[j]] = [w[j], w[i]]; }
     return w;

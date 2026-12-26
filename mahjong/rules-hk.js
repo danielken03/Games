@@ -46,8 +46,11 @@
     if (ctx.win.earthly) lim.push('Earthly hand');
     if (lim.length) return { faan: LIMIT, limit: true, items: lim.map(l => [l, LIMIT]) };
 
-    if (suits.size === 1 && !honors) add('Full flush', 7);
-    else if (suits.size === 1 && honors) add('Half flush', 3);
+    // 3 players play with dots only, so every hand is one suit: no flush bonus there
+    if (ctx.players !== 3) {
+      if (suits.size === 1 && !honors) add('Full flush', 7);
+      else if (suits.size === 1 && honors) add('Half flush', 3);
+    }
     if (pungs.length === 4) add('All pungs', 3);
     if (chows.length === 4) add('All chows', 1);
     if (all.every(MJ.isOrphan)) add('Terminals and honours', 1);
@@ -113,7 +116,7 @@
       'Any complete hand wins, even one with no faan (a chicken hand). First to finish takes the hand; faan only decide how much the winner is paid.',
       'Off a discard, the player who threw it pays in full and the other two pay half. Self-drawn, all three pay half.',
       'Limit hands are worth 13 faan.',
-      'With 3 players (Malaysian style) there is no North seat: a North pung, flower 4 and season 4 count for everyone.',
+      'With 3 players (Malaysian style) only the dots suit is used, with the winds, dragons and flowers, so there is no flush bonus. There is no North seat: a North pung, flower 4 and season 4 count for everyone.',
     ],
     table: [
       ['Chicken hand (nothing below)', 0],
