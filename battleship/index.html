@@ -387,6 +387,7 @@ const FLEETS={
 const MODEDESC={classic:'Five ships, one shot a turn. The original.',advanced:'Odd-shaped ships, and you pick a class with two powers.'};
 // the keys (bomb, scout, raid) are what goes over the wire, so they stay the same when a class is renamed.
 // "ends" powers use up your turn whatever they find; "drag" powers are aimed by dragging on their board.
+// <howto-card>
 const CLASSES={
   bomb:{name:'Bomber',tag:'Firepower',powers:[{id:'bomb',name:'Bomb',cd:3,drag:1,desc:'Hits a 2×2 area',how:'Drag the bomb onto their board.'},
     {id:'air',name:'Airstrike',cd:5,drag:1,desc:'Hits 4 squares in a line',how:'Press a square and drag the way it should go.'}]},
@@ -394,6 +395,7 @@ const CLASSES={
     {id:'spot',name:'Spotter',cd:11,ends:1,desc:'Reveals one of their ship squares. Ends your turn'}]},
   raid:{name:'Gunner',tag:'Speed',powers:[{id:'double',name:'Double shot',cd:3,desc:'Fire twice this turn'},
     {id:'torp',name:'Torpedo',cd:9,drag:1,desc:'Runs along a row or column, hits the first ship',how:'Press an edge square and drag into the board.'}]}};
+// </howto-card>
 const START_CD=2;   // every power needs this many of your turns before its first use
 function rot(shape,k){let c=shape;for(let i=0;i<k;i++)c=c.map(([x,y])=>[-y,x]);const mx=Math.min(...c.map(p=>p[0])),my=Math.min(...c.map(p=>p[1]));return c.map(([x,y])=>[x-mx,y-my])}
 function cellsAt(shape,k,ax,ay){const out=[];for(const [x,y] of rot(shape,k)){const X=x+ax,Y=y+ay;if(X<0||Y<0||X>=W||Y>=W)return null;out.push(Y*W+X)}return out}
@@ -852,6 +854,7 @@ function botLink(game){
 // ---------- how to play ----------
 // ---------- how to play: a short illustrated guide. It opens by itself the first time you play each mode
 // (before you place ships and pick a class), and the ? button brings it back.
+// <howto-card>
 const cdOf=id=>Object.values(CLASSES).flatMap(c=>c.powers).find(p=>p.id===id).cd;
 const GUIDE=[
   {t:'Place your fleet',art:'place',x:()=>'Drag your ships onto your board. Tap a placed ship to select it, then Rotate. Random places them all.'},
@@ -915,6 +918,7 @@ $('howto').addEventListener('keydown',e=>{if(e.key==='ArrowRight')guideGo(1);els
 {let sx=null;$('howart').addEventListener('pointerdown',e=>{sx=e.clientX});$('howart').addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)guideGo(dx<0?1:-1)})}
 // closing it in any way counts as having seen it for that mode
 $('howto').addEventListener('close',()=>{try{localStorage.setItem('bs-guide-'+gMode,'1')}catch(e){}if(gFrom&&gFrom.focus&&document.contains(gFrom))gFrom.focus()});
+// </howto-card>
 function guideFirstTime(gm){if(window.HowTo&&HowTo.off())return;let seen=true;try{seen=!!localStorage.getItem('bs-guide-'+gm)}catch(e){}if(!seen)openGuide(gm)}
 $('helpbtn').onclick=()=>openGuide(g&&g.game?g.game:mode);
 

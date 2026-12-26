@@ -4,11 +4,12 @@
 // It stays closed when the page is picking up a match or a bot game (Rejoin, a refresh, the browser's
 // back and forward buttons), so it never covers a game that is already running.
 // A player arriving from an invite reads it first: account.js waits for HowTo.ready before joining the room.
+// The hub shows the same cards through howto-view.js, which sets HOWTO_PAGE.
 // Every game page needs id="howto" (a <dialog> with a .dlg inside; Gloop Gloop has its own .howcard)
 // and a button that opens it: #helpbtn, or [data-howto] in Gloop Gloop.
 (function () {
   const KEY = 'howto-off';   // {"/chess/": 1}
-  const page = location.pathname.replace(/index\.html$/, '');
+  const page = window.HOWTO_PAGE || location.pathname.replace(/index\.html$/, '');
   const read = () => { try { return JSON.parse(localStorage.getItem(KEY)) || {}; } catch (e) { return {}; } };
   const write = off => { const o = read(); if (off) o[page] = 1; else delete o[page]; try { localStorage.setItem(KEY, JSON.stringify(o)); } catch (e) {} };
   let done; const ready = new Promise(r => { done = r; });
@@ -47,7 +48,9 @@
     box.appendChild(l);
     const opener = document.getElementById('helpbtn') || document.querySelector('[data-howto]');
     // Gloop Gloop's bot frames and pages inside another page never show it
-    if (!opener || HowTo.off() || resuming() || window.top !== window || new URLSearchParams(location.search).has('bot') || new URLSearchParams(location.search).has('game')) { done(); return; }
+    // Play on the hub's copy of this card: it was read a moment ago
+    let read = false; try { read = !window.HOWTO_PAGE && sessionStorage.getItem('howto-read') === page; if (read) sessionStorage.removeItem('howto-read'); } catch (e) {}
+    if (!opener || read || HowTo.off() || resuming() || window.top !== window || new URLSearchParams(location.search).has('bot') || new URLSearchParams(location.search).has('game')) { done(); return; }
     const isOpen = () => card.tagName === 'DIALOG' ? card.open : !card.hidden;
     opener.click();
     if (!isOpen()) { done(); return; }

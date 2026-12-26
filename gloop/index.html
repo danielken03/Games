@@ -681,7 +681,10 @@ const pads=[{x:L,y:PADY,r:PADR,zone:PADR+22,press:0,cnt:0,p:0,ghost:true},{x:R,y
 const padMax=()=>difficulty==='water'?8.7:PADMAX;
 const PLANES=[[1,0,L],[-1,0,-R],[0,-1,-B],[0,1,8],[S2,-S2,(L-B+CH)*S2],[-S2,-S2,(-R-B+CH)*S2]];
 // levels never run out: past 1024 the tables keep extending (2048, 4096, ... up to about a trillion)
+// <howto-card>
 const LEVELS=41;
+// </howto-card>
+
 const COUNT_BASE=[9,12,16,22,31,43,62,88,120,160,210];
 while(COUNT_BASE.length<LEVELS)COUNT_BASE.push(Math.round(COUNT_BASE[COUNT_BASE.length-1]*1.22));
 // Casual gloops are 7% smaller across (0.93^2 = 0.865 of the area), for Casual games started after this change
@@ -690,6 +693,7 @@ let COUNT=COUNT_BASE;
 function setCounts(){COUNT=difficulty==='easy'&&ez.v>=3?COUNT_SMALL:COUNT_BASE}
 const cnt=l=>isHard()?hardSize(l):COUNT[l];
 function tint(b){if(b&&isHard()&&!b.stone)b.ci=hardCi(b.level)}
+// <howto-card>
 const LOOKS={
   midnight:{name:'Midnight',gloops:["#b9a9e0","#ff8fbf","#ffb36b","#f5e663","#7fe08a","#5fd8e8","#6fa0ff","#a18cff","#f28cf0","#ff7b7b","#f0c987"],more:[82,72,66],
     stone:'#5d6273',frame:'#0f1219',floor:'#07080d',edge:'#262b3a',line:'14,16,26',dot:'#0e101a',score:'#ffe6a3',glow:'255,230,163',padHue:250,padLight:78,padSat:[35,50],padMax:[95,70],wall:'#39445f'},
@@ -707,6 +711,7 @@ const HARD_PASTEL=['#ffc8dd','#b8f2e6','#c7ceea','#ffdab9','#e2f0cb','#fff3b0','
 const HARD_GOLD=['#ffd24a','#f2e6c9','#e8b07a','#ffe9a3'];
 function hsl2hex(h,s,l){s/=100;l/=100;const k=n=>(n+h/30)%12,a=s*Math.min(l,1-l),f=n=>Math.round(255*(l-a*Math.max(-1,Math.min(k(n)-3,9-k(n),1)))).toString(16).padStart(2,'0');return '#'+f(0)+f(8)+f(4)}
 fillColors();
+// </howto-card>
 const SHOWN=11,SPACING=12.8,STEP_HZ=120,MAXFLING=5;
 // Hard (Dec 2026): a gloop's level IS its number (3, 5, 6, 9, 10, 15...). Nothing merges on its own: the Merge
 // button merges every group of touching matching gloops in the pit into the number times the group size
@@ -1770,6 +1775,7 @@ function drawCracks(c,b){
   c.restore()}
 
 // ---------- how to play (shown the first time you open Multiplayer; the ? button brings it back) ----------
+// <howto-card>
 const HOWTO=[
   {t:'Shoot gloops',x:'Drag a gloop from the top row and let go to shoot it. When two gloops with the same number touch, they merge into one.'},
   {t:'Chains attack',x:'When a merge sets off more merges, that’s a chain. Every extra merge in a chain sends a stone to your opponent. Bigger merges send bigger stones.'},
@@ -1820,6 +1826,7 @@ $('howto').addEventListener('keydown',e=>{if(e.key==='ArrowRight')howGo(1);else 
   hc.addEventListener('pointerdown',e=>{if(e.target.closest('button'))return;sx=e.clientX});
   hc.addEventListener('pointerup',e=>{if(sx==null)return;const dx=e.clientX-sx;sx=null;if(Math.abs(dx)>40)howGo(dx<0?1:-1)});
   hc.addEventListener('pointercancel',()=>{sx=null})}
+// </howto-card>
 
 if(BOT){document.body.classList.remove('inlobby');fit();reset();setInterval(()=>frame(performance.now()),1000/60);botBoot()}
 else{fit();reset();requestAnimationFrame(frame);loadSaves()}

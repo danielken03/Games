@@ -918,9 +918,11 @@ const _onEngine=onEngine;onEngine=function(r){_onEngine(r);mjSave();botSaveNow()
   G={mode:'bots',me:0,link:null,lastRecorded:S.lastRecorded};showGame();
   G.E=Engine(S.seats,S.opt,()=>onEngine());for(const k of ENG)G.E[k]=S.E[k];onEngine()})();
 // ---------- how to play ----------
+// <howto-card>
 (()=>{const R=MJ.styles[STYLE];$('howrules').innerHTML='<ul>'+R.rules.map(r=>`<li>${esc(r)}</li>`).join('')+'</ul>';
   $('howtable').innerHTML=R.table.map(([l,f])=>`<span>${esc(l)}</span><b>${f}</b>`).join('');
   $('howtiles').innerHTML=[0,4,8,9,13,17,18,22,26,27,28,29,30,31,32,33,34,38].map(k=>T(k)).join('')})();
+// </howto-card>
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
 // test hook
