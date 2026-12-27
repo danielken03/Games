@@ -1862,4 +1862,10 @@ window.LANG_DICT={
 "Color stripes":"彩色条纹",
 "Swirl":"漩涡",
 "Galaxy":"银河",
+"Fish the card you asked for":"摸到自己要的牌",
+"Get 3 cards from one ask":"一次要到 3 张牌",
+"Get 3 books in one turn":"一轮凑成 3 套",
+"Win with 7 or more books":"以 7 套或更多获胜",
+"Goldfish":"金鱼",
+"Clownfish":"小丑鱼",
 };

@@ -115,10 +115,13 @@ const NF=[['Default',''],['Broadway','font-family:Limelight,serif;font-weight:40
 const ncCol=v=>v%100,ncFont=v=>(NF[Math.floor((+v||0)/100)]||NF[0])[1];
 // shiny colours: [the metal, the glint that moves left to right]
 const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff'],13:['#c07a3e','#ffe9d2'],14:['#74cdf5','#ffffff'],15:['#25b873','#dcffec'],16:['#ea2150','#ffd3de']};
+// still gradients that repeat along the name (Clownfish: orange and white; the owner wants it not to move, and smooth, not letter by letter)
+const NC_GRAD={17:'repeating-linear-gradient(90deg,#ff7414 0,#fff 1.6em,#ff7414 3.2em)'};
 function nameCss(e){if(!e)return'';return [ncFont(e.nc),colCss(e)].filter(Boolean).join(';')}
 function colCss(e){const n=e.nc!=null&&e.nc!==''?ncCol(+e.nc):(e.dev?7:-1);
   if(n===7)return'background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-rb 3s linear infinite';
   if(NC_SHINE[n]){const [a,b]=NC_SHINE[n];return`background:linear-gradient(100deg,${a} 0 44%,${b} 50%,${a} 56%) 100% center/300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-gl 3.2s linear infinite`}
+  if(NC_GRAD[n])return`background:${NC_GRAD[n]};-webkit-background-clip:text;background-clip:text;color:transparent`;
   if(NC_NEON[n])return`color:${NC_NEON[n]};text-shadow:0 0 .5em ${NC_NEON[n]}99`;
   return n>0&&NC_HEX[n]?'color:'+NC_HEX[n]:''}
 const nameStyle=e=>{const c=nameCss(e);return c?` style="${c}"`:''};
@@ -187,8 +190,8 @@ A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
 A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
 A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||undefined});await refresh();return j};
 // username colours (Dec 2026, owner's request): 7 rainbow is the developer's; most others need an achievement (UNLOCK in ach.js)
-A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e'],['Ice blue','#74cdf5'],['Emerald','#25b873'],['Ruby','#ea2150']];
-A.NF=NF;A.NC_SHINE=NC_SHINE;A.NC_NEON=NC_NEON;
+A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e'],['Ice blue','#74cdf5'],['Emerald','#25b873'],['Ruby','#ea2150'],['Clownfish','linear-gradient(90deg,#ff7414 8%,#fff 50%,#ff7414 92%)']];
+A.NF=NF;A.NC_SHINE=NC_SHINE;A.NC_NEON=NC_NEON;A.NC_GRAD=NC_GRAD;
 // colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
 // free colours; the server sends the rest a player has unlocked (profile.ncok)
 A.NC_FREE=[0,1,3,4,5];

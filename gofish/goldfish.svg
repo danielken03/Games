@@ -1,0 +1,20 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 116 168"><defs>
+<linearGradient id="w" x2="0" y2="1"><stop offset="0" stop-color="#5cc3ec"/><stop offset=".55" stop-color="#2385c4"/><stop offset="1" stop-color="#12558f"/></linearGradient>
+<linearGradient id="b" x2="0" y2="1"><stop offset="0" stop-color="#ffb23e"/><stop offset=".6" stop-color="#ff8420"/><stop offset="1" stop-color="#f0600f"/></linearGradient>
+<linearGradient id="f" x2="1"><stop offset="0" stop-color="#ffd58a"/><stop offset="1" stop-color="#ff8a2a"/></linearGradient></defs>
+<rect width="116" height="168" fill="url(#w)"/>
+<g fill="#fff" fill-opacity=".09"><path d="M18 0H40L10 168H-22Z"/><path d="M66 0H80L64 168H42Z"/><path d="M102 0H116V60L98 168H84Z"/></g>
+<g transform="translate(63 86) rotate(-24) scale(.86)">
+<path d="M-20 0C-34-8-40-30-54-32C-52-20-50-12-46-2C-54 4-56 18-54 32C-42 28-34 12-20 4Z" fill="url(#f)"/>
+<path d="M-44-22Q-34-12-24-2M-47 22Q-36 12-24 3M-44 0H-26" fill="none" stroke="#f57a17" stroke-width="1.6" stroke-linecap="round" opacity=".7"/>
+<path d="M-12-17C-6-34 12-35 20-30C17-25 16-20 16-14Z" fill="url(#f)"/>
+<path d="M-6 17C-8 27-16 31-20 32C-19 25-17 20-14 14Z" fill="url(#f)"/>
+<path d="M-26 1C-18-18 2-24 20-19C33-15 40-6 40 1C40 9 32 17 19 20C1 24-17 18-26 1Z" fill="url(#b)"/>
+<path d="M-14 9C-2 17 16 18 32 11C27 17 20 19 17 20C4 22-7 18-14 9Z" fill="#ffd9a0" opacity=".75"/>
+<path d="M17-15Q25 0 17 15" fill="none" stroke="#e25a0c" stroke-width="1.8" stroke-linecap="round" opacity=".8"/>
+<g fill="none" stroke="#e8650f" stroke-width="1.4" stroke-linecap="round" opacity=".6"><path d="M-10-7q4 4 0 8M0-11q4 4 0 8M0 1q4 4 0 8M9-7q4 4 0 8M-10 3q3 3 0 6"/></g>
+<path d="M8 5C2 8-4 16-5 22C3 22 11 16 14 9Z" fill="url(#f)" stroke="#f57a17" stroke-width="1"/>
+<circle cx="28" cy="-4" r="4.900" fill="#fff"/><circle cx="29" cy="-3.800" r="3" fill="#1c1c1c"/><circle cx="30.200" cy="-5" r="1.100" fill="#fff"/>
+<path d="M39 4q-3 2.400-5.500 1.600" fill="none" stroke="#c24a08" stroke-width="1.700" stroke-linecap="round"/></g>
+<g fill="none" stroke="#fff" stroke-width="1.8" stroke-opacity=".85"><circle cx="94" cy="44" r="5"/><circle cx="84" cy="29" r="3.200"/><circle cx="96" cy="21" r="2.300"/><circle cx="88" cy="132" r="3.600"/><circle cx="97" cy="145" r="2.300"/></g>
+<rect x="4" y="4" width="108" height="160" rx="10" fill="none" stroke="#f4efe4" stroke-width="8"/></svg>

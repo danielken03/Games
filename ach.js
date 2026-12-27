@@ -131,7 +131,14 @@
     { id: 'endraw10', cat: 'Ena', name: 'Make someone draw 10 or more cards', need: ['cards:best_push', 10] },
     { id: 'encustom', cat: 'Ena', name: 'Win a Custom game', need: ['cards:best_custom', 1] },
     { id: 'ensix', cat: 'Ena', name: 'Win a game with 6 or more players', need: ['cards:best_table', 6] },
-    { id: 'ennodraw', cat: 'Ena', name: 'Win without drawing a card', need: ['cards:best_nodraw', 1] }
+    { id: 'ennodraw', cat: 'Ena', name: 'Win without drawing a card', need: ['cards:best_nodraw', 1] },
+    // Go Fish (gofish/index.html, feats(): the engine counts the most books each player made in one turn). Six on purpose (owner's choice)
+    { id: 'gf10', cat: 'Go Fish', name: 'Play 10 games', need: [/^gf:(online|bots):[wld]$/, 10] },
+    { id: 'gfwin5', cat: 'Go Fish', name: 'Win 5 online games', need: ['gf:online:w', 5] },
+    { id: 'gflucky', cat: 'Go Fish', name: 'Fish the card you asked for', need: ['gf:best_lucky', 1] },
+    { id: 'gf3', cat: 'Go Fish', name: 'Get 3 cards from one ask', need: ['gf:best_got', 3] },
+    { id: 'gfturn3', cat: 'Go Fish', name: 'Get 3 books in one turn', need: ['gf:best_turn', 3] },
+    { id: 'gf7', cat: 'Go Fish', name: 'Win with 7 or more books', need: ['gf:best_books', 7] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -140,7 +147,7 @@
   const UNLOCK = {
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
-    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3' },
     nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank' },
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
@@ -152,7 +159,8 @@
     tile: { 1: 'wb25', 2: 'wbwin10', 3: 'wbw25', 4: 'wb9', 5: 'wbs50' },  // WordBox tiles: 0 classic (free), 1 blue, 2 wood, 3 green, 4 gold, 5 black with neon letters
     board: { midnight: 'ws25', ocean: 'wswin10' },   // Wordsea boards; wood is free
     wtile: { 1: 'wshard', 2: 'wst50' },  // Wordsea letter tiles: 0 classic (free), 1 gold, 2 marble
-    eback: { 1: 'en25', 2: 'enwin10', 3: 'endraw10', 4: 'ensix' }   // Ena card backs: 0 classic (free), 1 color stripes, 2 galaxy, 3 gold, 4 Hue Knew? swirl
+    eback: { 1: 'en25', 2: 'enwin10', 3: 'endraw10', 4: 'ensix' },  // Ena card backs: 0 classic (free), 1 color stripes, 2 galaxy, 3 gold, 4 Hue Knew? swirl
+    gback: { 1: 'gf7' }                  // Go Fish card backs: 0 red pattern (free), 1 goldfish
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy

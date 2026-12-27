@@ -149,6 +149,12 @@ main.wide{max-width:560px;padding-bottom:10px}
 .card .m{position:absolute;left:0;right:0;bottom:calc(var(--ch)*.1);text-align:center;font-family:system-ui,sans-serif;font-size:calc(var(--cw)*.6);line-height:1}
 .card.h,.card.d{color:var(--red)}
 .card.back{background-color:#a51f2a;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 1.5px,transparent 1.5px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.16) 0 1.5px,transparent 1.5px 6px);box-shadow:0 2px 5px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 calc(var(--cw)*.07) #f4efe4}
+/* the goldfish back, from an achievement (everyone at the table sees it) */
+.card.back.k1{background:#2385c4 url(/gofish/goldfish.svg) center/100% 100%;box-shadow:0 2px 5px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.2)}
+.mback.k1{width:17px;height:24px;background:#2385c4 url(/gofish/goldfish.svg) center/100% 100%;box-shadow:none}
+.looks{display:flex;gap:10px;justify-content:center}
+.looks button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;font-size:.85rem;cursor:pointer;--cw:58px;--ch:84px}
+.looks button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
 .hand{display:flex;justify-content:center;align-items:flex-end;padding:30px 10px 8px;margin:0 -16px;min-height:calc(var(--ch) + 40px)}
 .hand .card{margin-left:var(--ov,-20px);transition:translate .18s cubic-bezier(.2,.8,.3,1),filter .15s}
 .hand .card:first-child{margin-left:0}
@@ -184,6 +190,7 @@ main.wide{max-width:560px;padding-bottom:10px}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -223,6 +230,10 @@ main.wide{max-width:560px;padding-bottom:10px}
         <button class="btn ghost" id="joinroom" type="button">Join room</button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="backpanel" hidden>
+      <h2>Card back</h2>
+      <div class="looks" id="backpick" role="radiogroup" aria-label="Card back"></div>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
@@ -340,7 +351,7 @@ const cardHTML=(id,cls='',attr='')=>id<0?`<span class="card back ${cls}" ${attr}
 function Engine(seats,opt,emit){
   const n=seats.length;
   const E={seats,opt,hands:seats.map(()=>[]),books:seats.map(()=>[]),deck:[],know:seats.map(()=>({})),turn:0,phase:'idle',
-    last:null,log:[],round:0,seq:0,deadline:0,wins:seats.map(()=>0),winners:null,drew:null,evn:0};
+    last:null,log:[],round:0,seq:0,deadline:0,wins:seats.map(()=>0),winners:null,drew:null,evn:0,run:null,tb:null};
   const nxt=k=>(k+1)%n;
   const has=(k,r)=>E.hands[k].some(c=>rk(c)===r);
   const total=()=>E.books.reduce((a,b)=>a+b.length,0);
@@ -348,7 +359,10 @@ function Engine(seats,opt,emit){
   const fire=()=>{E.seq++;emit()};
   // what everyone may see of an event: the card someone fished stays theirs, unless it was the one they asked for
   const pubEv=ev=>{if(!ev)return null;if(ev.c==null||ev.a==='lucky')return ev;const o=Object.assign({},ev);delete o.c;return o};
-  function note(ev){ev.no=++E.evn;E.last=ev;E.log.push(pubEv(ev));if(E.log.length>8)E.log.shift()}
+  function note(ev){ev.no=++E.evn;
+    // for achievements: books made in the turn being played (run), and each player's most in one turn this round (tb). A turn ends on a miss
+    if(E.tb&&ev.a!=='start'&&ev.a!=='dealbook'){if(!E.run||E.run.k!==ev.k)E.run={k:ev.k,n:0};E.run.n+=(ev.b||[]).length;E.tb[ev.k]=Math.max(E.tb[ev.k],E.run.n);if(ev.a==='fish'||ev.a==='lone')E.run=null}
+    E.last=ev;E.log.push(pubEv(ev));if(E.log.length>8)E.log.shift()}
   // lay down any rank someone holds all four of
   function books(k){const c={};for(const x of E.hands[k])c[rk(x)]=(c[rk(x)]||0)+1;const made=[];
     for(const r in c)if(c[r]===4)made.push(+r);
@@ -358,7 +372,7 @@ function Engine(seats,opt,emit){
   function drawFor(k){const c=E.deck.pop();E.hands[k].push(c);const kn=E.know[k];for(const r in kn)if(kn[r]===0)delete kn[r];return c}
   E.newRound=()=>{
     E.round++;E.deck=shuffle([...Array(52).keys()]);E.hands=seats.map(()=>[]);E.books=seats.map(()=>[]);E.know=seats.map(()=>({}));
-    E.log=[];E.winners=null;E.drew=null;
+    E.log=[];E.winners=null;E.drew=null;E.run=null;E.tb=seats.map(()=>0);
     const deal=n<=3?7:5;for(let i=0;i<deal;i++)for(let k=0;k<n;k++)E.hands[k].push(E.deck.pop());
     for(let k=0;k<n;k++){const b=books(k);if(b.length)note({a:'dealbook',k,b})}
     E.turn=(E.round-1)%n;E.phase='ask';note({a:'start',k:E.turn});prep();fire()};
@@ -396,7 +410,7 @@ function Engine(seats,opt,emit){
     prep();fire();return true};
   // online: a player who runs out of time asks for something at random
   E.timeUp=()=>{if(E.phase!=='ask')return;E.act(E.turn,botAsk(E,E.turn,'easy'))};
-  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,gone:!!s.gone,count:E.hands[k].length,books:E.books[k].slice(),wins:E.wins[k]})),
+  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bk:s.bk||0,tb:E.tb?E.tb[k]:0,bot:s.bot||null,gone:!!s.gone,count:E.hands[k].length,books:E.books[k].slice(),wins:E.wins[k]})),
     deck:E.deck.length,turn:E.turn,phase:E.phase,last:pubEv(E.last),log:E.log.slice(),round:E.round,seq:E.seq,winners:E.winners,left:Math.max(0,E.deadline-Date.now())});
   E.handOf=k=>({cards:E.hands[k].slice(),drew:E.drew&&E.drew.k===k?E.drew.c:null,seq:E.seq});
   return E}
@@ -427,9 +441,26 @@ function botAsk(E,k,lvl){
 // mode 'bots': everything runs here. mode 'host': runs here and sends each player their view.
 // mode 'guest': the host sends us the table; we send our moves to the host.
 let G=null;
+// card backs: the red pattern is free, Goldfish comes with an achievement (UNLOCK in /ach.js) and only shows once unlocked
+const BACKS=['Classic','Goldfish'];
+const backOpen=i=>i===0||!!(window.ACH&&ACH.UNLOCK.gback&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.gback[i]]);
+let backSaved=+store.get('gf-back')||0;
+const myBack=()=>BACKS[backSaved]&&backOpen(backSaved)?backSaved:0;
+// each seat carries its back (bk) with the table, so everyone sees everyone's
+const backOf=k=>V&&V.seats&&V.seats[k]&&BACKS[V.seats[k].bk]&&V.seats[k].bk?'k'+V.seats[k].bk:'';
+function paintBacks(){const t=myBack(),have=BACKS.map((n,i)=>i).filter(backOpen);$('backpanel').hidden=have.length<2;
+  $('backpick').innerHTML=have.map(i=>`<button type="button" role="radio" data-i="${i}" aria-checked="${i===t}"><span class="card back${i?' k'+i:''}"></span><span>${BACKS[i]}</span></button>`).join('')}
+$('backpick').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;backSaved=+b.dataset.i;store.set('gf-back',backSaved);paintBacks();const n=$('backpick').querySelector(`[data-i="${backSaved}"]`);if(n)n.focus()};
+paintBacks();if(window.Acct&&Acct.on)Acct.on(paintBacks);
+// for achievements
+function reach(k,v){if(!window.Acct||!G)return;const r=G.rep||(G.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('gf',k,v)}
+function feats(){const me=G.me,s=V.seats[me];if(!s)return;
+  for(const ev of V.log)if(ev.k===me){if(ev.a==='lucky')reach('lucky',1);if(ev.a==='got'&&ev.n>=3)reach('got',ev.n)}
+  if(s.tb>=3)reach('turn',s.tb);
+  if(V.phase==='over'&&(V.winners||[]).includes(me)&&s.books.length>=7)reach('books',s.books.length)}
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
+  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null,bk:myBack()},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
   G={mode:'bots',me:0,link:null};G.E=Engine(seats,{timed:false},()=>onEngine());showGame();G.E.newRound()}
 $('playbots').onclick=startBots;
 function onEngine(resend){
@@ -467,7 +498,7 @@ function lines(ev){if(!ev)return [];const out=[],R=RPL[ev.r];
 function show(pub,hand){V=pub;if(hand)H=hand;render()}
 const oppTile=k=>$('opps').querySelector(`.opp[data-k="${k}"]`);
 function render(){
-  if(!G||!V)return;const me=G.me,n=V.seats.length,over=V.phase==='over',myTurn=V.phase==='ask'&&V.turn===me;
+  if(!G||!V)return;feats();const me=G.me,n=V.seats.length,over=V.phase==='over',myTurn=V.phase==='ask'&&V.turn===me;
   const fresh=V.seq!==prevSeq,newRound=V.round!==prevRound;prevSeq=V.seq;
   if(newRound){prevRound=V.round;prevIds=null;prevBooks=0;selR=null;selTo=null;bubbles=null;$('result').dataset.key=''}
   if(fresh&&pend&&V.seq!==pend.seq)pend=null;
@@ -494,11 +525,11 @@ function render(){
       ${b?`<span class="bub ${b[2]}" style="animation-delay:-${bubAt}ms">${esc(b[1])}</span>`:''}
       ${V.round>1||s.wins?`<span class="w" title="Rounds won">${s.wins}</span>`:''}
       <span class="av"${lvc}>${av}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}</span>
-      <span class="row"><span title="Cards"><i class="mback"></i>${s.count}</span><span title="Books"><i class="mbook"></i>${s.books.length}</span></span></button>`}).join('');
+      <span class="row"><span title="Cards"><i class="mback ${backOf(k)}"></i>${s.count}</span><span title="Books"><i class="mbook"></i>${s.books.length}</span></span></button>`}).join('');
   for(const el of $('opps').querySelectorAll('.opp.can'))el.onclick=()=>{selTo=+el.dataset.k;blip(520,.04,'triangle',.03);render()};
   // the pond and my books
   $('pond').classList.toggle('empty',!V.deck);
-  $('stack').innerHTML=V.deck?[0,1,2].slice(0,Math.min(3,V.deck)).map(i=>cardHTML(-1,'',`style="left:${i*2}px;top:${-i*2}px"`)).join(''):'';
+  $('stack').innerHTML=V.deck?[0,1,2].slice(0,Math.min(3,V.deck)).map(i=>cardHTML(-1,backOf(me),`style="left:${i*2}px;top:${-i*2}px"`)).join(''):'';
   $('pondcnt').textContent=V.deck?(V.deck===1?'1 card in the pond':`${V.deck} cards in the pond`):'The pond is empty';
   const mb=V.seats[me].books;
   $('mybooks').innerHTML=mb.length?`<span class="lbl">Your books</span>`+mb.map((r,i)=>`<span class="chip notr${i>=prevBooks&&fresh&&!newRound?' new':''}">${RN[r]}</span>`).join(''):'';
@@ -581,7 +612,7 @@ function fly(html,from,to,delay){if(!from||!to||RM.matches)return;
   a.onfinish=()=>w.remove();setTimeout(()=>w.remove(),1500)}
 function animate(L){if(!L)return;
   if(L.a==='got'){(L.ids||[]).forEach((id,i)=>fly(cardHTML(id),spot(L.to),spot(L.k),i*90));blip(520,.06,'triangle',.05)}
-  else if(L.a==='fish'||L.a==='lucky'||L.a==='refill'||L.a==='lone'){if(!L.empty){fly(cardHTML(L.a==='lucky'||(L.k===G.me&&H.drew!=null)?(L.c!=null?L.c:H.drew):-1),pondSpot(),spot(L.k),L.a==='fish'||L.a==='lucky'?350:0)}
+  else if(L.a==='fish'||L.a==='lucky'||L.a==='refill'||L.a==='lone'){if(!L.empty){fly(cardHTML(L.a==='lucky'||(L.k===G.me&&H.drew!=null)?(L.c!=null?L.c:H.drew):-1,L.a==='lucky'||(L.k===G.me&&H.drew!=null)?'':backOf(G.me)),pondSpot(),spot(L.k),L.a==='fish'||L.a==='lucky'?350:0)}
     if(L.a==='fish'||L.a==='lucky')splash()}}
 
 // ---------- screens ----------
@@ -644,15 +675,16 @@ function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false
   t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
   return t}
 function beginOnline(j,botLv){
-  G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();
+  G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();if(!j.host&&myBack())G.link.send({to:0,m:{t:'look',bk:myBack()}});
   if(window.Rejoin)Rejoin.track({game:'gf',page:location.pathname,title:'Go Fish',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>p&&k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent='Dealing…';$('substatus').textContent='';$('opps').innerHTML='';$('hand').innerHTML='';
   if(j.host){const seats=[];for(let k=0;k<j.seats;k++){const p=j.players[k];
-      if(p)seats.push({name:p.name,av:p.av,nc:p.nc});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
+      if(p)seats.push({name:p.name,av:p.av,nc:p.nc,bk:k===j.seat?myBack():0});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
     G.E=Engine(seats,{timed:true},()=>onEngine());G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){
     if(m.t==='act'&&e.from>0&&G.E.seats[e.from]&&!G.E.seats[e.from].bot)G.E.act(e.from,m.a);
+    else if(m.t==='look'&&e.from>0&&G.E.seats[e.from]){if(BACKS[m.bk]){G.E.seats[e.from].bk=+m.bk;onEngine(true)}}
     else if(m.t==='left'&&e.from>0)dropSeat(e.from);
     return}
   if(m.t==='pub'&&e.from===0){if(V&&m.s.round===V.round&&m.s.seq<V.seq)return;V=m.s;render()}
@@ -677,7 +709,7 @@ setInterval(()=>{if(bubbles&&Date.now()-bubbles.at>3500){bubbles=null;if(G&&V)re
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
-const ENG=['hands','books','deck','know','turn','phase','last','log','round','seq','deadline','wins','winners','drew','evn'];
+const ENG=['hands','books','deck','know','turn','phase','last','log','round','seq','deadline','wins','winners','drew','evn','run','tb'];
 function gfSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
   const st={mode:G.mode,me:G.me,tid:G.tid,cur:G.link.cur,lastRecorded:G.lastRecorded};
