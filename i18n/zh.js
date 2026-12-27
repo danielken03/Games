@@ -1912,4 +1912,11 @@ window.LANG_DICT={
 "Win 3 hands in a row":"连胡 3 局",
 "Win a hand worth 5 or more faan":"胡一手 5 番或以上的牌",
 "Table and tiles":"牌桌和牌背",
+"Beat easy":"通关简单难度",
+"Beat normal":"通关普通难度",
+"Beat hard":"通关困难难度",
+"Beat easy in 5 minutes or less":"5 分钟内通关简单难度",
+"Beat normal in 10 minutes or less":"10 分钟内通关普通难度",
+"Beat hard in 15 minutes or less":"15 分钟内通关困难难度",
+"Obsidian":"黑曜石色",
 };

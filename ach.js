@@ -213,7 +213,14 @@
     { id: 'mjnoclaim', cat: 'Mahjong', name: 'Win a hand without claiming a tile', need: ['mj:best_noclaim', 1] },
     { id: 'mjpungs', cat: 'Mahjong', name: 'Win with all pungs', need: ['mj:best_pungs', 1] },
     { id: 'mjrow3', cat: 'Mahjong', name: 'Win 3 hands in a row', need: ['mj:best_streak', 3] },
-    { id: 'mjfaan5', cat: 'Mahjong', name: 'Win a hand worth 5 or more faan', need: ['mj:best_faan', 5] }
+    { id: 'mjfaan5', cat: 'Mahjong', name: 'Win a hand worth 5 or more faan', need: ['mj:best_faan', 5] },
+    // Sudoku (times in seconds, check penalties included, as on the leaderboard)
+    { id: 'sueasy', cat: 'Sudoku', name: 'Beat easy', need: ['sudoku:easy:w', 1] },
+    { id: 'sunormal', cat: 'Sudoku', name: 'Beat normal', need: ['sudoku:normal:w', 1] },
+    { id: 'suhard', cat: 'Sudoku', name: 'Beat hard', need: ['sudoku:hard:w', 1] },
+    { id: 'sueasy5', cat: 'Sudoku', name: 'Beat easy in 5 minutes or less', need: ['sudoku:best_easy', 300, 'low'] },
+    { id: 'sunormal10', cat: 'Sudoku', name: 'Beat normal in 10 minutes or less', need: ['sudoku:best_normal', 600, 'low'] },
+    { id: 'suhard15', cat: 'Sudoku', name: 'Beat hard in 15 minutes or less', need: ['sudoku:best_hard', 900, 'low'] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -221,8 +228,8 @@
   //   'later' = not given out by anything yet: old default backgrounds kept for future achievements
   const UNLOCK = {
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
-    sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
-    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50', 19: 'ckjump3' },
+    sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50', 6: 'sunormal10', 7: 'sunormal10', 8: 'sunormal10' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50', 19: 'ckjump3', 20: 'suhard15' },
     nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank' },
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
@@ -244,7 +251,8 @@
     ccboard: { midnight: 'ccsix' },      // Chinese Checkers boards; wood is free
     c4board: { midnight: 'c4two' },      // Four in a Row boards; blue is free
     ckboard: { midnight: 'cksix' },      // Checkers boards; wood is free
-    mjset: { blue: 'mjhard', red: 'mjfaan5' }   // Mahjong table and tile backs together; green is free
+    mjset: { blue: 'mjhard', red: 'mjfaan5' },   // Mahjong table and tile backs together; green is free
+    suboard: { neon: 'sueasy5' }         // Sudoku boards; classic is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy

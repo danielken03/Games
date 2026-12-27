@@ -847,7 +847,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.43</span></p>
+  <p class="ver">Version <span class="notr">1.0.44</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1031,7 +1031,7 @@ let avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0},avSp=0,avShown=-1,avNc=0,avNf=0;
 // the username box shows the picked name colour (rainbow for the developer)
 function paintNameColor(){const el=$('suname'),c=Acct.ncOf({nc:avNc}),sh=Acct.NC_SHINE[avNc],ne=Acct.NC_NEON[avNc];
   el.classList.toggle('ncshine',!!sh);if(sh){el.style.setProperty('--m',sh[0]);el.style.setProperty('--g',sh[1])}
-  const op=sh&&Acct.shineStops(avNc,2);el.style.backgroundImage=op?`linear-gradient(100deg,${op})`:'';
+  const op=sh&&Acct.shineStops(avNc,2);el.style.backgroundImage=op?`linear-gradient(100deg,${op})`:'';el.style.webkitTextStroke=Acct.NC_EDGE[avNc]||'';
   const gr=Acct.NC_GRAD[avNc];el.classList.toggle('ncgrad',!!gr);if(gr)el.style.setProperty('--gr',gr);
   el.classList.toggle('ncrb',!!c.rainbow);el.style.fontFamily=(/font-family:([^;]+)/.exec(Acct.NF[avNf][1])||[])[1]||'';
   el.style.textShadow=ne?`0 0 .5em ${ne}99`:'';el.style.color=c.rainbow?'':c.color}
@@ -1078,7 +1078,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
 // parts that need an achievement (UNLOCK in ach.js); one already on your saved avatar stays open
 function avOpen(k,i){const id=(ACH.UNLOCK[k]||{})[i],p=Acct.profile;return !id||!!(p&&p.ach&&p.ach[id])||!!(p&&p.av>=100&&Acct.avDecode(p.av)[k]===i)}
 const nfOpen=i=>{const p=Acct.profile;return !i||!!(p&&(Math.floor(p.nc/100)===i||p.ach&&p.ach[ACH.UNLOCK.nf[i]]))},fontOpen=()=>Acct.NF.some((v,i)=>i&&nfOpen(i));
-const shirtsOpen=()=>avOpen('sh',1);
+const shirtsOpen=()=>Acct.AVX.SHIRT.some((v,i)=>i&&avOpen('sh',i));
 const anyOf=k=>{const n=Acct.AVX[k==='bg'?'BG':'SHIRT'].map((v,i)=>i).filter(i=>avOpen(k,i));return n[Math.floor(Math.random()*n.length)]};
 function avRandom(keepSkin){const X=Acct.AVX,r=n=>Math.floor(Math.random()*n);
   avCfg={st:r(X.STYLES.length),hc:r(X.HAIR.length),sk:keepSkin?avCfg.sk:r(X.SKIN.length),bg:anyOf('bg'),em:0,sh:anyOf('sh')};avSp=0}

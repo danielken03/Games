@@ -85,6 +85,21 @@ main{max-width:480px;margin:0 auto;padding:0 16px 40px}
 .notes span{display:grid;place-items:center}
 .notes span.hit{color:var(--accent)}
 .hidenotes .notes{visibility:hidden}
+/* Neon: black, with neon green for the board and its numbers, and neon blue for yours */
+.neon .grid,.nmini.neon{background:#11401a;border-color:#39ff14;box-shadow:0 0 14px rgba(57,255,20,.35)}
+.neon .grid::after{background:linear-gradient(90deg,transparent calc(33.333% - 1px),#39ff14 0 calc(33.333% + 1px),transparent 0 calc(66.667% - 1px),#39ff14 0 calc(66.667% + 1px),transparent 0),
+  linear-gradient(180deg,transparent calc(33.333% - 1px),#39ff14 0 calc(33.333% + 1px),transparent 0 calc(66.667% - 1px),#39ff14 0 calc(66.667% + 1px),transparent 0)}
+.neon .cell{background:#000;color:#21c8ff}.neon .cell.g{color:#39ff14}
+.neon .cell.peer{background:#0b1a0e}.neon .cell.same{background:#0a3344}
+.neon .cell.sel,.neon .cell.sel.g{background:#21c8ff;color:#000}
+.neon .cell.err{color:var(--danger);background:#3a1f22}.neon .cell.err.sel{color:#fff;background:#8a2a30}
+.neon .notes{color:#5f9a6c}.neon .notes span.hit{color:#21c8ff}.neon .cell.sel .notes,.neon .cell.sel .notes span.hit{color:#003246}
+.neon .num{color:#21c8ff}.neon.nm .num{color:#39ff14}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.boards button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.boards button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.nmini{width:96px;display:grid;grid-template-columns:repeat(3,1fr);gap:1px;background:#5a5a5a;border:2px solid #8a8a8a;border-radius:9px;overflow:hidden}
+.nmini .cell{font-size:1rem}
 .tools{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;margin:14px 0 10px}
 .tool{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px 4px;border:1px solid var(--line2);border-radius:14px;background:var(--surface);font-size:.72rem;font-weight:600;color:var(--muted);touch-action:none;user-select:none;-webkit-user-select:none}
 .tool svg{width:22px;height:22px;color:var(--ink)}
@@ -112,6 +127,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/times-lb.js"></script>
 </head>
@@ -134,6 +150,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       </div>
       <button class="btn" id="newgame" type="button">New Easy puzzle</button>
       <button class="btn ghost" id="resume" type="button" hidden>Continue</button>
+    </div>
+    <div class="panel" id="boardpanel" hidden>
+      <h2>Board</h2>
+      <div class="boards" id="boardpick" role="radiogroup" aria-label="Board"></div>
     </div>
     <div class="panel">
       <h2>Daily streak</h2>
@@ -239,8 +259,19 @@ function paintStreak(){const st=streak(),done=st.last===dayKey();
   $('streakn').textContent=st.cur+(st.cur===1?' day':' days');$('streakbest').textContent=st.best||0;
   $('streaknote').textContent=done?"Today's puzzle is done. See you tomorrow!":st.cur?'Solve a puzzle today to keep it going.':'Solve a puzzle today to start a streak.';
   document.querySelector('.streak').classList.toggle('on',st.cur>0)}
-paintStreak();
+paintMenu();paintStreak();
 $('lbbtn').onclick=()=>TimesLB.open('sudoku',diff);
+
+// ---------- boards: Classic is free, Neon comes with an achievement (UNLOCK in /ach.js) and only shows once unlocked ----------
+const BOARDS={classic:'Classic',neon:'Neon'};
+const boardOpen=k=>k==='classic'||!!(window.ACH&&ACH.UNLOCK.suboard&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.suboard[k]]);
+let boardSaved=store.get('sudoku-board')||'classic';
+function paintBoards(){const t=BOARDS[boardSaved]&&boardOpen(boardSaved)?boardSaved:'classic',have=Object.keys(BOARDS).filter(boardOpen);
+  $('game').classList.toggle('neon',t==='neon');$('boardpanel').hidden=have.length<2;if(have.length<2)return;
+  const mini=[[5,'g'],[3,''],['',''],[6,''],[8,'sel'],[1,'g'],['',''],[9,'g'],[7,'']].map(([v,c])=>`<span class="cell ${c}">${v}</span>`).join('');
+  $('boardpick').innerHTML=have.map(k=>`<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}"><span class="nmini${k==='neon'?' neon':''}" aria-hidden="true">${mini}</span><span>${BOARDS[k]}</span></button>`).join('')}
+$('boardpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;boardSaved=b.dataset.b;store.set('sudoku-board',boardSaved);paintBoards();const n=$('boardpick').querySelector(`[data-b="${boardSaved}"]`);if(n)n.focus()};
+paintBoards();if(window.Acct)Acct.on(paintBoards);
 
 // ---------- board ----------
 const gridEl=$('grid'),cells=[];
@@ -255,7 +286,7 @@ function newGame(d){
     s={diff:d,puzzle,solution,vals:puzzle.slice(),notes:Array(81).fill(0),elapsed:0,penalty:0,errs:[],history:[],done:false};startPlay()},30)}
 function startPlay(){
   $('solvedbar').hidden=true;$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('toast').textContent='';$('toast').className='toast';
-  $('lvl').textContent=DIFFS[s.diff].name;sel=s.vals.findIndex(v=>!v);notesMode=false;$('notes').setAttribute('aria-pressed','false');document.body.classList.remove('notesmode');
+  $('lvl').textContent=DIFFS[s.diff].name;sel=s.vals.findIndex(v=>!v);notesMode=false;$('notes').setAttribute('aria-pressed','false');document.body.classList.remove('notesmode');$('game').classList.remove('nm');
   last=performance.now();clearInterval(timer);timer=setInterval(tick,250);paint();save()}
 function tick(){const now=performance.now();if(!document.hidden&&s&&!s.done&&!$('game').hidden)s.elapsed+=(now-last)/1000;last=now;
   $('time').textContent=fmt(s.elapsed+s.penalty);$('pen').textContent=s.penalty?'+'+s.penalty+'s':'';if(Math.random()<.02)save()}
@@ -283,7 +314,7 @@ function input(d){
   if(s.vals.every((x,i)=>x===s.solution[i]))finish()}
 $('erase').onclick=()=>{if(!s||sel<0||s.puzzle[sel])return;if(!s.vals[sel]&&!s.notes[sel])return;s.history.push({i:sel,v:s.vals[sel],n:s.notes[sel],cl:[]});s.vals[sel]=0;s.notes[sel]=0;s.errs=s.errs.filter(i=>i!==sel);paint();save()};
 $('undo').onclick=()=>{if(!s||!s.history.length||s.done)return;const h=s.history.pop();s.vals[h.i]=h.v;s.notes[h.i]=h.n;for(const [j,n] of h.cl)s.notes[j]=n;sel=h.i;paint();save()};
-$('notes').onclick=()=>{notesMode=!notesMode;$('notes').setAttribute('aria-pressed',notesMode?'true':'false');document.body.classList.toggle('notesmode',notesMode);paint()};
+$('notes').onclick=()=>{notesMode=!notesMode;$('notes').setAttribute('aria-pressed',notesMode?'true':'false');document.body.classList.toggle('notesmode',notesMode);$('game').classList.toggle('nm',notesMode);paint()};
 // hold to hide notes
 const hn=$('hidenotes');
 const hide=on=>gridEl.classList.toggle('hidenotes',on);
