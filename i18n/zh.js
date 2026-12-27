@@ -1900,4 +1900,8 @@ window.LANG_DICT={
 "Roll doubles 3 times in one game":"一局中掷出 3 次对子",
 "Win a gammon":"以全胜赢一局",
 "Win in 2 directions at once":"一子同时连成两个方向获胜",
+"Jump 3 pieces in one move":"一步连吃 3 子",
+"Get 3 kings in one game":"一局中获得 3 个王",
+"Win with 6 or more pieces left":"剩 6 枚或更多棋子时获胜",
+"Opal":"欧泊色",
 };

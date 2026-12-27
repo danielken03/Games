@@ -176,6 +176,9 @@
     { id: 'ckwin5', cat: 'Checkers', name: 'Win 5 online games', need: ['ck:online:w', 5] },
     { id: 'ckrow3', cat: 'Checkers', name: 'Win 3 games in a row', need: ['ck:best_row', 3] },
     { id: 'ckhard', cat: 'Checkers', name: 'Beat a hard bot', need: ['ck:bot_hard:w', 1] },
+    { id: 'ckjump3', cat: 'Checkers', name: 'Jump 3 pieces in one move', need: ['ck:best_jump', 3] },
+    { id: 'ckking3', cat: 'Checkers', name: 'Get 3 kings in one game', need: ['ck:best_kings', 3] },
+    { id: 'cksix', cat: 'Checkers', name: 'Win with 6 or more pieces left', need: ['ck:best_left', 6] },
     // Chess (feats in tools/chess_parts.py; private games of 1 day a move count as online)
     { id: 'chwin5', cat: 'Chess', name: 'Win 5 online games', need: ['chess:online:w', 5] },
     { id: 'chhard', cat: 'Chess', name: 'Beat a hard bot', need: ['chess:bot_hard:w', 1] },
@@ -209,7 +212,7 @@
   const UNLOCK = {
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
-    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50', 19: 'ckjump3' },
     nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank' },
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
@@ -229,7 +232,8 @@
     carboard: { midnight: 'caqueen' },   // Carrom boards; wood is free
     chboard: { midnight: 'chhard' },     // Chess boards; wood is free
     ccboard: { midnight: 'ccsix' },      // Chinese Checkers boards; wood is free
-    c4board: { midnight: 'c4two' }       // Four in a Row boards; blue is free
+    c4board: { midnight: 'c4two' },      // Four in a Row boards; blue is free
+    ckboard: { midnight: 'cksix' }       // Checkers boards; wood is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
