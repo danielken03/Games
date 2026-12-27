@@ -150,7 +150,7 @@ async function token(){
 A.token=token;
 async function api(op,body){const t=await token();if(!t)throw new Error('Please sign in first.');
   const r=await fetch('/api/account',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op,token:t},body||{}))});
-  const j=await r.json().catch(()=>({}));if(!r.ok)throw new Error(j.error||'Something went wrong. Try again.');if(j.fresh&&j.fresh.length)achNew(j.fresh,op);return j}
+  const j=await r.json().catch(()=>({}));if(!r.ok)throw Object.assign(new Error(j.error||'Something went wrong. Try again.'),{status:r.status});if(j.fresh&&j.fresh.length)achNew(j.fresh,op);return j}
 A.api=api;
 
 async function refresh(){
@@ -228,23 +228,26 @@ A.oppLeft=()=>{if(!cur)return;const n=cur.n,gk=(cur.api.match(/\/api\/([a-z0-9]+
 // ---------- stats ----------
 A.record=(game,key,r)=>{if(key==='online'&&cur){report({n:cur.n,r});cur.n++}if(!A.signedIn)return;const f=game+':'+key+':'+r;
   if(offline()){A.later('record',{game,key,r});if(A.stats)A.stats[f]=(+A.stats[f]||0)+1;return}
-  api('record',{game,key,r}).then(()=>{if(A.stats)A.stats[f]=(+A.stats[f]||0)+1}).catch(e=>{if(offline(e))A.later('record',{game,key,r})})};
+  api('record',{game,key,r}).then(()=>{if(A.stats)A.stats[f]=(+A.stats[f]||0)+1}).catch(e=>{if(again(e))A.later('record',{game,key,r})})};
 A.best=async(game,key,v,low)=>{if(!A.signedIn)return null;
   if(offline()){A.later('best',{game,key,v,low:!!low});return null}
-  try{const j=await api('best',{game,key,v,low:!!low});if(A.stats)A.stats[game+':best_'+key]=j.best;return j}catch(e){if(offline(e))A.later('best',{game,key,v,low:!!low});return null}};
+  try{const j=await api('best',{game,key,v,low:!!low});if(A.stats)A.stats[game+':best_'+key]=j.best;return j}catch(e){if(again(e))A.later('best',{game,key,v,low:!!low});return null}};
 
 // ---------- offline ----------
 // no connection: stats and leaderboard times wait here and go out once we're back online
 const offline=e=>!navigator.onLine||(e instanceof TypeError);
 A.offline=()=>!navigator.onLine;
-A.later=(kind,body)=>{const q=LS.get('games-outbox')||[];q.push({kind,body});LS.set('games-outbox',q.slice(-200))};
+// worth sending again: no connection, no answer, or the server or the sign-in had a hiccup (a refusal like "bad stat" isn't)
+const again=e=>offline(e)||!e.status||e.status>=500||e.status===401||e.status===408||e.status===429;
+let retryT=0;const retrySoon=ms=>{clearTimeout(retryT);retryT=setTimeout(flush,ms)};
+A.later=(kind,body)=>{const q=LS.get('games-outbox')||[];q.push({kind,body});LS.set('games-outbox',q.slice(-200));retrySoon(4000)};
 let flushing=false;
 async function flush(){
   const q=LS.get('games-outbox');if(flushing||!q||!q.length||!A.signedIn||!navigator.onLine)return;flushing=true;
   try{while(true){const list=LS.get('games-outbox')||[];if(!list.length)break;const it=list[0];
     try{if(it.kind==='times'){const t=await token();if(!t)break;const r=await ofetch('/api/times',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({token:t},it.body))});if(!r.ok&&r.status>=500)break}
       else await api(it.kind,it.body)}
-    catch(e){if(offline(e))break}           // still no connection: try again later; any other error drops it
+    catch(e){if(again(e)){if(navigator.onLine)retrySoon(20000);break}}   // try again later; a refusal drops it
     LS.set('games-outbox',(LS.get('games-outbox')||[]).slice(1))}}
   finally{flushing=false}
   if(A.signedIn)refresh().catch(()=>{})}

@@ -1972,4 +1972,12 @@ window.LANG_DICT={
 "Blue table and tile backs":"蓝色牌桌和牌背",
 "Red velvet table and red tile backs":"红丝绒牌桌和红色牌背",
 "Neon board":"霓虹棋盘",
+"Give an achievement":"赠送成就",
+"Type the player's username. You don't have to be friends.":"输入玩家的用户名。不需要是好友。",
+"Find":"查找",
+"Tap one to give it. Tap a given one to take it back.":"点一个成就来赠送。点已赠送的可以收回。",
+"Give it":"赠送",
+"Take it back":"收回",
+"No such achievement.":"没有这个成就。",
+"They earned that one, so it stays.":"这是对方自己获得的，不能收回。",
 };
