@@ -166,7 +166,12 @@
     { id: 'dab4p', cat: 'Dots and Boxes', name: 'Win a 4 player game', need: ['dab:best_four', 1] },
     { id: 'dabhard', cat: 'Dots and Boxes', name: 'Beat a hard bot', need: ['dab:bot_hard:w', 1] },
     { id: 'dab25', cat: 'Dots and Boxes', name: 'Win with 25 or more boxes', need: ['dab:best_boxes', 25] },
-    { id: 'dab15', cat: 'Dots and Boxes', name: 'Claim 15 boxes in one turn', need: ['dab:best_run', 15] }
+    { id: 'dab15', cat: 'Dots and Boxes', name: 'Claim 15 boxes in one turn', need: ['dab:best_run', 15] },
+    // Carrom (tools/carrom_parts.py, judge(): shots where the striker goes in never count)
+    { id: 'cawin5', cat: 'Carrom', name: 'Win 5 online games', need: ['carrom:online:w', 5] },
+    { id: 'cahard', cat: 'Carrom', name: 'Beat a hard bot', need: ['carrom:bot_hard:w', 1] },
+    { id: 'ca5', cat: 'Carrom', name: 'Pocket 5 coins in one turn', need: ['carrom:best_run', 5] },
+    { id: 'caqueen', cat: 'Carrom', name: 'Pocket and cover the queen in one shot', need: ['carrom:best_queen', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -191,7 +196,8 @@
     gback: { 1: 'gf7' },                 // Go Fish card backs: 0 red pattern (free), 1 goldfish
     gincard: { 1: 'gihard', 2: 'gibig' }, // Gin Rummy cards: 0 classic (free), 1 red velvet back, 2 golden cards (back and faces)
     manboard: { midnight: 'mahard' },    // Mancala boards; wood is free
-    ffframe: { 1: 'ffquick' }            // Face Finder frames: 0 classic (free), 1 gold
+    ffframe: { 1: 'ffquick' },           // Face Finder frames: 0 classic (free), 1 gold
+    carboard: { midnight: 'caqueen' }    // Carrom boards; wood is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy

@@ -4,8 +4,18 @@ CSS = C.CSS + r'''
 main{max-width:560px}
 .cwrap{display:flex;justify-content:center;margin:0 auto;touch-action:none;user-select:none;-webkit-user-select:none}
 #board{display:block;touch-action:none;border-radius:16px}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.boards button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.boards button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}.boards canvas{width:96px;height:96px;border-radius:8px;display:block}
 .cnt{display:inline-flex;align-items:center;gap:4px}
 .cnt i{width:10px;height:10px;border-radius:50%;display:inline-block;box-shadow:inset 0 0 0 1.5px rgba(0,0,0,.35)}
+'''
+
+# only what's unlocked shows up (owner's rule), so the panel is hidden for a new player
+BOARD_PANEL = r'''    <div class="panel" id="boardpanel" hidden>
+      <h2>Board</h2>
+      <div class="boards" id="boardpick" role="radiogroup" aria-label="Board"></div>
+    </div>
 '''
 
 GAME_HTML = C.GAME_TOP + r'''    <div class="cwrap" id="cwrap"><canvas id="board" aria-label="Carrom board"></canvas></div>
@@ -66,29 +76,43 @@ addEventListener('resize',()=>{if(g){sizeBoard();render()}});
 // you always sit at the bottom: player B sees the board turned around
 const flipV=()=>g&&g.me==='B';
 const vx=(x,y)=>((flipV()?W-x:x)+RAIL)*S*dpr,vy=(x,y)=>((flipV()?W-y:y)+RAIL)*S*dpr;
-function drawBg(){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d'),k=S*dpr,T=(W+2*RAIL)*k;
+// boards: Wood is free, Midnight (black with white lines) comes with an achievement (UNLOCK in /ach.js) and only shows once unlocked. Each player sees their own
+const BOARDS={wood:'Wood',midnight:'Midnight'};
+const boardOpen=k=>k==='wood'||!!(window.ACH&&ACH.UNLOCK.carboard&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.carboard[k]]);
+let boardSaved='wood',bdNow='wood';try{boardSaved=localStorage.getItem('carrom-board')||'wood'}catch(e){}
+const myBoard=()=>BOARDS[boardSaved]&&boardOpen(boardSaved)?boardSaved:'wood';
+function paintBoards(){const t=myBoard(),have=Object.keys(BOARDS).filter(boardOpen);if(t!==bdNow){bdNow=t;bgCanvas=null}$('boardpanel').hidden=have.length<2;if(have.length<2)return;
+  $('boardpick').innerHTML=have.map(k=>`<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}"><canvas width="288" height="288"></canvas><span>${BOARDS[k]}</span></button>`).join('');
+  // the small pictures are the real boards, drawn small
+  const keep=[S,dpr,bdNow,ctx,cv.width,cv.height];
+  for(const b of $('boardpick').querySelectorAll('button')){const c=b.querySelector('canvas');dpr=2;S=144/(W+2*RAIL);bdNow=b.dataset.b;const im=drawBg(288);c.getContext('2d').drawImage(im,0,0,288,288)}
+  [S,dpr,bdNow]=keep}
+$('boardpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;boardSaved=b.dataset.b;try{localStorage.setItem('carrom-board',boardSaved)}catch(x){}paintBoards();const n=$('boardpick').querySelector(`[data-b="${boardSaved}"]`);if(n)n.focus()};
+function drawBg(size){const c=document.createElement('canvas');c.width=size||cv.width;c.height=size||cv.height;const x=c.getContext('2d'),k=S*dpr,T=(W+2*RAIL)*k,N=bdNow==='midnight';
   // frame: dark wood
   const fr=x.createLinearGradient(0,0,T,T);fr.addColorStop(0,'#4f2f18');fr.addColorStop(.5,'#5f3a1f');fr.addColorStop(1,'#43280f');
   x.fillStyle=fr;x.beginPath();x.roundRect(0,0,T,T,16*dpr);x.fill();
-  x.strokeStyle='rgba(255,255,255,.07)';x.lineWidth=2*dpr;x.beginPath();x.roundRect(6*dpr,6*dpr,T-12*dpr,T-12*dpr,12*dpr);x.stroke();
+  if(N){x.fillStyle='#000';x.beginPath();x.roundRect(0,0,T,T,16*dpr);x.fill()}
+  x.strokeStyle=N?'#e9e9e9':'rgba(255,255,255,.07)';x.lineWidth=(N?1.6:2)*dpr;x.beginPath();x.roundRect(6*dpr,6*dpr,T-12*dpr,T-12*dpr,12*dpr);x.stroke();
   // playing surface: light wood with a little grain (always the same grain)
   const o=RAIL*k,s=W*k;const sf=x.createLinearGradient(o,o,o+s,o+s);sf.addColorStop(0,'#ecd3a1');sf.addColorStop(1,'#dcb87d');x.fillStyle=sf;x.fillRect(o,o,s,s);
+  if(N){x.fillStyle='#000';x.fillRect(o,o,s,s)}
   let seed=7;const r=()=>(seed=(seed*16807)%2147483647)/2147483647;
   x.save();x.beginPath();x.rect(o,o,s,s);x.clip();
-  for(let i=0;i<70;i++){const yy=o+r()*s;x.strokeStyle=`rgba(120,80,35,${.05+r()*.07})`;x.lineWidth=(.6+r()*1.4)*dpr;x.beginPath();x.moveTo(o,yy);
+  if(!N)for(let i=0;i<70;i++){const yy=o+r()*s;x.strokeStyle=`rgba(120,80,35,${.05+r()*.07})`;x.lineWidth=(.6+r()*1.4)*dpr;x.beginPath();x.moveTo(o,yy);
     x.bezierCurveTo(o+s*.3,yy+(r()-.5)*14*k,o+s*.7,yy+(r()-.5)*14*k,o+s,yy+(r()-.5)*8*k);x.stroke()}
   x.restore();
-  x.strokeStyle='rgba(0,0,0,.35)';x.lineWidth=3*dpr;x.strokeRect(o,o,s,s);
-  const P=(px,py)=>[o+px*k,o+py*k];const line='#1d1712',red='#b8312b';
+  x.strokeStyle=N?'#e9e9e9':'rgba(0,0,0,.35)';x.lineWidth=(N?1.6:3)*dpr;x.strokeRect(o,o,s,s);
+  const P=(px,py)=>[o+px*k,o+py*k];const line=N?'#e9e9e9':'#1d1712',red=N?'#d5343c':'#b8312b';
   // pockets
-  for(const [px,py] of POCKETS){const [a,b]=P(px,py);x.fillStyle='#121212';x.beginPath();x.arc(a,b,PR*k,0,7);x.fill();x.strokeStyle='#2c1b0d';x.lineWidth=2.5*dpr;x.stroke()}
+  for(const [px,py] of POCKETS){const [a,b]=P(px,py);x.fillStyle='#121212';x.beginPath();x.arc(a,b,PR*k,0,7);x.fill();x.strokeStyle=N?'#e9e9e9':'#2c1b0d';x.lineWidth=(N?1.6:2.5)*dpr;x.stroke()}
   // baselines on all four sides: two lines with a red circle at each end
   x.lineWidth=1.6*dpr;
   for(let side=0;side<4;side++){x.save();x.translate(o+s/2,o+s/2);x.rotate(side*Math.PI/2);x.translate(-s/2,-s/2);
     const y1=(W-BASE_IN)*k,y2=(W-BASE_IN-BASE_GAP)*k,xa=BX0*k,xb=BX1*k,cr=BASE_GAP/2*k;
     x.strokeStyle=line;x.beginPath();x.moveTo(xa,y1);x.lineTo(xb,y1);x.moveTo(xa,y2);x.lineTo(xb,y2);x.stroke();
     for(const cx of [xa,xb]){x.fillStyle=red;x.beginPath();x.arc(cx,(y1+y2)/2,cr,0,7);x.fill();x.strokeStyle=line;x.stroke();
-      x.fillStyle='#ecd3a1';x.beginPath();x.arc(cx,(y1+y2)/2,cr*.35,0,7);x.fill()}
+      x.fillStyle=N?'#000':'#ecd3a1';x.beginPath();x.arc(cx,(y1+y2)/2,cr*.35,0,7);x.fill()}
     // the corner arrow, pointing from the pocket toward the middle
     const a0=60*k,a1=232*k;x.beginPath();x.moveTo(a0,s-a0);x.lineTo(a1,s-a1);x.stroke();
     x.beginPath();x.moveTo(a1,s-a1);x.lineTo(a1-10*k,s-a1+2*k);x.moveTo(a1,s-a1);x.lineTo(a1-2*k,s-a1+10*k);x.stroke();
@@ -99,7 +123,7 @@ function drawBg(){const c=document.createElement('canvas');c.width=cv.width;c.he
   x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2,rr=(i%2?28:74)*k;x.lineTo(mx+Math.cos(a)*rr,my+Math.sin(a)*rr)}x.closePath();
   x.fillStyle=red;x.fill();x.stroke();
   x.beginPath();for(let i=0;i<16;i++){const a=i*Math.PI/8-Math.PI/2+Math.PI/8,rr=(i%2?20:46)*k;x.lineTo(mx+Math.cos(a)*rr,my+Math.sin(a)*rr)}x.closePath();
-  x.fillStyle='#1d1712';x.fill();
+  x.fillStyle=N?'#000':'#1d1712';x.fill();if(N){x.strokeStyle=line;x.stroke()}
   x.fillStyle=red;x.beginPath();x.arc(mx,my,CR*k,0,7);x.fill();x.stroke();
   return c}
 function drawPiece(b,ghost){const k=S*dpr,r=rad(b)*k,X=vx(b.x,b.y),Y=vy(b.x,b.y);
@@ -109,6 +133,7 @@ function drawPiece(b,ghost){const k=S*dpr,r=rad(b)*k,X=vx(b.x,b.y),Y=vy(b.x,b.y)
   ctx.globalAlpha=ghost?.45:1;ctx.fillStyle=gr;ctx.beginPath();ctx.arc(X,Y,r,0,7);ctx.fill();
   ctx.strokeStyle=b.k==='w'?'rgba(150,120,70,.55)':b.k==='b'?'rgba(255,255,255,.14)':b.k==='q'?'rgba(90,0,0,.45)':'rgba(60,90,160,.6)';
   ctx.lineWidth=1.4*dpr;ctx.beginPath();ctx.arc(X,Y,r*.68,0,7);ctx.stroke();ctx.beginPath();ctx.arc(X,Y,r*.36,0,7);ctx.stroke();
+  if(b.k==='b'&&bdNow==='midnight'){ctx.strokeStyle='#e9e9e9';ctx.lineWidth=1.3*dpr;ctx.beginPath();ctx.arc(X,Y,r-.7*dpr,0,7);ctx.stroke()}
   if(b.k==='s'){ctx.strokeStyle='rgba(60,90,160,.85)';ctx.lineWidth=2.2*dpr;ctx.beginPath();ctx.arc(X,Y,r*.86,0,7);ctx.stroke()}
   ctx.globalAlpha=1}
 function render(){
@@ -136,10 +161,12 @@ function guide(st,ang){const dx=Math.cos(ang),dy=Math.sin(ang);let best=1e9,coin
   return {x:st.x+dx*best,y:st.y+dy*best,coin}}
 
 // ---------- players and rules ----------
+// for achievements
+function reach(k,v){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('carrom',k,v)}
 // "A" is white and sits at the bottom (you against a bot; online, whoever made the match). "B" is black, at the top.
 function newRound(){
   g.me=g.mode==='bot'||g.seat==='a'?'A':'B';
-  Object.assign(g,{pieces:setup(),turn:g.round%2===1?'A':'B',queen:null,queenPend:null,over:false,busy:false,myRe:false,oppRe:false,angle:0,pull:0,note:''});
+  Object.assign(g,{pieces:setup(),turn:g.round%2===1?'A':'B',queen:null,queenPend:null,over:false,busy:false,myRe:false,oppRe:false,angle:0,pull:0,note:'',run:0});
   $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   $('mkme').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(g.me)]}" stroke="#777" stroke-width="4"/>`;$('mkopp').innerHTML=`<circle cx="50" cy="50" r="40" fill="${COLOR[colorOf(otherP(g.me))]}" stroke="#777" stroke-width="4"/>`;
   sizeBoard();startTurn()}
@@ -181,6 +208,10 @@ function judge(p,ev){
   else if(g.queenPend===p){if(ownIn.length){g.queen=p;note=who+' covered the queen!'}else{toCenter(queenPiece);note='The queen wasn\'t covered and goes back to the middle.'}g.queenPend=null}
   // a colour can't be finished while the queen is still out there
   for(const k of [mine,theirs])if(!left(k)&&g.queen==null){const b=pot.filter(x=>x.k===k).pop()||g.pieces.find(x=>!x.in&&x.k===k);if(b){toCenter(b);note+=' The queen has to go in first, so that coin comes back.';if(k===mine)keep=false}}
+  // own coins that went in and stayed in, added up over the turn (g.run)
+  g.run=foul?0:(g.run||0)+ownIn.filter(b=>!b.in).length;
+  if(p===g.me&&!foul){if(g.run>=5)reach('run',g.run);if(queenIn&&ownIn.length)reach('queen',1)}
+  if(!keep)g.run=0;
   if(g.queen!=null){if(!left(mine))return {end:p,why:p===g.me?'You cleared all your coins!':who+' cleared all their coins.'};
     if(!left(theirs))return {end:otherP(p),why:'The last '+(theirs==='w'?'white':'black')+' coin went in.'}}
   g.note=note.trim();return {next:keep?p:otherP(p)}}
@@ -256,6 +287,9 @@ function botTurn(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if
     g.pull=k>steps?Math.min(s.p,(k-steps)/14*s.p):0;render();if(k<steps+16){setTimeout(anim,30);return}
     g.botAim=false;g.pull=0;g.angle=s.a;st.x=s.x;shoot(p,s)};
   anim()},700)}
+paintBoards();if(window.Acct&&Acct.on)Acct.on(()=>{paintBoards();if(g&&!g.busy)render()});
+// local tests only
+if(location.hostname==='localhost'&&/[?&]cartest/.test(location.search))window.__car={g:()=>g,simulate,judge,myShot,startTurn,render};
 '''
 
 ICON = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="6" y="6" width="52" height="52" rx="6" fill="#55331b"/><rect x="11" y="11" width="42" height="42" fill="#e6c88f"/><g fill="#121212"><circle cx="14" cy="14" r="3"/><circle cx="50" cy="14" r="3"/><circle cx="14" cy="50" r="3"/><circle cx="50" cy="50" r="3"/></g><path d="M32 22L34.3 27.7L40 26L36.6 30.9L42 32L36.6 33.1L40 38L34.3 36.3L32 42L29.7 36.3L24 38L27.4 33.1L22 32L27.4 30.9L24 26L29.7 27.7Z" fill="#b8312b"/><circle cx="32" cy="32" r="3.4" fill="#c8323a" stroke="#1d1712" stroke-width=".8"/><circle cx="25" cy="31" r="3" fill="#efe4cc"/><circle cx="39" cy="33" r="3" fill="#2b2522"/><circle cx="32" cy="47" r="4" fill="#f4f1ea" stroke="#3c5aa0" stroke-width="1"/></svg>'''

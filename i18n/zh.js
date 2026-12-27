@@ -1889,4 +1889,6 @@ window.LANG_DICT={
 "Win a 4 player game":"赢一局 4 人对局",
 "Win with 25 or more boxes":"以 25 个或更多格子获胜",
 "Claim 15 boxes in one turn":"一轮占领 15 个格子",
+"Pocket 5 coins in one turn":"一轮打进 5 枚棋子",
+"Pocket and cover the queen in one shot":"一击打进皇后并护住",
 };
