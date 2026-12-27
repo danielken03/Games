@@ -1624,6 +1624,8 @@ window.LANG_DICT={
 "Name color":"名字颜色",
 "Orange":"橙色",
 "Rainbow":"彩虹",
+"Developer's 小公主":"开发者的小公主",
+"Let them use the 小公主 avatar":"允许对方使用小公主头像",
 "is inviting you to play":"邀请你一起玩",
 "Please navigate to the account settings menu to make your own avatar!":"请前往账户设置，制作你自己的头像！",
 "Your private games":"你的私人对局",
