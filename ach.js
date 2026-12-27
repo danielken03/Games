@@ -196,7 +196,11 @@
     // Four in a Row (endRound() in connect4/index.html)
     { id: 'c4win5', cat: 'Four in a Row', name: 'Win 5 online games', need: ['c4:online:w', 5] },
     { id: 'c4hard', cat: 'Four in a Row', name: 'Beat a hard bot', need: ['c4:bot_hard:w', 1] },
-    { id: 'c4two', cat: 'Four in a Row', name: 'Win in 2 directions at once', need: ['c4:best_two', 1] }
+    { id: 'c4two', cat: 'Four in a Row', name: 'Win in 2 directions at once', need: ['c4:best_two', 1] },
+    // Tic Tac Toe (wins in a row: winRow() in lib/ach.js)
+    { id: 'tttwin5', cat: 'Tic Tac Toe', name: 'Win 5 online games', need: ['ttt:online:w', 5] },
+    { id: 'tttrow3', cat: 'Tic Tac Toe', name: 'Win 3 games in a row', need: ['ttt:best_row', 3] },
+    { id: 'ttthard', cat: 'Tic Tac Toe', name: 'Beat a hard bot', need: ['ttt:bot_hard:w', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
