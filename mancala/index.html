@@ -111,6 +111,16 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);padding:0;font-size:1.2rem}
 .ai{padding:10px 12px;border-radius:12px;background:var(--bg);border:1px solid var(--line);font-size:.85rem}
 
+.wood.midnight{background:#000;box-shadow:inset 0 0 0 2px #e9e9e9,0 14px 40px rgba(0,0,0,.6)}
+.midnight .pit{background:#000;box-shadow:inset 0 0 0 1.5px #e9e9e9}
+.midnight .pit.can{box-shadow:inset 0 0 0 1.5px #e9e9e9,0 0 0 3px rgba(255,209,102,.8)}
+.midnight .pit.can:hover{box-shadow:inset 0 0 0 1.5px #e9e9e9,0 0 0 3px var(--accent)}
+.midnight .pit.hl{box-shadow:inset 0 0 0 1.5px #fff,0 0 0 3px #7fd3ff}
+.midnight .pit.cap{box-shadow:inset 0 0 0 1.5px #ff6b6b,0 0 0 3px #ff6b6b}
+.midnight .store .n{background:#000;color:#fff}.midnight .mb{filter:saturate(1.35) brightness(1.12)}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.boards button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.boards button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}.boards svg{width:100%;max-width:130px;height:auto;display:block}
 .mb.drop{animation:drop .32s cubic-bezier(.3,1.6,.5,1) both}
 @keyframes drop{0%{transform:translate(-50%,-190%) scale(1.15);opacity:.6}60%{transform:translate(-50%,-38%) scale(.95);opacity:1}100%{transform:translate(-50%,-50%)}}
 /* the handful of stones that travels around the board during a move */
@@ -122,6 +132,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -166,6 +177,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
         <button class="btn ghost" id="cancel" type="button">Cancel</button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="boardpanel" hidden>
+      <h2>Board</h2>
+      <div class="boards" id="boardpick" role="radiogroup" aria-label="Board"></div>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
@@ -305,6 +320,18 @@ function play(board,i,who){
 const legal=(b,w)=>[0,1,2,3,4,5].map(k=>w==='A'?k:k+7).filter(p=>b[p]>0);
 let g=null;
 const boardEl=$('board');
+// boards: Wood is free, Midnight comes with an achievement (UNLOCK in /ach.js) and only shows once unlocked. Each player sees their own
+const BOARDS={wood:['Wood','#8a5a30','none','#3a200e'],midnight:['Midnight','#000','#e9e9e9','#000']};
+const boardOpen=k=>k==='wood'||!!(window.ACH&&ACH.UNLOCK.manboard&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.manboard[k]]);
+let boardSaved='wood';try{boardSaved=localStorage.getItem('man-board')||'wood'}catch(e){}
+const myBoard=()=>BOARDS[boardSaved]&&boardOpen(boardSaved)?boardSaved:'wood';
+function paintBoards(){const t=myBoard(),have=Object.keys(BOARDS).filter(boardOpen);boardEl.classList.toggle('midnight',t==='midnight');$('boardpanel').hidden=have.length<2;
+  const pic=([,bg,ln,pit])=>`<svg viewBox="0 0 120 56" aria-hidden="true"><rect x="1" y="1" width="118" height="54" rx="14" fill="${bg}" stroke="${ln}" stroke-width="1.5"/>${[[16,28,9,20],...[36,52,68,84].flatMap(x=>[[x,17,7,7],[x,39,7,7]]),[104,28,9,20]].map(([x,y,a,b])=>`<rect x="${x-a}" y="${y-b}" width="${a*2}" height="${b*2}" rx="${a}" fill="${pit}" stroke="${ln}"/>`).join('')}${[[34,16,0],[38,19,1],[52,39,2],[68,15,3],[66,19,4],[70,19,5],[84,40,6],[16,22,2],[14,27,3],[18,28,0],[104,30,1]].map(([x,y,c])=>`<circle cx="${x}" cy="${y}" r="2.2" fill="${MARBLE[c]}"/>`).join('')}</svg>`;
+  $('boardpick').innerHTML=have.map(k=>`<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}">${pic(BOARDS[k])}<span>${BOARDS[k][0]}</span></button>`).join('')}
+$('boardpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;boardSaved=b.dataset.b;try{localStorage.setItem('man-board',boardSaved)}catch(x){}paintBoards();const n=$('boardpick').querySelector(`[data-b="${boardSaved}"]`);if(n)n.focus()};
+paintBoards();if(window.Acct&&Acct.on)Acct.on(paintBoards);
+// for achievements
+function reach(k,v){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('man',k,v)}
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
 function startNet(j){window.__oppAv=j.opp&&j.opp.av;window.__oppNc=j.opp&&j.opp.nc;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
@@ -316,7 +343,7 @@ $('leave2').onclick=leaveGame;
 function newRound(){
   const aFirst=g.round%2===1;
   g.me=g.mode==='bot'?(aFirst?'A':'B'):((g.seat==='a')===aFirst?'A':'B');
-  g.b=Array(14).fill(SEEDS);g.b[6]=0;g.b[13]=0;g.turn='A';g.over=false;g.busy=false;g.myRe=false;g.oppRe=false;
+  g.b=Array(14).fill(SEEDS);g.b[6]=0;g.b[13]=0;g.turn='A';g.run=null;g.over=false;g.busy=false;g.myRe=false;g.oppRe=false;
   buildBoard();$('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
   render();if(g.mode==='bot'&&g.turn!==g.me)botMove()}
 // board layout from my side (stones travel counterclockwise): my pits go up the right column into my store at the top,
@@ -389,6 +416,9 @@ function move(i,who){
     if(k<n){const p=r.path[k++];handAt(hand,p,true);
       setTimeout(()=>{if(g!==gg){hand.remove();return}b[p]++;left--;fill();g.b=b.slice();render(p,null,p);blip(380+p*14,.05,'sine',.05);setTimeout(step,rest)},travel);return}
     hand.remove();g.b=r.b;g.busy=false;
+    // moves in this turn so far (g.run), and the stones in a capture: the ones across plus the one that landed
+    g.run=g.run&&g.run.who===who?{who,n:g.run.n+1}:{who,n:1};if(who===g.me){if(g.run.n>=5)reach('run',g.run.n);if(r.cap&&b[r.cap.from]+1>=10)reach('cap',b[r.cap.from]+1)}
+    if(!r.extra)g.run=null;
     if(r.cap){render(null,r.cap);blip(700,.16,'triangle',.08);setTimeout(()=>{if(g===gg)render()},700)}
     if(r.over){endRound();return}
     if(!r.extra)g.turn=other(who);else blip(820,.1,'triangle',.06);
@@ -400,6 +430,7 @@ function tap(i){if(!g||g.over||g.busy||g.turn!==g.me)return;
 function endRound(){
   g.over=true;render();const me=g.b[storeOf(g.me)],opp=g.b[storeOf(other(g.me))],st=$('status');
   if(window.Acct)Acct.record('man',g.mode==='bot'?'bot_'+g.level:'online',me===opp?'d':me>opp?'w':'l');
+  if(me>opp&&me>=35)reach('win',me);
   if(me===opp)st.textContent=`Draw, ${me} to ${opp}`;
   else if(me>opp){g.wins.me++;st.textContent=`You win, ${me} to ${opp}!`;st.className='status win';blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot wins, ':g.oppName+' wins, ')+`${opp} to ${me}`;st.className='status lose';blip(200,.4,'sawtooth',.06)}
@@ -420,7 +451,7 @@ function onMessage(m){
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 function drain(){if(!g||!queue.length)return;if(g.busy){setTimeout(drain,150);return}const i=queue.shift();move(i,other(g.me));if(queue.length)setTimeout(drain,150)}
 // rejoin: the pits and stores as they were (saved only between moves)
-function gameSnap(){if(!g||g.busy||queue.length)return null;return {round:g.round,wins:g.wins,me:g.me,b:g.b,turn:g.turn,over:g.over,myRe:g.myRe,oppRe:g.oppRe,oppLeft:!!g.oppLeft,ui:uiSnap()}}
+function gameSnap(){if(!g||g.busy||queue.length)return null;return {round:g.round,wins:g.wins,me:g.me,b:g.b,turn:g.turn,run:g.run||null,over:g.over,myRe:g.myRe,oppRe:g.oppRe,oppLeft:!!g.oppLeft,ui:uiSnap()}}
 function gameRestore(o){const ui=o.ui;Object.assign(g,o);delete g.ui;g.busy=false;buildBoard();render();uiRestore(ui)}
 function gameReplayOwn(m){if(m.t==='move'&&m.r===g.round)move(m.i,g.me);else if(m.t==='rematch')rjRematch(m)}
 
@@ -516,6 +547,8 @@ $('leave2').addEventListener('click',()=>{if(window.Rejoin&&Rejoin.botEnd)Rejoin
 (()=>{if(!botOK()||g)return;const d=Rejoin.botLoad(GAME);if(!d)return;
   g={mode:'bot',level:d.level,oppName:d.oppName,round:d.round||1};if(d.wins)g.wins=d.wins;if(d.score)g.score=d.score;if(d.game)g.game=d.game;
   try{if(typeof botPrep==='function')botPrep(d.s);showGame();gameRestore(d.s);botKick()}catch(e){console.error(e);Rejoin.botEnd(GAME);location.reload()}})();
+// local tests only
+if(location.hostname==='localhost'&&/[?&]mantest/.test(location.search))window.__man={g:()=>g,tap,move,render};
 })();
 </script>
 </body>

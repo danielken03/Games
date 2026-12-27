@@ -147,7 +147,14 @@
     { id: 'giunder', cat: 'Gin Rummy', name: 'Undercut your opponent', need: ['gin:best_under', 1] },
     { id: 'gi50', cat: 'Gin Rummy', name: 'Score 50 points in one hand', need: ['gin:best_hand', 50] },
     { id: 'giclean', cat: 'Gin Rummy', name: 'Win a game without losing a hand', need: ['gin:best_clean', 1] },
-    { id: 'gibig', cat: 'Gin Rummy', name: 'Get a Big Gin', need: ['gin:best_big', 1] }
+    { id: 'gibig', cat: 'Gin Rummy', name: 'Get a Big Gin', need: ['gin:best_big', 1] },
+    // Mancala (mancala/index.html: most stones in one capture, most moves in one turn, stones in your store in a win)
+    { id: 'ma10', cat: 'Mancala', name: 'Play 10 games', need: [/^man:(online|bot_\w+):[wld]$/, 10] },
+    { id: 'mawin5', cat: 'Mancala', name: 'Win 5 online games', need: ['man:online:w', 5] },
+    { id: 'mahard', cat: 'Mancala', name: 'Beat a hard bot', need: ['man:bot_hard:w', 1] },
+    { id: 'macap10', cat: 'Mancala', name: 'Capture 10 stones in one move', need: ['man:best_cap', 10] },
+    { id: 'ma5', cat: 'Mancala', name: 'Go 5 times in a row', need: ['man:best_run', 5] },
+    { id: 'ma35', cat: 'Mancala', name: 'Win with 35 or more stones', need: ['man:best_win', 35] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -170,7 +177,8 @@
     wtile: { 1: 'wshard', 2: 'wst50' },  // Wordsea letter tiles: 0 classic (free), 1 gold, 2 marble
     eback: { 1: 'en25', 2: 'enwin10', 3: 'endraw10', 4: 'ensix' },  // Ena card backs: 0 classic (free), 1 color stripes, 2 galaxy, 3 gold, 4 Hue Knew? swirl
     gback: { 1: 'gf7' },                 // Go Fish card backs: 0 red pattern (free), 1 goldfish
-    gincard: { 1: 'gihard', 2: 'gibig' } // Gin Rummy cards: 0 classic (free), 1 red velvet back, 2 golden cards (back and faces)
+    gincard: { 1: 'gihard', 2: 'gibig' }, // Gin Rummy cards: 0 classic (free), 1 red velvet back, 2 golden cards (back and faces)
+    manboard: { midnight: 'mahard' }     // Mancala boards; wood is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
@@ -179,6 +187,7 @@
   UNLOCK.bg[37] = 'ws7';       // Wave
   UNLOCK.bg[38] = 'ennodraw';  // Ena
   UNLOCK.bg[39] = 'giclean';   // Poker chip
+  UNLOCK.bg[40] = 'ma35';      // Bubbles
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {

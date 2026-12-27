@@ -1877,4 +1877,8 @@ window.LANG_DICT={
 "Amber":"琥珀色",
 "Poker":"扑克筹码",
 "Card style":"牌面",
+"Capture 10 stones in one move":"一步吃掉 10 颗棋子",
+"Go 5 times in a row":"连续走 5 次",
+"Win with 35 or more stones":"以 35 颗或更多棋子获胜",
+"Bubbles":"泡泡",
 };
