@@ -192,7 +192,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .avx-chip{border:2px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 .85rem inherit;cursor:pointer}
 .avx-chip[aria-checked="true"]{border-color:var(--accent);background:var(--surface2)}
 .avx-sw{width:32px;height:32px;border-radius:50%;padding:0;cursor:pointer;border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
-.avx-sw.shiny{position:relative}.avx-sw.shiny svg{position:absolute;top:-6px;right:-6px;width:17px;height:17px;z-index:1;fill:none;stroke:#fff;stroke-width:4;stroke-linecap:round;overflow:visible}.avx-sw.shiny svg path:first-child{stroke:#191919;stroke-width:9}
+.avx-sw.shiny{position:relative}.avx-sw.shiny svg{position:absolute;top:-4px;right:-4px;width:13px;height:13px;z-index:1;fill:#fff;stroke:#191919;stroke-width:5;stroke-linejoin:round;paint-order:stroke;overflow:visible}
 .avx-sw[aria-checked="true"]{outline:3px solid var(--accent);outline-offset:2px}
 /* achievements */
 .achhead{position:sticky;top:0;z-index:2;margin:-22px -22px 0;padding:20px 22px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
@@ -1047,8 +1047,8 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>avOpen(k,i)?`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`:'').join('')+'</div></div>';
   // name colour first, right under the username (owner's request, Dec 2026); Rainbow is the developer's alone
   const P=Acct.profile,ok=new Set((P&&P.ncok)||Acct.NC_FREE);ok.add(P&&P.nc!=null?P.nc%100:0);
-  let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+Acct.NC.map((v,i)=>({v,i,sh:!!Acct.NC_SHINE[i]})).filter(x=>ok.has(x.i)&&x.i!==7).sort((a,b)=>b.sh-a.sh||a.i-b.i)   // Rainbow is in the Developer row; shiny colours come first, marked with a white asterisk (owner's requests)
-      .map(({v,i,sh})=>`<button class="avx-sw${sh?' shiny':''}" type="button" role="radio" data-nc="${i}" aria-checked="${avNc===i}" aria-label="${v[0]}" title="${v[0]}" style="background:${v[1]}">${sh?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3v18M4.2 7.500l15.600 9M19.800 7.500l-15.600 9"/><path d="M12 3v18M4.200 7.500l15.600 9M19.800 7.500l-15.600 9"/></svg>':''}</button>`).join('')+'</div></div>'
+  let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+Acct.NC.map((v,i)=>({v,i,sh:!!Acct.NC_SHINE[i]})).filter(x=>ok.has(x.i)&&x.i!==7).sort((a,b)=>b.sh-a.sh||a.i-b.i)   // Rainbow is in the Developer row; shiny colours come first, marked with a white 4-pointed star (owner's requests)
+      .map(({v,i,sh})=>`<button class="avx-sw${sh?' shiny':''}" type="button" role="radio" data-nc="${i}" aria-checked="${avNc===i}" aria-label="${v[0]}" title="${v[0]}" style="background:${v[1]}">${sh?'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 0Q13.500 10.500 24 12Q13.500 13.500 12 24Q10.500 13.500 0 12Q10.500 10.500 12 0z"/></svg>':''}</button>`).join('')+'</div></div>'
     // fonts only show once one is unlocked, like shirts (owner's request)
     +(fontOpen()?`<div class="avx-row" role="radiogroup" aria-label="Name font"><b>Name font</b><div class="avx-opts">`+Acct.NF.map((v,i)=>!nfOpen(i)?'':`<button class="avx-chip" type="button" role="radio" data-nf="${i}" aria-checked="${avNf===i}"><span style="${v[1]}">${v[0]}</span></button>`).join('')+'</div></div>':'')
     +chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
