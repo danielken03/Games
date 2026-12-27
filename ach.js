@@ -171,7 +171,11 @@
     { id: 'cawin5', cat: 'Carrom', name: 'Win 5 online games', need: ['carrom:online:w', 5] },
     { id: 'cahard', cat: 'Carrom', name: 'Beat a hard bot', need: ['carrom:bot_hard:w', 1] },
     { id: 'ca5', cat: 'Carrom', name: 'Pocket 5 coins in one turn', need: ['carrom:best_run', 5] },
-    { id: 'caqueen', cat: 'Carrom', name: 'Pocket and cover the queen in one shot', need: ['carrom:best_queen', 1] }
+    { id: 'caqueen', cat: 'Carrom', name: 'Pocket and cover the queen in one shot', need: ['carrom:best_queen', 1] },
+    // Checkers (best_row: wins in a row, counted by the server; see winRow() in lib/ach.js)
+    { id: 'ckwin5', cat: 'Checkers', name: 'Win 5 online games', need: ['ck:online:w', 5] },
+    { id: 'ckrow3', cat: 'Checkers', name: 'Win 3 games in a row', need: ['ck:best_row', 3] },
+    { id: 'ckhard', cat: 'Checkers', name: 'Beat a hard bot', need: ['ck:bot_hard:w', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.

@@ -1891,4 +1891,5 @@ window.LANG_DICT={
 "Claim 15 boxes in one turn":"一轮占领 15 个格子",
 "Pocket 5 coins in one turn":"一轮打进 5 枚棋子",
 "Pocket and cover the queen in one shot":"一击打进皇后并护住",
+"Win 3 games in a row":"连赢 3 局",
 };
