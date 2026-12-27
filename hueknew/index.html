@@ -326,6 +326,7 @@ function curve(bars){
 const range=i=>i===14?'280 to 300':`${i*20} to ${i*20+19}`;
 const playersText=n=>n===1?'1 player':n.toLocaleString('en-US')+' players';
 function final(){
+  if(window.Acct&&Acct.profile&&!window.hueSeen){window.hueSeen=1;Acct.refresh().catch(()=>{})}   // a finished day counts for achievements
   const g=S.graph;paint('191919');$('fday').textContent=headText();$('fday').className='mut notr';
   $('ftot').innerHTML=`${g.total}<small> / 300</small>`;$('better').textContent=betterText();
   const st=S.stats;$('mystats').hidden=!st;if(st){$('ststreak').textContent=st.streak;$('stbest').textContent=st.best;$('stavg').textContent=st.avg}

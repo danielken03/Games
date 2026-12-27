@@ -513,7 +513,7 @@ function finish(){g.over=true;const me=total(g.me.card),par=g.order.reduce((a,i)
     $('substatus').textContent=(d===0?'Even par':d<0?`${-d} under par`:`${d} over par`)+(isBest?' · New personal best!':` · Your best: ${best}`);
     if(window.Acct&&Acct.profile){TimesLB.submit('golf',g.order.length===18?'h18':'h9',me).then(r=>{if(r&&r.rank)$('sub').textContent=`#${r.rank} on the ${g.order.length}-hole leaderboard`})}
     else $('sub').textContent='Sign in on the home screen to get on the leaderboard.';
-    if(window.Acct)Acct.best('golf','h'+g.order.length+'v2',me,true);return}
+    if(window.Acct){Acct.best('golf','h'+g.order.length+'v2',me,true);Acct.record('golf','solo','p')}return}
   // fewest strokes among the players still here wins; a shared lowest score is a tie
   const here=active(),tot=k=>total(g.ps[k].card),best=Math.min(...here.map(tot)),top=here.filter(k=>tot(k)===best),win=top.length===1?top[0]:-1;
   const r=win===g.seat?'w':top.includes(g.seat)?'d':'l';

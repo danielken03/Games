@@ -3,10 +3,11 @@ background) into the files the site uses: av/<style>-<emotion>.webp.
 
 Each output is a 512x1024 sheet:
   top half    the picture, background removed (transparent), cropped to the avatar circle
-  bottom half the colour maps: red = hair, green = skin (how much of each pixel is hair or skin)
+  bottom half the colour maps: red = hair, green = skin, blue = shirt (how much of each pixel is which)
 account.js recolours the hair and skin from these maps, so one picture serves every colour.
 
     python3 tools/build_avatars.py <folder with boy-messy/ boy-short/ girl-long/ girl-pigtails/>
+    python3 tools/build_avatars.py --shirts      (add the shirt map to the sheets already in av/)
     python3 tools/build_avatars.py --one <picture.jpg> dev-me     (the developer's own picture, avatar 98)
 
 The art itself isn't kept in the repo (it's large); only the sheets are.
@@ -109,6 +110,34 @@ def process(img, prior, emo):
     return np.vstack([top, bot])
 
 
+def add_shirt(sheet):
+    """The shirt is the white area under the head, closed in by the dark outline. The map runs a little into the
+    outline, so no white rim is left (account.js multiplies, which keeps the outline dark)."""
+    t = sheet[:OUT].astype(np.int32); a = t[..., 3]
+    mx, mn = t[..., :3].max(2), t[..., :3].min(2)
+    m = ((mn >= 185) & (mx - mn <= 14) & (a > 200)).astype(np.uint8); m[:425] = 0
+    n, lab, st, _ = cv2.connectedComponentsWithStats(m, 4)
+    keep = np.zeros(n, bool)
+    for i in range(1, n):
+        x, y, w, h, area = st[i]
+        keep[i] = area > 25 and y + h > 470          # reaches the lower part: shirt, not a sparkle or a tear
+    k = keep[lab].astype(np.uint8)
+    k = cv2.morphologyEx(k, cv2.MORPH_CLOSE, np.ones((5, 5), np.uint8))      # the grey folds
+    k = cv2.dilate(k, cv2.getStructuringElement(cv2.MORPH_ELLIPSE, (5, 5)))
+    out = sheet.copy(); bot = out[OUT:]
+    bot[..., 0] = np.where(bot[..., 2] > 40, 0, k * a)      # BGRA: blue = shirt, never over hair
+    bot[..., 1] = np.where(k > 0, 0, bot[..., 1])           # specks of "skin" on the shirt's edge
+    return out
+
+
+def shirts():
+    d = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'av')
+    for st in STYLES:
+        for e in EMOS:
+            p = os.path.join(d, f'{st}-{e}.webp')
+            cv2.imwrite(p, add_shirt(cv2.imread(p, cv2.IMREAD_UNCHANGED)), [cv2.IMWRITE_WEBP_QUALITY, 101])
+
+
 def main(src):
     out = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), 'av')
     os.makedirs(out, exist_ok=True)
@@ -116,7 +145,7 @@ def main(src):
         prior = hair_prior(cv2.imread(os.path.join(src, st, 'general.jpg')))
         for e in EMOS:
             img = cv2.imread(os.path.join(src, st, e + '.jpg'))
-            sheet = process(img, prior, e)
+            sheet = add_shirt(process(img, prior, e))
             p = os.path.join(out, f'{st}-{e}.webp')
             cv2.imwrite(p, sheet, [cv2.IMWRITE_WEBP_QUALITY, 101])   # 101 = lossless
             print(p, os.path.getsize(p) // 1024, 'KB')
@@ -133,5 +162,6 @@ def one(img_path, name):
 
 if __name__ == '__main__':
     # python3 tools/build_avatars.py --one picture.jpg dev-me   (the developer's own avatar)
-    if len(sys.argv) > 3 and sys.argv[1] == '--one': one(sys.argv[2], sys.argv[3])
+    if sys.argv[1:] == ['--shirts']: shirts()
+    elif len(sys.argv) > 3 and sys.argv[1] == '--one': one(sys.argv[2], sys.argv[3])
     else: main(sys.argv[1] if len(sys.argv) > 1 else '.')

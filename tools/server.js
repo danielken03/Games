@@ -17,6 +17,7 @@ function cmd(a){const [c,...r]=a;const C=c.toUpperCase();
   case 'HSET':{const h=kv.get(k) instanceof Map?kv.get(k):new Map();kv.set(k,h);let n=0;for(let i=1;i<r.length;i+=2){if(!h.has(r[i]))n++;h.set(r[i],String(r[i+1]))}return n}
  case 'HSETNX':{const h=kv.get(k) instanceof Map?kv.get(k):new Map();kv.set(k,h);if(h.has(r[1]))return 0;h.set(r[1],String(r[2]));return 1}
  case 'HGET':{const h=kv.get(k);return h instanceof Map&&h.has(r[1])?h.get(r[1]):null}
+ case 'HLEN':{const h=kv.get(k);return h instanceof Map?h.size:0}
  case 'HGETALL':{const h=kv.get(k);return h instanceof Map?[...h].flat():[]}
  case 'HINCRBY':{const h=kv.get(k) instanceof Map?kv.get(k):new Map();kv.set(k,h);const v=(+h.get(r[1])||0)+(+r[2]);h.set(r[1],String(v));return v}
  case 'HDEL':{const h=kv.get(k);if(!(h instanceof Map))return 0;let n=0;for(const f of r.slice(1))if(h.delete(f))n++;return n}

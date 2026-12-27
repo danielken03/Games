@@ -1176,7 +1176,7 @@ function gameOver(){
     else if(difficulty==='hard'){bestHard=score;try{localStorage.setItem('gloop-best-hard3',bestHard)}catch(e){}}
     else if(difficulty==='water'){bestWater=score;try{localStorage.setItem('gloop-best-hard',bestWater)}catch(e){}}
     else{best=score;try{localStorage.setItem('gloop-best',best)}catch(e){}}}
-  if(window.Acct&&!BOT&&score>0)Acct.best('gloop',difficulty==='hard'?'hard3':difficulty,score,false);   // account stat keys: easy, normal, hard3 (merge-button Hard), water
+  if(window.Acct&&!BOT&&score>0)Acct.best('gloop',difficulty==='hard'?'hard3':difficulty,score,false),Acct.record('gloop','solo','p');   // account stat keys: easy, normal, hard3 (merge-button Hard), water
   askName(score>0&&difficulty!=='water'); // every finished game can go on the leaderboard; it keeps each name's best
   clearSave();
   showMode();$('final').textContent=fmt(score);

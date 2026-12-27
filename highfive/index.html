@@ -427,7 +427,7 @@ function saveScore(v){if(g.saved===v)return;g.saved=v;const k=g.kind,gg=g,old=be
   say(v>old?'New best score!':'');
   if(window.Acct){Acct.best('hf',k,v);
     if(window.TimesLB&&Acct.profile)TimesLB.submit('hf',k,v).then(r=>{if(r&&r.rank)say(r.best===v?`#${r.rank} on the leaderboard!`:`Your best stays #${r.rank} on the leaderboard.`)})}}
-function soloOver(){saveScore(total(pickedCard()))}
+function soloOver(){if(window.Acct&&!g.counted){g.counted=true;Acct.record('hf','solo','p')}saveScore(total(pickedCard()))}
 
 // ---------- drawing ----------
 const cellHTML=i=>`<button type="button" class="cell" data-i="${i}"><span>${NAMES[i]}</span><b>0</b></button>`;

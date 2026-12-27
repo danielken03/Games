@@ -543,7 +543,7 @@ $('alldlg').addEventListener('click',e=>{if(e.target===$('alldlg')){$('alldlg').
 $('results').addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)defineWords([b.dataset.w])});
 function recordResult(){const R=V.res,me=G.me;
   if(G.mode==='solo'){const k=bestKey(V.sz),b=store.get(k)||0,t=R.tot[0];if(t>b){store.set(k,t);if(b)G.newBest=V.round}
-    if(window.Acct&&t>0)Acct.best('wb','p'+V.sz,t);return}
+    if(window.Acct&&t>0){Acct.best('wb','p'+V.sz,t);Acct.record('wb','solo','p')}return}
   const r=R.win<0?'d':R.win===me?'w':'l';
   if(window.Acct)Acct.record('wb','online',r);
   if(R.win>=0&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:R.win,token:t})}).catch(()=>{})});

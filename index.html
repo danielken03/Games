@@ -175,6 +175,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 /* avatar builder (Dec 2026): the avatar in a bubble on top, then rows of choices that redraw it */
 #dlg-about .ver{font-size:.8rem;color:var(--faint);margin-top:-4px}
 .avx{gap:8px}
+#suname.ncshine{--m:#e8b530;--g:#fffbe6;background-image:linear-gradient(100deg,var(--m) 0 40%,var(--g) 50%,var(--m) 60%);background-size:24ch 100%;background-repeat:repeat-x;background-origin:content-box;-webkit-background-clip:text;background-clip:text;color:transparent!important;caret-color:var(--ink);animation:ncshine 2.6s linear infinite}#suname.ncshine.plat{--m:#a9b4c4;--g:#fff}@keyframes ncshine{to{background-position:24ch 0}}
 #suname.ncrb{background-image:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:9ch 100%;background-repeat:repeat-x;background-origin:content-box;-webkit-background-clip:text;background-clip:text;color:transparent;caret-color:var(--ink)}
 /* the avatar stays pinned at the top while the choices scroll under it */
 .avx .avx-hero{position:sticky;top:0;z-index:2;margin:-6px -22px 0;padding:8px 22px 8px;background:var(--surface)}
@@ -194,6 +195,17 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .avx-sw.lock{position:relative;opacity:.45;filter:saturate(.6)}.avx-sw.lock svg{position:absolute;inset:7px;width:14px;height:14px;fill:#191919}
 .avx-hint{display:block;min-height:1em;margin-top:4px;color:var(--muted);font-size:.8rem}
 .avx-sw[aria-checked="true"]{outline:3px solid var(--accent);outline-offset:2px}
+/* achievements */
+.achhead{position:sticky;top:0;z-index:2;margin:-22px -22px 0;padding:20px 22px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
+#achwho{margin-top:4px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}#achwho .acct-av{width:28px;height:28px}#achwho .cnt{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+#achlist h4{margin:0 0 12px;font-family:var(--display);font-size:1.15rem}
+.achs{list-style:none!important;margin:0!important;padding:0!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
+.achs li{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:.85rem;font-weight:600;line-height:1.25;color:var(--ink)}
+.achs img{width:72px;height:72px}.achs li.off{color:var(--muted)}.achs li.off img{filter:grayscale(1);opacity:.32}
+.achn{margin-left:auto;color:var(--muted);font-size:.85rem;font-variant-numeric:tabular-nums}
+.achnew{align-items:center;text-align:center}.achnew h3{padding:0}.achnew .btn{align-self:stretch}
+.achrow{display:flex;align-items:center;gap:12px;width:100%;padding:12px 14px;border:1px solid var(--line2);border-radius:16px;background:var(--surface2);color:var(--ink);font:inherit;font-weight:700;text-align:left;cursor:pointer}
+.achrow img{width:36px;height:36px}.achrow svg{width:18px;height:18px;color:var(--muted)}
 /* Save stays in reach while the choices scroll */
 .avx #susave{position:sticky;bottom:0;box-shadow:0 10px 0 4px var(--surface),0 -14px 14px -4px var(--surface)}
 .err{color:var(--danger);font-size:.88rem;min-height:1.2em}
@@ -307,7 +319,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <script src="/firebase-config.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
-<script src="/account.js"></script>
+<script src="/account.js"></script><script src="/ach.js"></script>
 <script src="/howto-view.js"></script>
 <script src="/rejoin.js"></script>
 </head>
@@ -732,6 +744,8 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/sudoku/"><span class="dot" style="background:#8ab4ff"></span>Sudoku</a>
     <a class="item" href="/solitaire/"><span class="dot" style="background:#a51f2a;box-shadow:inset 0 0 0 3px #f4efe4"></span>Solitaire</a>
     <a class="item" href="/minesweeper/"><span class="dot" style="background:#f4efe4;box-shadow:inset 0 0 0 3px #e5484d"></span>Minesweeper</a>
+    <div class="sec">Achievements</div>
+    <button class="item" type="button" id="drawerach"><img src="/badge.svg" width="24" height="24" alt="" style="margin:-2px;flex:none">Achievements<span class="achn" id="drawerachn"></span></button>
     <div class="sec">More</div>
     <button class="item" type="button" data-dialog="dlg-lb"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>Leaderboards</button>
     <button class="item" type="button" data-dialog="dlg-howto"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><path d="M9.5 9a2.5 2.5 0 1 1 3.5 2.3c-.7.3-1 .9-1 1.7M12 17h.01" stroke-linecap="round"/></svg>How to play</button>
@@ -826,7 +840,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.7</span></p>
+  <p class="ver">Version <span class="notr">1.1.0</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -870,6 +884,21 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="stats" id="acctstats"></div>
 </div></dialog>
 
+<!-- achievements (Dec 2026): yours or a friend's; the list is in ach.js -->
+<dialog id="dlg-ach" aria-labelledby="t-ach"><div class="dlg">
+  <div class="achhead"><button class="x" type="button" data-close aria-label="Close">×</button><h3 id="t-ach">Achievements</h3><p id="achwho"></p></div>
+  <div id="achlist"></div>
+</div></dialog>
+
+<!-- once, with the first achievement (Make an account) -->
+<dialog id="dlg-achnew" aria-labelledby="t-achnew"><div class="dlg achnew">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <img src="/badge.svg" width="120" height="120" alt="">
+  <h3 id="t-achnew">Make an account</h3>
+  <p>You got your first achievement! Play games to earn more. Some unlock new colors for your name and avatar.</p>
+  <button class="btn" id="achnewgo" type="button" autofocus>See achievements</button>
+</div></dialog>
+
 <dialog id="dlg-acctset" aria-labelledby="t-acctset"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-acctset">Account settings</h3>
@@ -877,6 +906,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <div class="col">
     <button class="btn ghost" id="asedit" type="button">Change username or avatar</button>
     <button class="btn gbtn" id="aslink" type="button"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M22.6 12.3c0-.8-.1-1.6-.2-2.3H12v4.4h5.9a5 5 0 0 1-2.2 3.3v2.7h3.6c2.1-1.9 3.3-4.8 3.3-8.1z"/><path fill="#34A853" d="M12 23c3 0 5.5-1 7.3-2.7l-3.6-2.7c-1 .7-2.2 1-3.7 1-2.9 0-5.3-1.9-6.2-4.5H2.1v2.8A11 11 0 0 0 12 23z"/><path fill="#FBBC05" d="M5.8 14.1a6.6 6.6 0 0 1 0-4.2V7.1H2.1a11 11 0 0 0 0 9.8z"/><path fill="#EA4335" d="M12 5.4c1.6 0 3.1.6 4.2 1.7l3.2-3.2A11 11 0 0 0 2.1 7.1l3.7 2.8C6.7 7.3 9.1 5.4 12 5.4z"/></svg>Add Google to this account</button>
+    <button class="btn ghost" id="asach" type="button">Achievements</button>
     <button class="btn ghost" id="aspush" type="button">Turn on notifications</button>
     <button class="btn ghost" id="asout" type="button">Sign out</button>
     <button class="btn danger" id="asdel" type="button">Delete account</button>
@@ -912,7 +942,7 @@ for(const li of document.querySelectorAll('.games .game')){
   const b=document.createElement('button');b.type='button';b.className='fav';
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>';
   const paint=()=>{const on=favs.has(h);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove '+name+' from favourites':'Add '+name+' to favourites'))};
-  b.onclick=e=>{e.preventDefault();e.stopPropagation();favs.has(h)?favs.delete(h):favs.add(h);saveFavs();paint();paintDrawerGames();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
+  b.onclick=e=>{e.preventDefault();e.stopPropagation();favs.has(h)?favs.delete(h):favs.add(h);saveFavs();favAch();paint();paintDrawerGames();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
   paint();li.querySelector('.info').after(b)}
 paintDrawerGames();
 function openDrawer(){lastFocus=document.activeElement;drawer.hidden=false;scrim.hidden=false;requestAnimationFrame(()=>{drawer.classList.add('on');scrim.classList.add('on')});
@@ -989,9 +1019,9 @@ $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
 // The avatar shows in a bubble on top; each row (hairstyle, emotion, hair color, skin, background) redraws it.
 // Hair and skin are recoloured by account.js, so every combination comes from one picture per hairstyle and emotion.
 // avSp: 0 = builder avatar, or the developer's own avatars 99 (kenndoesdev logo) / 98 (the developer's picture)
-let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avSp=0,avShown=-1,avNc=0,avHint='';
+let avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0},avSp=0,avShown=-1,avNc=0,avHint='';
 // the username box shows the picked name colour (rainbow for the developer)
-function paintNameColor(){const c=Acct.ncOf({nc:avNc});$('suname').classList.toggle('ncrb',!!c.rainbow);$('suname').style.color=c.rainbow?'':c.color}
+function paintNameColor(){const c=Acct.ncOf({nc:avNc});$('suname').classList.toggle('ncshine',avNc===8||avNc===9);$('suname').classList.toggle('plat',avNc===9);$('suname').classList.toggle('ncrb',!!c.rainbow);$('suname').style.color=c.rainbow?'':c.color}
 const pickAv=()=>avSp||Acct.avEncode(avCfg);
 function paintBig(){const X=Acct.AVX,av=pickAv();
   const avLogo=avSp===Acct.DEV_AV;
@@ -1003,12 +1033,14 @@ function paintBig(){const X=Acct.AVX,av=pickAv();
 function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const keep=fresh?null:[...$('avrows').querySelectorAll('.avx-opts')].map(r=>r.scrollLeft);
   const chips=(k,list,lbl)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}">${v[1]}</button>`).join('')+'</div></div>';
-  const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`).join('')+'</div></div>';
+  // a colour that still needs an achievement is dimmed with a lock; tapping it says how to get it
+  const LOCK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg>';
+  const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>avOpen(k,i)?0:`<button class="avx-sw lock" type="button" data-lk="${k}" data-i="${i}" aria-label="${name(v,i)}: ${esc(Acct.lockHint(ACH.UNLOCK[k][i],Acct.profile))}" title="${name(v,i)}" style="background:${v.col}">${LOCK}</button>`).map((x,i)=>x||`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(list[i],i)}" title="${name(list[i],i)}" style="background:${list[i].col}"></button>`).join('')+`</div>${k==='bg'?'<small class="avx-hint" id="bghint" aria-live="polite"></small>':''}</div>`;
   // name colour first, right under the username (owner's request, Dec 2026); Rainbow is the developer's alone
   // free colours first, then the ones still locked (owner's choice, Dec 2026: unlock more by playing; rules in lib/nc.js)
   const P=Acct.profile,ok=new Set((P&&P.ncok)||Acct.NC_FREE),dev=!!(P&&P.dev);if(P&&P.nc!=null)ok.add(+P.nc);
   const ncs=Acct.NC.map((v,i)=>({n:v[0],col:v[1]||'linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)',i,lock:!ok.has(i)}))
-    .filter(v=>v.i<7||(v.i===7&&dev)).sort((a,b)=>a.lock-b.lock);
+    .filter(v=>v.i<7||(v.i===7&&dev)||v.i>7).sort((a,b)=>a.lock-b.lock);
   let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+ncs.map(v=>v.lock
       ?`<button class="avx-sw lock" type="button" data-nclock="${v.i}" aria-label="${v.n}: ${esc(Acct.ncHint(v.i,P))}" title="${v.n}" style="background:${v.col}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></button>`
       :`<button class="avx-sw" type="button" role="radio" data-nc="${v.i}" aria-checked="${avNc===v.i}" aria-label="${v.n}" title="${v.n}" style="background:${v.col}"></button>`).join('')
@@ -1016,6 +1048,8 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
     +chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
     +sws('hc',X.HAIR.map(v=>({n:v[0],col:v[1]})),'Hair color',v=>v.n)
     +sws('sk',X.SKIN.map(v=>({col:`rgb(${v})`})),'Skin',(v,i)=>'Skin tone '+(i+1))
+    // shirts only show once they're unlocked (owner's request)
+    +(shirtsOpen()?sws('sh',X.SHIRT.map(v=>({n:v[0],col:v[1]})),'Shirt color',v=>v.n):'')
     +sws('bg',X.BG.map(v=>({n:v[0],col:v[1]})),'Background',v=>v.n);
   // the developer account also gets the kenndoesdev logo
   if(Acct.profile&&Acct.profile.dev)h+=`<div class="avx-row"><b>Developer</b><div class="avx-opts" role="radiogroup" aria-label="Developer"><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_ME}" aria-checked="${avSp===Acct.DEV_ME}">My picture</button><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_AV}" aria-checked="${avSp===Acct.DEV_AV}">kenndoesdev logo</button></div></div>`;
@@ -1027,17 +1061,22 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avSp=0;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`);if(f)f.focus()};
   for(const b of $('avrows').querySelectorAll('[data-nclock]'))b.onclick=()=>{avHint=Acct.NC[+b.dataset.nclock][0]+': '+Acct.ncHint(+b.dataset.nclock,Acct.profile);$('nchint').textContent=avHint};
+  for(const b of $('avrows').querySelectorAll('[data-lk]'))b.onclick=()=>{const k=b.dataset.lk,i=+b.dataset.i;$('bghint').textContent=T(Acct.AVX.BG[i][0])+': '+Acct.lockHint(ACH.UNLOCK[k][i],Acct.profile)};
   for(const b of $('avrows').querySelectorAll('[data-nc]'))b.onclick=()=>{avHint='';avNc=+b.dataset.nc;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nc="${avNc}"]`);if(f)f.focus()};
   // tapping the chosen one again goes back to the builder avatar
   for(const b of $('avrows').querySelectorAll('[data-sp]'))b.onclick=()=>{const v=+b.dataset.sp;avSp=avSp===v?0:v;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-sp="${v}"]`);if(f)f.focus()}}
+// parts that need an achievement (UNLOCK in ach.js); one already on your saved avatar stays open
+function avOpen(k,i){const id=(ACH.UNLOCK[k]||{})[i],p=Acct.profile;return !id||!!(p&&p.ach&&p.ach[id])||!!(p&&p.av>=100&&Acct.avDecode(p.av)[k]===i)}
+const shirtsOpen=()=>avOpen('sh',1);
+const anyOf=k=>{const n=Acct.AVX[k==='bg'?'BG':'SHIRT'].map((v,i)=>i).filter(i=>avOpen(k,i));return n[Math.floor(Math.random()*n.length)]};
 function avRandom(keepSkin){const X=Acct.AVX,r=n=>Math.floor(Math.random()*n);
-  avCfg={st:r(X.STYLES.length),hc:r(X.HAIR.length),sk:keepSkin?avCfg.sk:r(X.SKIN.length),bg:r(X.BG.length),em:0};avSp=0}
+  avCfg={st:r(X.STYLES.length),hc:r(X.HAIR.length),sk:keepSkin?avCfg.sk:r(X.SKIN.length),bg:anyOf('bg'),em:0,sh:anyOf('sh')};avSp=0}
 $('avdice').onclick=()=>{avRandom(false);avCfg.em=Math.floor(Math.random()*Acct.AVX.EMOS.length);paintAvRows(true);paintBig()};
 function openSetup(first){const p=Acct.profile;
   $('t-setup').textContent=first?'Pick a username':'Username and avatar';
   $('suname').value=p?p.name:(Acct.user&&Acct.user.isAnonymous?'Guest'+Math.floor(1000+Math.random()*9000):'');
-  if(p&&(p.av===Acct.DEV_AV||p.av===Acct.DEV_ME||p.av===Acct.GF_AV)){avSp=p.av;avCfg={st:0,hc:0,sk:0,bg:0,em:0}}
+  if(p&&(p.av===Acct.DEV_AV||p.av===Acct.DEV_ME||p.av===Acct.GF_AV)){avSp=p.av;avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0}}
   else if(p){avSp=0;avCfg=Acct.avDecode(p.av)}
   else{avRandom(true);avCfg.sk=0}
   avNc=p&&p.nc!=null?+p.nc:(p&&p.dev?7:0);paintNameColor();
@@ -1144,6 +1183,7 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
     <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr${Acct.ncOf(f).rainbow?' dev':''}" id="fcname" style="${Acct.ncStyle(f)}">${name}</b><small>${statusOf(f)}</small></div><button class="fstar" id="fcbest" type="button" aria-pressed="${!!f.best}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg><span>Best friend</span></button></div>
     <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${invGames().map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}${favs.has(g.path)?'<i class="fv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>':''}</span>${esc(g.name)}</a>`).join('')}</div></div>
     <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
+    <button class="achrow" id="fcach" type="button" disabled><img src="/badge.svg" alt=""><span>Achievements</span><span class="achn" id="fcachn"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <label class="fgf" id="fcgfrow" hidden><input type="checkbox" id="fcgf"> <span>Let them use the 小公主 avatar</span></label>
     <button class="frm" id="fcrm" type="button">Remove friend</button></div>`;
   $('fcbest').onclick=async()=>{const on=!f.best;f.best=on;sortFriends();paintFriends();
@@ -1155,7 +1195,8 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
     catch(e){if(frSel===want)$('fcstats').innerHTML=`<p>${esc(e.message)}</p>`;return}}
   if(frSel!==want||!$('fcstats'))return;
   {const c=Acct.ncOf(j.profile);$('fcname').classList.toggle('dev',!!c.rainbow);$('fcname').style.cssText=Acct.ncStyle(j.profile)}
-paintSum(j.stats||{},j.elo||{},j.elon||{});
+  $('fcach').disabled=false;$('fcachn').textContent=achCount(j.ach);$('fcach').onclick=()=>openAch({name:j.profile.name,av:j.profile.av,nc:j.profile.nc,dev:j.profile.dev,ach:j.ach||{}});
+  paintSum(j.stats||{},j.elo||{},j.elon||{});
   // developer only: the switch for her picture (avatar 97); the server sends gf only to the developer
   if(j.gf!=null){$('fcgfrow').hidden=false;$('fcgf').checked=j.gf;$('fcgf').onchange=async()=>{const on=$('fcgf').checked;
     try{await Acct.api('fgf',{name:want,on});j.gf=on;if(FR){const fr=(FR.friends||[]).find(x=>x.name===want);if(fr){fr.av=on?Acct.GF_AV:(fr.av===Acct.GF_AV?0:fr.av);paintFriends()}}}catch(e){$('fcgf').checked=!on;$('frmsg').style.color='';$('frmsg').textContent=e.message}}}
@@ -1163,7 +1204,7 @@ paintSum(j.stats||{},j.elo||{},j.elon||{});
 function paintSum(S,E,N){let W=0,P=0,top=null;
   for(const [g,,rows,,,solved] of STATS){if(solved)continue;for(const [k] of rows){const w=+S[g+':'+k+':w']||0,lo=+S[g+':'+k+':l']||0,d=+S[g+':'+k+':d']||0;W+=w;P+=w+lo+d}
     if(+N[g]&&E[g]!=null&&(!top||+E[g]>top.r))top={r:+E[g],g}}
-  $('fcsum').innerHTML=`<div><b>${P}</b><small>Games played</small></div><div><b>${P?Math.round(W/P*100)+'%':'–'}</b><small>Win rate</small></div><div><b>${top?top.r:'–'}</b><small>${top?esc(T('Top rating · {0}').replace('{0}',T(GN(top.g)))):T('Top rating')}</small></div>`}
+  $('fcsum').innerHTML=`<div><b>${ACH.counts(S).played}</b><small>Games played</small></div><div><b>${P?Math.round(W/P*100)+'%':'–'}</b><small>Win rate</small></div><div><b>${top?top.r:'–'}</b><small>${top?esc(T('Top rating · {0}').replace('{0}',T(GN(top.g)))):T('Top rating')}</small></div>`}
 
 // ---------- phone notifications (Dec 2026) ----------
 // A card on the Friends tab asks once (Not now hides it for two weeks); Account settings has the on/off button.
@@ -1260,6 +1301,22 @@ function paintStats(S,E,N,el,playedOnly){S=S||Acct.stats||{};E=E||Acct.elo||{};N
     // each game name is translated on its own, so the list never gets half-translated
     out.push(`<p style="font-size:.85rem">${esc(tr('Not played yet: {0}')).replace('{0}','<span class="notr">'+esc(unplayed.map(tr).join(zh?'、':', '))+'</span>')}</p>`)}
   el.innerHTML=out.join('')}
+// ---------- achievements ----------
+// who: a friend {name, av, nc, ach}, or nothing for your own. Just the category and the names (owner's request); not earned yet = grey
+const achCount=a=>ACH.LIST.filter(x=>(a||{})[x.id]).length+' / '+ACH.LIST.length;
+function openAch(who){const p=who||Acct.profile,got=(p&&p.ach)||{},cats=[...new Set(ACH.LIST.map(a=>a.cat))];
+  $('achwho').innerHTML=p?`${Acct.avatar(p.av,28)}<span class="notr" style="${Acct.nameCss(p)}">${esc(p.name)}</span><span class="cnt notr">${achCount(got)}</span>`:'<span>Sign in to earn achievements.</span>';
+  $('achlist').innerHTML=cats.map(c=>`<section><h4>${esc(c)}</h4><ul class="achs">`+ACH.LIST.filter(a=>a.cat===c).map(a=>`<li${got[a.id]?'':' class="off"'}><img src="/badge.svg" alt="${got[a.id]?'Earned':'Not earned yet'}"><span>${esc(a.name)}</span></li>`).join('')+'</ul></section>').join('');
+  for(const d of document.querySelectorAll('dialog[open]'))d.close();
+  openDialog('dlg-ach');$('dlg-ach').scrollTop=0}
+$('drawerach').onclick=()=>openAch();$('asach').onclick=()=>openAch();
+Acct.openAch=()=>openAch();
+Acct.achIntro=()=>openDialog('dlg-achnew');
+$('achnewgo').onclick=()=>openAch();
+Acct.on(()=>{$('drawerachn').textContent=Acct.profile?achCount(Acct.profile.ach):''});
+// a favourite game is an achievement too (favourites are kept on this device, so the page reports it)
+function favAch(){const p=Acct.profile;if(favs.size&&p&&p.ach&&!p.ach.fav&&!favAch.sent){favAch.sent=true;Acct.api('ach',{id:'fav'}).catch(()=>{favAch.sent=false})}}
+Acct.on(()=>setTimeout(favAch,0));
 const _open=openDialog;
 openDialog=function(id){
   if(id==='dlg-account'){if(!Acct.profile){_open('dlg-signin');return}paintMe($('acctme'));paintStats();Acct.refresh().then(()=>paintStats()).catch(()=>{})}
