@@ -1892,4 +1892,7 @@ window.LANG_DICT={
 "Pocket 5 coins in one turn":"一轮打进 5 枚棋子",
 "Pocket and cover the queen in one shot":"一击打进皇后并护住",
 "Win 3 games in a row":"连赢 3 局",
+"Promote a pawn":"兵升变一次",
+"Checkmate without a queen":"没有后也能将死对手",
+"Win without losing your queen":"不丢后获胜",
 };

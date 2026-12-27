@@ -3,6 +3,16 @@ import board_common as C
 CSS = C.CSS + r'''
 .board .frame{fill:#3b2414}
 .board .lt{fill:#ecd9b6}.board .dk{fill:#a8774e}
+/* Midnight: black with white lines, and white outlines on the dark pieces */
+.mid .frame{fill:#000;stroke:#e9e9e9;stroke-width:3}.mid .lt{fill:#262626}.mid .dk{fill:#000}.mid .lt,.mid .dk{stroke:#e9e9e9;stroke-width:2}
+.mid .coord{fill:#9b9b9b}.mid .pb{--pf:#161616;--ps:#f1f1f1;--pd:#f1f1f1}.mid .pw{--ps:#111}
+.mid .dot{fill:rgba(255,255,255,.55)}.mid .ring{stroke:rgba(255,255,255,.55)}.mid .sq-last{fill:rgba(255,209,102,.3)}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.boards button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.boards button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}.boards svg{width:96px;height:96px;display:block}
+.bmini .frame{fill:#3b2414}.bmini .lt{fill:#ecd9b6}.bmini .dk{fill:#a8774e}
+.bmini.mid .frame{fill:#000}.bmini.mid .lt{fill:#262626}.bmini.mid .dk{fill:#000}
+.board.mid .frame{fill:#000}.board.mid .lt{fill:#262626}.board.mid .dk{fill:#000}
 /* piece colours reach the shared shapes through these variables */
 .pw{--pf:#f6f1e6;--ps:#2a2a2a;--pd:#2a2a2a}.pb{--pf:#2b2b2b;--ps:#0e0e0e;--pd:#9a9a9a}
 .coord{fill:#6b4a2e;font-size:15px}
@@ -34,6 +44,13 @@ PIECES = r'''
           <g id="sN"><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-22 36H22V30Q22 25 16 25H-16Q-22 25-22 30Z"/><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-14 25C-15 10-8 2 0-4C-6-2-14 0-20-6C-23-12-18-20-10-24L-7-34L-1-27C14-26 21-10 17 25Z"/><circle cx="-6" cy="-16" r="2.4" fill="currentColor"/><path style="fill:none;stroke:var(--pd);stroke-width:2.6;stroke-linecap:round" d="M-15-5L-11-7"/></g>
           <g id="sQ"><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-24 36H24V30Q24 25 18 25H-18Q-24 25-24 30Z"/><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-16 25Q-15 8-19-6H19Q15 8 16 25Z"/><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-19-6L-24-28L-12-14L-6-34L0-16L6-34L12-14L24-28L19-6Z"/><circle style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" cx="-24" cy="-30" r="3.5"/><circle style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" cx="-6" cy="-36" r="3.5"/><circle style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" cx="6" cy="-36" r="3.5"/><circle style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" cx="24" cy="-30" r="3.5"/><path style="fill:none;stroke:var(--pd);stroke-width:2.6;stroke-linecap:round" d="M-19-6H19"/></g>
           <g id="sK"><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-24 36H24V30Q24 25 18 25H-18Q-24 25-24 30Z"/><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-16 25Q-15 6-20-10H20Q15 6 16 25Z"/><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-20-10C-22-24-8-28 0-20C8-28 22-24 20-10Z"/><path style="fill:var(--pf);stroke:var(--ps);stroke-width:2.6;stroke-linejoin:round" d="M-3-42H3V-36H9V-30H3V-22H-3V-30H-9V-36H-3Z"/><path style="fill:none;stroke:var(--pd);stroke-width:2.6;stroke-linecap:round" d="M-20-10H20"/></g>
+'''
+
+# only what's unlocked shows up (owner's rule), so the panel is hidden for a new player
+BOARD_PANEL = r'''    <div class="panel" id="boardpanel" hidden>
+      <h2>Board</h2>
+      <div class="boards" id="boardpick" role="radiogroup" aria-label="Board"></div>
+    </div>
 '''
 
 GAME_HTML = C.GAME_TOP + r'''    <div class="board" id="boardwrap">
@@ -96,7 +113,7 @@ async function dayOpen(id,k,fresh){
   dayQuiet=Date.now();dayLoad(s);dayTake(s);dayTip();dayNext();if(fresh)blip(660,.12,'triangle')}
 // set the board up from the server's list of moves
 function dayLoad(s){queue.length=0;g.busy=false;g.round=s.r;g.wins=s.wins;newRound();
-  for(const mv of s.moves){const m=legal(g.P).find(o=>same(o,mv));if(!m)break;g.P=make(g.P,m);g.last=m;const k=keyOf(g.P);g.reps[k]=(g.reps[k]||0)+1}
+  for(const mv of s.moves){const m=legal(g.P).find(o=>same(o,mv));if(!m)break;g.P=make(g.P,m);feats(m);g.last=m;const k=keyOf(g.P);g.reps[k]=(g.reps[k]||0)+1}
   g.n=s.n;g.moves=legal(g.P);draw();render()}
 function dayTake(s){if(!g||g.mode!=='day'||s.id!==g.id)return;
   dayOff=s.now-Date.now();g.sv=s;g.oppLeft=s.left;
@@ -223,11 +240,30 @@ function marks(){let m='',hn='';
     for(const to of new Set(g.moves.filter(o=>o.from===g.sel).map(o=>o.to))){const [a,b]=xy(to);hn+=g.P.b[to]||g.moves.some(o=>o.from===g.sel&&o.to===to&&o.ep)?`<circle class="ring" cx="${a}" cy="${b}" r="44"/>`:`<circle class="dot" cx="${a}" cy="${b}" r="16"/>`}}
   $('marks').innerHTML=m;$('hints').innerHTML=hn}
 
+// ---------- boards ----------
+// Wood is free, Midnight comes with an achievement (UNLOCK in /ach.js) and only shows once unlocked. Each player sees their own
+const BOARDS={wood:'Wood',midnight:'Midnight'};
+const boardOpen=k=>k==='wood'||!!(window.ACH&&ACH.UNLOCK.chboard&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.chboard[k]]);
+let boardSaved='wood';try{boardSaved=localStorage.getItem('chess-board')||'wood'}catch(e){}
+function paintBoards(){const t=BOARDS[boardSaved]&&boardOpen(boardSaved)?boardSaved:'wood',have=Object.keys(BOARDS).filter(boardOpen);
+  $('boardwrap').classList.toggle('mid',t==='midnight');$('boardpanel').hidden=have.length<2;if(have.length<2)return;
+  let sq='';for(let i=0;i<16;i++)sq+=`<rect class="${((i>>2)+i)%2?'dk':'lt'}" x="${i%4*100}" y="${(i>>2)*100}" width="100" height="100"/>`;
+  const pc=(p,c,r)=>`<g transform="translate(${c*100+50} ${r*100+50}) scale(1.3)">${pieceSVG(p)}</g>`;
+  $('boardpick').innerHTML=have.map(k=>`<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}"><svg class="bmini${k==='midnight'?' mid':''}" viewBox="-16 -16 432 432"><rect class="frame" x="-14" y="-14" width="428" height="428" rx="20"/>${sq}${pc('q',1,0)}${pc('n',2,1)}${pc('N',1,2)}${pc('K',2,3)}</svg><span>${BOARDS[k]}</span></button>`).join('')}
+$('boardpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;boardSaved=b.dataset.b;try{localStorage.setItem('chess-board',boardSaved)}catch(x){}paintBoards();const n=$('boardpick').querySelector(`[data-b="${boardSaved}"]`);if(n)n.focus()};
+
+// ---------- for achievements ----------
+function reach(k){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if(r[k])return;r[k]=1;Acct.best('chess',k,1)}
+// after every move (g.P is the new position): a promotion of yours, and whether you still have never lost a queen (g.qk)
+function feats(m){const mine=g.P.turn!==g.me;if(mine&&m.promo)reach('promo');if(!mine&&(g.P.cap||'').toUpperCase()==='Q')g.qk=false}
+// you gave checkmate
+function mated(){if(!g.P.b.includes(g.me==='w'?'Q':'q'))reach('noqueen');if(g.qk===true)reach('keepqueen')}
+
 // ---------- rounds ----------
 function newRound(){
   const aFirst=g.round%2===1;
   g.me=g.mode==='bot'?(aFirst?'w':'b'):((g.seat==='a')===aFirst?'w':'b');
-  Object.assign(g,{P:newPos(),over:false,busy:false,myRe:false,oppRe:false,last:null,sel:null,reps:{},taken:{w:[],b:[]}});
+  Object.assign(g,{P:newPos(),over:false,busy:false,myRe:false,oppRe:false,last:null,sel:null,reps:{},taken:{w:[],b:[]},qk:true});
   $('mkme').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'K':'k')}</g>`;$('mkopp').innerHTML=`<g transform="translate(50 52) scale(.95)">${pieceSVG(g.me==='w'?'k':'K')}</g>`;
   $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   paintSquares();startTurn();draw()}
@@ -236,7 +272,7 @@ const finish=(w,why)=>g.mode==='day'?dayEnd(w,why):endRound(w,why);
 function startTurn(){
   g.moves=legal(g.P);g.sel=null;const k=keyOf(g.P);g.reps[k]=(g.reps[k]||0)+1;
   const mover=g.P.turn;
-  if(!g.moves.length){if(inCheck(g.P,mover))finish(other(mover),'Checkmate.');else finish(null,'Stalemate.');return}
+  if(!g.moves.length){if(inCheck(g.P,mover)){if(mover!==g.me)mated();finish(other(mover),'Checkmate.')}else finish(null,'Stalemate.');return}
   if(g.reps[k]>=3){finish(null,'The same position came up three times.');return}
   if(g.P.half>=100){finish(null,'50 moves without a capture or pawn move.');return}
   if(insufficient(g.P.b)){finish(null,'Neither side has enough to checkmate.');return}
@@ -252,7 +288,7 @@ function render(){
   marks()}
 function play(m,who){
   const before=g.P,p=before.b[m.from],cap=m.ep?m.to+(before.turn==='w'?8:-8):(before.b[m.to]?m.to:null),capP=cap!=null?before.b[cap]:null;
-  g.P=make(before,m);g.last=m;g.sel=null;
+  g.P=make(before,m);g.last=m;g.sel=null;feats(m);
   const moves=[[m.from,m.to]];if(m.castle==='K')moves.push([m.to+1,m.to-1]);if(m.castle==='Q')moves.push([m.to-2,m.to+1]);
   draw({moves,cap,capP});
   blip(capP?220:m.castle?520:400,.07,'triangle',.06);if(m.promo)setTimeout(()=>blip(880,.15,'triangle',.07),120);
@@ -302,6 +338,9 @@ function pick(P,level){const ms=legal(P),rnd=a=>a[Math.random()*a.length|0];
   return best}
 function botMove(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if(g!==gg||g.over||g.P.turn===g.me)return;if(g.busy){botMove();return}
   play(pick(g.P,g.level),g.P.turn)},350+Math.random()*300)}
+paintBoards();if(window.Acct&&Acct.on)Acct.on(paintBoards);
+// local tests only
+if(location.hostname==='localhost'&&/[?&]chesstest/.test(location.search))window.__ch={g:()=>g,set(b,turn,qk){g.P=Object.assign(newPos(),{b,turn,castle:{K:0,Q:0,k:0,q:0}});g.reps={};g.qk=qk;g.moves=legal(g.P);draw();render()},mv(m,mine){const o=g.moves.find(x=>same(x,m));mine?commit(o):play(o,g.P.turn)}};
 '''
 
 GAME_JS += DAY_JS

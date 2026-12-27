@@ -175,7 +175,14 @@
     // Checkers (best_row: wins in a row, counted by the server; see winRow() in lib/ach.js)
     { id: 'ckwin5', cat: 'Checkers', name: 'Win 5 online games', need: ['ck:online:w', 5] },
     { id: 'ckrow3', cat: 'Checkers', name: 'Win 3 games in a row', need: ['ck:best_row', 3] },
-    { id: 'ckhard', cat: 'Checkers', name: 'Beat a hard bot', need: ['ck:bot_hard:w', 1] }
+    { id: 'ckhard', cat: 'Checkers', name: 'Beat a hard bot', need: ['ck:bot_hard:w', 1] },
+    // Chess (feats in tools/chess_parts.py; private games of 1 day a move count as online)
+    { id: 'chwin5', cat: 'Chess', name: 'Win 5 online games', need: ['chess:online:w', 5] },
+    { id: 'chhard', cat: 'Chess', name: 'Beat a hard bot', need: ['chess:bot_hard:w', 1] },
+    { id: 'chrow3', cat: 'Chess', name: 'Win 3 games in a row', need: ['chess:best_row', 3] },
+    { id: 'chpromo', cat: 'Chess', name: 'Promote a pawn', need: ['chess:best_promo', 1] },
+    { id: 'chnoq', cat: 'Chess', name: 'Checkmate without a queen', need: ['chess:best_noqueen', 1] },
+    { id: 'chkeepq', cat: 'Chess', name: 'Win without losing your queen', need: ['chess:best_keepqueen', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -201,7 +208,8 @@
     gincard: { 1: 'gihard', 2: 'gibig' }, // Gin Rummy cards: 0 classic (free), 1 red velvet back, 2 golden cards (back and faces)
     manboard: { midnight: 'mahard' },    // Mancala boards; wood is free
     ffframe: { 1: 'ffquick' },           // Face Finder frames: 0 classic (free), 1 gold
-    carboard: { midnight: 'caqueen' }    // Carrom boards; wood is free
+    carboard: { midnight: 'caqueen' },   // Carrom boards; wood is free
+    chboard: { midnight: 'chhard' }      // Chess boards; wood is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
@@ -212,6 +220,7 @@
   UNLOCK.bg[39] = 'giclean';   // Poker chip
   UNLOCK.bg[40] = 'ma35';      // Bubbles
   UNLOCK.bg[41] = 'fffirst';   // Question marks
+  UNLOCK.bg[42] = 'chkeepq';   // Chess
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {
