@@ -52,7 +52,18 @@
     { id: 'hffive', cat: 'High Five Dice', name: 'Get a High Five', need: ['hf:best_five', 1] },
     { id: 'hfleft', cat: 'High Five Dice', name: 'Get a left column bonus', need: ['hf:best_left', 63] },
     { id: 'hfright', cat: 'High Five Dice', name: 'Get a right column bonus', need: ['hf:best_right', 100] },
-    { id: 'hf250', cat: 'High Five Dice', name: 'Get a score of 250+ in any game', need: [/^hf:best_(normal|plus)$/, 250, 'max'] }
+    { id: 'hf250', cat: 'High Five Dice', name: 'Get a score of 250+ in any game', need: [/^hf:best_(normal|plus)$/, 250, 'max'] },
+    // Curling (tools/curling_parts.py, reach(): extra end won, opponent's stones knocked out in a throw, thrown stone resting on the button, most points in an end)
+    { id: 'cu5', cat: 'Curling', name: 'Play 5 games', need: [/^curl:(online|bot_\w+):[wld]$/, 5] },
+    { id: 'cu25', cat: 'Curling', name: 'Play 25 games', need: [/^curl:(online|bot_\w+):[wld]$/, 25] },
+    { id: 'cuwin', cat: 'Curling', name: 'Win a game online', need: ['curl:online:w', 1] },
+    { id: 'cuwin10', cat: 'Curling', name: 'Win 10 online games', need: ['curl:online:w', 10] },
+    { id: 'cuhard', cat: 'Curling', name: 'Beat a Hard bot', need: ['curl:bot_hard:w', 1] },
+    { id: 'cuextra', cat: 'Curling', name: 'Win in an extra end', need: ['curl:best_extra', 1] },
+    { id: 'cudouble', cat: 'Curling', name: 'Knock out 2 stones with one throw', need: ['curl:best_out', 2] },
+    { id: 'cubutton', cat: 'Curling', name: 'Land a stone on the button', need: ['curl:best_button', 1] },
+    { id: 'cu3', cat: 'Curling', name: 'Score 3+ in one end', need: ['curl:best_end', 3] },
+    { id: 'cu4', cat: 'Curling', name: 'Score 4 in one end', need: ['curl:best_end', 4] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -61,11 +72,14 @@
   const UNLOCK = {
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
-    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton' },
     nf: { 1: 'hue25', 2: 'glwin25' },
-    dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' }   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
+    dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
+    curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
+    curls: { 1: 'cu3', 2: 'cu4' }        // Curling stones: 0 classic (free), 1 granite, 2 gold
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
+  UNLOCK.bg[34] = 'cuwin10';   // Snowy
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {

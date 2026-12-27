@@ -846,7 +846,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.20</span></p>
+  <p class="ver">Version <span class="notr">1.0.21</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -865,7 +865,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <button class="x" type="button" data-close aria-label="Close" id="setupx">×</button>
   <h3 id="t-setup">Pick a username</h3>
   <div class="avx-hero"><div class="avx-pic">
-    <svg class="avx-big" id="avbig" viewBox="0 0 24 24" role="img" aria-label="Your avatar"><circle id="avbigbg" cx="12" cy="12" r="12"/><image id="avbigimg" width="24" height="24"/><path id="avbiglogo" hidden transform="translate(12 12) scale(0.0389) translate(-186.0 -191.5)" fill="#191919"/></svg>
+    <svg class="avx-big" id="avbig" viewBox="0 0 24 24" role="img" aria-label="Your avatar"><circle id="avbigbg" cx="12" cy="12" r="12"/><image id="avbigpat" width="24" height="24"/><image id="avbigimg" width="24" height="24"/><path id="avbiglogo" hidden transform="translate(12 12) scale(0.0389) translate(-186.0 -191.5)" fill="#191919"/></svg>
     <button class="avx-dice" id="avdice" type="button" aria-label="Surprise me" title="Surprise me"><svg viewBox="0 0 24 24" aria-hidden="true"><rect x="3.5" y="3.5" width="17" height="17" rx="4"/><circle cx="8.5" cy="8.5" r="1.4"/><circle cx="15.5" cy="15.5" r="1.4"/><circle cx="15.5" cy="8.5" r="1.4"/><circle cx="8.5" cy="15.5" r="1.4"/><circle cx="12" cy="12" r="1.4"/></svg></button>
   </div></div>
   <label class="f">Username<input id="suname" maxlength="16" autocomplete="nickname" spellcheck="false" placeholder="3 to 16 characters"></label>
@@ -1037,6 +1037,7 @@ function paintBig(){const X=Acct.AVX,av=pickAv();
   const avLogo=avSp===Acct.DEV_AV;
   $('avbiglogo').hidden=!avLogo;$('avbigimg').style.display=avLogo?'none':'';
   $('avbigbg').setAttribute('fill',avLogo?'#fff':avSp===Acct.DEV_ME||avSp===Acct.GF_AV?'#d8eaf8':X.BG[avCfg.bg][1]);
+  const pat=avSp?'':X.BG[avCfg.bg][2]||'';$('avbigpat').style.display=pat?'':'none';if(pat)$('avbigpat').setAttribute('href',pat);
   if(avLogo){if(!$('avbiglogo').getAttribute('d'))$('avbiglogo').setAttribute('d',(Acct.avatar(Acct.DEV_AV,10).match(/ d="([^"]+)"/)||[])[1]||'');return}
   avShown=av;Acct.avDraw(av,512).then(u=>{if(avShown===av)$('avbigimg').setAttribute('href',u)}).catch(()=>{})}
 // each category is one row you scroll sideways (owner's request), so the avatar stays in view
@@ -1044,7 +1045,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const keep=fresh?null:[...$('avrows').querySelectorAll('.avx-opts')].map(r=>r.scrollLeft);
   const chips=(k,list,lbl)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}">${v[1]}</button>`).join('')+'</div></div>';
   // only what this player has unlocked is shown (owner's rule: you don't know a colour exists until you get it)
-  const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>avOpen(k,i)?`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`:'').join('')+'</div></div>';
+  const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>avOpen(k,i)?`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.pat?`center/cover url(${v.pat}) `:''}${v.col}"></button>`:'').join('')+'</div></div>';
   // name colour first, right under the username (owner's request, Dec 2026); Rainbow is the developer's alone
   const P=Acct.profile,ok=new Set((P&&P.ncok)||Acct.NC_FREE);ok.add(P&&P.nc!=null?P.nc%100:0);
   let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+Acct.NC.map((v,i)=>({v,i,sh:!!Acct.NC_SHINE[i]})).filter(x=>ok.has(x.i)&&x.i!==7).sort((a,b)=>b.sh-a.sh||a.i-b.i)   // Rainbow is in the Developer row; shiny colours come first, marked with a white 4-pointed star (owner's requests)
@@ -1056,7 +1057,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
     +sws('sk',X.SKIN.map(v=>({col:`rgb(${v})`})),'Skin',(v,i)=>'Skin tone '+(i+1))
     // shirts only show once they're unlocked (owner's request)
     +(shirtsOpen()?sws('sh',X.SHIRT.map(v=>({n:v[0],col:v[1]})),'Shirt color',v=>v.n):'')
-    +sws('bg',X.BG.map(v=>({n:v[0],col:v[1]})),'Background',v=>v.n);
+    +sws('bg',X.BG.map(v=>({n:v[0],col:v[1],pat:v[2]})),'Background',v=>v.n);
   // the developer account also gets the kenndoesdev logo
   if(Acct.profile&&Acct.profile.dev)h+=`<div class="avx-row"><b>Developer</b><div class="avx-opts" role="group" aria-label="Developer"><button class="avx-sw" type="button" role="radio" data-nc="7" aria-checked="${avNc===7}" aria-label="Rainbow" title="Rainbow" style="background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)"></button><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_ME}" aria-checked="${avSp===Acct.DEV_ME}">My picture</button><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_AV}" aria-checked="${avSp===Acct.DEV_AV}">kenndoesdev logo</button></div></div>`;
   // her own picture (Dec 2026, owner's request): only for the account the developer allowed

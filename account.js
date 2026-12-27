@@ -44,7 +44,9 @@ const AVX={
       ['Emerald green','#1fa866'],['Diamond blue','#a5ecff'],['Ruby red','#c2183f'],['Gold','#f0b92e'],['Silver','#b9bfc9'],
       ['Neon red','#ff1f3d'],['Neon green','#39ff14'],['Neon blue','#1f5bff'],
       // Gloop Gloop's Original colours: gloops 1, 2, 4 ... 32768
-      ['Gloop 1','#c7bedb'],['Gloop 2','#ff8fb0'],['Gloop 4','#ffa86b'],['Gloop 8','#ffe066'],['Gloop 16','#9fe36b'],['Gloop 32','#56d6c2'],['Gloop 64','#6bb4ff'],['Gloop 128','#9c8cff'],['Gloop 256','#e07bff'],['Gloop 512','#ff6b6b'],['Gloop 1024','#fff4d6'],['Gloop 2048','#f47171'],['Gloop 4096','#f0cd4c'],['Gloop 8192','#aaf471'],['Gloop 16384','#4cf085'],['Gloop 32768','#71e2f4']],
+      ['Gloop 1','#c7bedb'],['Gloop 2','#ff8fb0'],['Gloop 4','#ffa86b'],['Gloop 8','#ffe066'],['Gloop 16','#9fe36b'],['Gloop 32','#56d6c2'],['Gloop 64','#6bb4ff'],['Gloop 128','#9c8cff'],['Gloop 256','#e07bff'],['Gloop 512','#ff6b6b'],['Gloop 1024','#fff4d6'],['Gloop 2048','#f47171'],['Gloop 4096','#f0cd4c'],['Gloop 8192','#aaf471'],['Gloop 16384','#4cf085'],['Gloop 32768','#71e2f4'],
+      // Snowy: a picture over the colour (the third part)
+      ['Snowy','#bfe2f8','/snow.svg']],
   // shirt colours (Play 50 games): white is the art's own
   SHIRT:[['White','#ffffff',null],['Red','#e0483f',[224,72,63]],['Blue','#3f78dc',[63,120,220]],['Yellow','#ffd23f',[255,210,63]],
          ['Green','#3fae5a',[63,174,90]],['Black','#3a3a44',[58,58,68]]]
@@ -88,15 +90,15 @@ function avDraw(av,px){const k=av+'@'+px;if(drawn[k])return Promise.resolve(draw
     while(c.width>px){const n=Math.max(px,c.width>>1),c2=document.createElement('canvas');c2.width=c2.height=n;
       const x=c2.getContext('2d');x.imageSmoothingQuality='high';x.drawImage(c,0,0,n,n);c=c2}
     const url=c.toDataURL('image/png');drawn[k]=url;delete drawing[k];
-    for(const el of document.querySelectorAll('svg[data-avk="'+k+'"] image'))el.setAttribute('href',url);
+    for(const el of document.querySelectorAll('svg[data-avk="'+k+'"] image:last-child'))el.setAttribute('href',url);
     return url}).catch(e=>{delete drawing[k];throw e})}
 function avatar(av,size){const s=size||40;
   if(av===DEV_AV)return `<svg class="acct-av" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path transform="translate(12 12) scale(0.0389) translate(-186.0 -191.5)" d="${KLOGO}" fill="#191919"/></svg>`;
-  av=isAv(av)?av:0;const bgc=ASIS(av)?'#d8eaf8':AVX.BG[avDecode(av).bg][1];
+  av=isAv(av)?av:0;const bg=ASIS(av)?['','#d8eaf8']:AVX.BG[avDecode(av).bg];
   // picture size: the shown size times the screen's pixel density, rounded up to 64/128/256/512
   let px=64;const want=s*Math.min(3,window.devicePixelRatio||1);while(px<want&&px<512)px*=2;
   const k=av+'@'+px,url=drawn[k];if(!url)avDraw(av,px).catch(()=>{});
-  return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${bgc}"/><image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
+  return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${bg[1]}"/>${bg[2]?`<image width="24" height="24" href="${bg[2]}"/>`:''}<image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
 const st=document.createElement('style');
 st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes acct-rb{to{background-position:200% center}}@font-face{font-family:Limelight;src:url(/fonts/limelight.woff2) format("woff2");font-display:swap;size-adjust:86%}@font-face{font-family:GloopName;src:url(/fonts/gloop.woff2) format("woff2");font-display:swap}@keyframes acct-gl{0%{background-position:100% center}70%,100%{background-position:0% center}}';
 document.head.appendChild(st);
@@ -112,7 +114,7 @@ const NC_NEON={10:'#ff2f4f',11:'#39ff14',12:'#3f7bff'};
 const NF=[['Default',''],['Broadway','font-family:Limelight,serif;font-weight:400'],['Gloop Gloop','font-family:GloopName,sans-serif;font-weight:400']];
 const ncCol=v=>v%100,ncFont=v=>(NF[Math.floor((+v||0)/100)]||NF[0])[1];
 // shiny colours: [the metal, the glint that moves left to right]
-const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff'],13:['#c07a3e','#ffe9d2']};
+const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff'],13:['#c07a3e','#ffe9d2'],14:['#74cdf5','#ffffff']};
 function nameCss(e){if(!e)return'';return [ncFont(e.nc),colCss(e)].filter(Boolean).join(';')}
 function colCss(e){const n=e.nc!=null&&e.nc!==''?ncCol(+e.nc):(e.dev?7:-1);
   if(n===7)return'background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-rb 3s linear infinite';
@@ -185,7 +187,7 @@ A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
 A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
 A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||undefined});await refresh();return j};
 // username colours (Dec 2026, owner's request): 7 rainbow is the developer's; most others need an achievement (UNLOCK in ach.js)
-A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e']];
+A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e'],['Ice blue','#74cdf5']];
 A.NF=NF;A.NC_SHINE=NC_SHINE;A.NC_NEON=NC_NEON;
 // colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
 // free colours; the server sends the rest a player has unlocked (profile.ncok)
