@@ -1904,4 +1904,12 @@ window.LANG_DICT={
 "Get 3 kings in one game":"一局中获得 3 个王",
 "Win with 6 or more pieces left":"剩 6 枚或更多棋子时获胜",
 "Opal":"欧泊色",
+"Get a kong":"开一次杠",
+"Win with a dragon pung":"有箭刻时胡牌",
+"Draw your own winning tile":"自摸胡牌",
+"Win a hand without claiming a tile":"不碰不上不杠胡牌（门前清）",
+"Win with all pungs":"对对胡",
+"Win 3 hands in a row":"连胡 3 局",
+"Win a hand worth 5 or more faan":"胡一手 5 番或以上的牌",
+"Table and tiles":"牌桌和牌背",
 };

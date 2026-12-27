@@ -203,7 +203,17 @@
     // Tic Tac Toe (wins in a row: winRow() in lib/ach.js)
     { id: 'tttwin5', cat: 'Tic Tac Toe', name: 'Win 5 online games', need: ['ttt:online:w', 5] },
     { id: 'tttrow3', cat: 'Tic Tac Toe', name: 'Win 3 games in a row', need: ['ttt:best_row', 3] },
-    { id: 'ttthard', cat: 'Tic Tac Toe', name: 'Beat a hard bot', need: ['ttt:bot_hard:w', 1] }
+    { id: 'ttthard', cat: 'Tic Tac Toe', name: 'Beat a hard bot', need: ['ttt:bot_hard:w', 1] },
+    // Mahjong (feats() in mahjong/index.html). The 3 in a row one is waiting for its new hairstyle
+    { id: 'mjwin5', cat: 'Mahjong', name: 'Win 5 online games', need: ['mj:online:w', 5] },
+    { id: 'mjhard', cat: 'Mahjong', name: 'Beat a hard bot', need: ['mj:best_hard', 1] },
+    { id: 'mjkong', cat: 'Mahjong', name: 'Get a kong', need: ['mj:best_kong', 1] },
+    { id: 'mjdragon', cat: 'Mahjong', name: 'Win with a dragon pung', need: ['mj:best_dragon', 1] },
+    { id: 'mjself', cat: 'Mahjong', name: 'Draw your own winning tile', need: ['mj:best_self', 1] },
+    { id: 'mjnoclaim', cat: 'Mahjong', name: 'Win a hand without claiming a tile', need: ['mj:best_noclaim', 1] },
+    { id: 'mjpungs', cat: 'Mahjong', name: 'Win with all pungs', need: ['mj:best_pungs', 1] },
+    { id: 'mjrow3', cat: 'Mahjong', name: 'Win 3 hands in a row', need: ['mj:best_streak', 3] },
+    { id: 'mjfaan5', cat: 'Mahjong', name: 'Win a hand worth 5 or more faan', need: ['mj:best_faan', 5] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -233,7 +243,8 @@
     chboard: { midnight: 'chhard' },     // Chess boards; wood is free
     ccboard: { midnight: 'ccsix' },      // Chinese Checkers boards; wood is free
     c4board: { midnight: 'c4two' },      // Four in a Row boards; blue is free
-    ckboard: { midnight: 'cksix' }       // Checkers boards; wood is free
+    ckboard: { midnight: 'cksix' },      // Checkers boards; wood is free
+    mjset: { blue: 'mjhard', red: 'mjfaan5' }   // Mahjong table and tile backs together; green is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
@@ -245,6 +256,7 @@
   UNLOCK.bg[40] = 'ma35';      // Bubbles
   UNLOCK.bg[41] = 'fffirst';   // Question marks
   UNLOCK.bg[42] = 'chkeepq';   // Chess
+  UNLOCK.bg[43] = 'mjpungs';   // Mahjong
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {

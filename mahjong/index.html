@@ -84,7 +84,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 /* ---------- seats around the lobby table ---------- */
 .table{position:relative;width:100%;aspect-ratio:1.35;margin:4px 0}
-.table .felt{position:absolute;inset:16% 15%;border-radius:22px;background:radial-gradient(ellipse at 50% 40%,#2c5f46,#173b2b);box-shadow:inset 0 0 0 6px #10291e,0 10px 30px rgba(0,0,0,.4)}
+.table .felt{position:absolute;inset:16% 15%;border-radius:22px;background:var(--mt,radial-gradient(ellipse at 50% 40%,#2c5f46,#173b2b));box-shadow:inset 0 0 0 6px var(--m7,#10291e),0 10px 30px rgba(0,0,0,.4)}
 .seat{position:absolute;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:3px;border:0;background:none;padding:0;min-width:64px}
 .seat .av{width:40px;height:40px;border-radius:50%;display:grid;place-items:center;font-weight:800;background:var(--surface2);border:2px solid var(--line2);color:var(--ink);font-size:.95rem}
 .seat .av .acct-av{width:100%;height:100%}
@@ -101,10 +101,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 
 /* ---------- tiles ---------- */
 .tile{position:relative;display:inline-block;flex:none;width:var(--w);height:calc(var(--w)*1.34);border-radius:calc(var(--w)*.14);
-  background:linear-gradient(#fdfaf1,#ece4d0);box-shadow:inset 0 calc(var(--w)*-.06) 0 #d6cbb0,0 calc(var(--w)*.07) 0 #2b7a55,0 calc(var(--w)*.1) calc(var(--w)*.2) rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}
+  background:linear-gradient(#fdfaf1,#ece4d0);box-shadow:inset 0 calc(var(--w)*-.06) 0 #d6cbb0,0 calc(var(--w)*.07) 0 var(--m4,#2b7a55),0 calc(var(--w)*.1) calc(var(--w)*.2) rgba(0,0,0,.45);user-select:none;-webkit-user-select:none}
 .tile svg{position:absolute;left:7%;top:6%;width:86%;height:84%;overflow:visible}
 .tile .cj{font-family:var(--cj);font-weight:900}
-.tile.back{background:linear-gradient(#2f8a60,#1f6b4a);box-shadow:inset 0 0 0 calc(var(--w)*.08) #3a9a6d,0 calc(var(--w)*.07) 0 #e9e1cc,0 calc(var(--w)*.1) calc(var(--w)*.2) rgba(0,0,0,.45)}
+.tile.back{background:linear-gradient(var(--m1,#2f8a60),var(--m2,#1f6b4a));box-shadow:inset 0 0 0 calc(var(--w)*.08) var(--m3,#3a9a6d),0 calc(var(--w)*.07) 0 #e9e1cc,0 calc(var(--w)*.1) calc(var(--w)*.2) rgba(0,0,0,.45)}
 .tile.side{transform:rotate(90deg);margin:0 calc(var(--w)*.17)}
 .tile.dim{filter:brightness(.62)}
 
@@ -125,7 +125,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .opp .nm{font-size:.74rem;font-weight:700;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;flex:1}
 .opp .r2{display:flex;align-items:center;gap:6px;font-size:.74rem;font-weight:700;color:var(--muted)}
 .opp .r2 .ct{margin-left:auto;display:flex;align-items:center;gap:3px;color:var(--ink)}
-.opp .r2 .ct i{width:8px;height:11px;border-radius:2px;background:#2b7a55;box-shadow:inset 0 0 0 1px #3a9a6d}
+.opp .r2 .ct i{width:8px;height:11px;border-radius:2px;background:var(--m4,#2b7a55);box-shadow:inset 0 0 0 1px var(--m3,#3a9a6d)}
 .wind{display:inline-grid;place-items:center;width:20px;height:20px;border-radius:6px;background:var(--bg);border:1px solid var(--line2);font-family:var(--cj);font-weight:900;font-size:.78rem;color:var(--ink);flex:none}
 .wind.dealer{background:var(--accent);color:var(--accent-ink);border-color:var(--accent)}
 .score{font-family:var(--display);font-weight:800;color:var(--ink)}
@@ -145,13 +145,13 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .wall.w2{bottom:var(--wo);left:0;right:calc(var(--wo) + var(--wb) + var(--wg));height:var(--wb);flex-direction:row-reverse}
 .wall.w3{left:var(--wo);top:0;bottom:calc(var(--wo) + var(--wb) + var(--wg));width:var(--wb);flex-direction:column-reverse}
 /* a stack of two seen from above: green backs with the ivory faces showing along the near edge */
-.wall i{flex:1;min-width:0;min-height:0;background:linear-gradient(#2f8a60,#1d6a47);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
+.wall i{flex:1;min-width:0;min-height:0;background:linear-gradient(var(--m1,#2f8a60),var(--m2,#1d6a47));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.35),inset 0 1px 0 rgba(255,255,255,.18)}
 .wall.w0 i,.wall.w2 i{border-bottom:3px solid #ece4cf}
 .wall.w3 i{border-right:3px solid #ece4cf}.wall.w1 i{border-left:3px solid #ece4cf}
 .wall.w0 i:first-child{border-radius:3px 0 0 3px}.wall.w0 i:last-child{border-radius:0 3px 3px 0}
 .wall.w2 i:first-child{border-radius:0 3px 3px 0}.wall.w2 i:last-child{border-radius:3px 0 0 3px}
 .wall.w1 i:first-child,.wall.w3 i:last-child{border-radius:3px 3px 0 0}.wall.w1 i:last-child,.wall.w3 i:first-child{border-radius:0 0 3px 3px}
-.wall i.one{background:linear-gradient(#1f6e4a,#175a3c);box-shadow:inset 0 0 0 .5px rgba(0,0,0,.45)}
+.wall i.one{background:linear-gradient(var(--m5,#1f6e4a),var(--m6,#175a3c));box-shadow:inset 0 0 0 .5px rgba(0,0,0,.45)}
 .wall.w0 i.one,.wall.w2 i.one{border-bottom-width:1.5px}.wall.w3 i.one{border-right-width:1.5px}.wall.w1 i.one{border-left-width:1.5px}
 .wall i.gone{background:none;box-shadow:none;border-color:transparent}
 .wall i.next{box-shadow:inset 0 0 0 1.5px rgba(255,209,102,.95)}
@@ -166,7 +166,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .dcap{font-size:.66rem;font-weight:700;color:rgba(243,241,236,.7);line-height:1.2;min-height:1.2em}
 /* the table: each player's discards in front of them */
 .board{--pw:clamp(15px,4.1vw,22px);display:grid;grid-template-columns:calc(var(--pw)*3 + 10px) 1fr calc(var(--pw)*3 + 10px);grid-template-rows:minmax(calc(var(--pw)*2.7),1fr) auto minmax(calc(var(--pw)*2.7),1fr);gap:5px;
-  padding:7px;border-radius:18px;background:radial-gradient(ellipse at 50% 45%,#2c5f46,#173b2b 75%);box-shadow:inset 0 0 0 5px #10291e,0 10px 30px rgba(0,0,0,.35);min-height:clamp(230px,62vw,330px);flex:1}
+  padding:7px;border-radius:18px;background:var(--mt,radial-gradient(ellipse at 50% 45%,#2c5f46,#173b2b 75%));box-shadow:inset 0 0 0 5px var(--m7,#10291e),0 10px 30px rgba(0,0,0,.35);min-height:clamp(230px,62vw,330px);flex:1}
 .pool{display:flex;flex-wrap:wrap;align-content:flex-start;gap:2px;--w:var(--pw);border-radius:8px;padding:2px;transition:background .2s}
 .pool.turn{background:rgba(255,209,102,.08)}
 .pool.p2{grid-column:2;grid-row:1;flex-direction:row-reverse;flex-wrap:wrap-reverse;align-content:flex-end}
@@ -193,7 +193,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .hand.go .tile{cursor:pointer}
 @media (hover:hover){.hand.go .tile:hover{translate:0 -5px}}
 .hand .tile.sel,.hand .tile.sel:hover{translate:0 -14px;outline:3px solid var(--accent);outline-offset:1px}
-.hand .tile.mark{translate:0 -6px;box-shadow:0 0 0 2px var(--accent),0 calc(var(--w)*.07) 0 #2b7a55}
+.hand .tile.mark{translate:0 -6px;box-shadow:0 0 0 2px var(--accent),0 calc(var(--w)*.07) 0 var(--m4,#2b7a55)}
 .hand .tile.fresh{animation:fresh .35s cubic-bezier(.2,.8,.3,1)}
 .hand .tile.flip{animation:flip .4s ease-out both}
 @keyframes flip{from{transform:rotateY(90deg);filter:brightness(.6)}to{transform:none}}
@@ -213,7 +213,7 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .result .how{text-align:center;color:var(--muted);margin:-4px 0 0;font-size:.9rem}
 .result .wh{display:flex;flex-wrap:wrap;justify-content:center;align-items:flex-end;gap:3px 8px;--w:clamp(20px,6vw,28px)}
 .result .wh .grp{display:flex;gap:1px}
-.result .wh .tile.won{box-shadow:0 0 0 2px var(--online),0 calc(var(--w)*.07) 0 #2b7a55}
+.result .wh .tile.won{box-shadow:0 0 0 2px var(--online),0 calc(var(--w)*.07) 0 var(--m4,#2b7a55)}
 .result .ftable{max-width:320px;margin:0 auto;width:100%}
 .result .tot{font-weight:800;color:var(--ink);border-top:1px solid var(--line);padding-top:4px}
 .scores{display:grid;grid-template-columns:auto 1fr auto auto;gap:6px 10px;align-items:center;font-size:.9rem;max-width:340px;margin:0 auto;width:100%}
@@ -224,11 +224,20 @@ main.wide{max-width:620px;padding:0 10px 10px}
 .scores .me{color:var(--accent)}
 @media (prefers-reduced-motion:reduce){.hand .tile.flip{animation:none}.dice.rolling .die{animation:none}.pool .tile.new,.hand .tile.fresh,.claimtag{animation:none}.hand .tile{transition:none}}
 @media (min-width:600px){.opp .nm{font-size:.82rem}.mini{--w:15px}}
+/* table sets (from achievements): the table and the tile backs change together. --mt table, --m1 to --m7 the greens they replace */
+.ms-green{--mt:radial-gradient(ellipse at 50% 45%,#2c5f46,#173b2b 75%);--m1:#2f8a60;--m2:#1f6b4a;--m3:#3a9a6d;--m4:#2b7a55;--m7:#10291e}
+.ms-blue{--mt:radial-gradient(ellipse at 50% 45%,#2b5288,#152c52 75%);--m1:#3f78cc;--m2:#2857a0;--m3:#5b92e0;--m4:#2f62b0;--m5:#26539a;--m6:#1c417c;--m7:#0e1e3a}
+.ms-red{--mt:#5c0d1b url(/mahjong/velvet.webp) center/cover;--m1:#cf3a47;--m2:#97212e;--m3:#e5636e;--m4:#ab2835;--m5:#8c1d29;--m6:#6f141f;--m7:#2c060d}
+.msets{display:grid;grid-template-columns:repeat(auto-fit,minmax(90px,1fr));gap:10px}
+.msets button{display:flex;flex-direction:column;align-items:center;gap:9px;padding:10px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.msets button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.msets .tb{--w:20px;width:100%;height:62px;border-radius:12px;display:flex;align-items:center;justify-content:center;gap:2px;background:var(--mt);box-shadow:inset 0 0 0 4px var(--m7)}
 </style>
 <script src="/firebase-config.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -261,6 +270,10 @@ main.wide{max-width:620px;padding:0 10px 10px}
       <div class="optrow"><span>Flower tiles</span>
         <div class="seg" role="radiogroup" id="optflowers"><button type="button" role="radio" data-v="1">With flowers</button><button type="button" role="radio" data-v="0">No flowers</button></div></div>
       <p class="hint">Used for bot games and rooms you make, and Players for Find a match too. First to finish a hand wins.</p>
+    </div>
+    <div class="panel" id="setpanel" hidden>
+      <h2>Table and tiles</h2>
+      <div class="msets" id="setpick" role="radiogroup" aria-label="Table and tiles"></div>
     </div>
     <div class="panel">
       <h2>Play bots</h2>
@@ -393,7 +406,7 @@ function Engine(seats,opt,emit){
   opt.minFaan=(N===3&&R.minFaan3!=null?R.minFaan3:R.minFaan)||0; // the style decides: Hong Kong 3 faan, 3-player none
   const E={seats,opt,R,N,scores:seats.map(()=>0),roundWind:0,dealer:0,firstDealer:0,handNo:0,gameNo:0,
     hands:blank(),melds:blank(),flowers:blank(),discards:blank(),wall:[],turn:0,phase:'idle',drawn:null,justDrew:false,
-    claim:null,claimId:0,last:null,result:null,next:null,gameOver:false,deadline:0,seq:0,dCount:0,claims:0,kongDraw:false,pendKong:null};
+    claim:null,claimId:0,last:null,result:null,next:null,gameOver:false,deadline:0,seq:0,dCount:0,claims:0,kongDraw:false,pendKong:null,row:null};
   const nxt=k=>(k+1)%N,sw=k=>(k-E.dealer+N)%N;
   E.seatWind=sw;
   const rm=(k,t,n=1)=>{for(let i=0;i<n;i++){const j=E.hands[k].indexOf(t);if(j<0)return false;E.hands[k].splice(j,1)}return true};
@@ -402,7 +415,7 @@ function Engine(seats,opt,emit){
   const later=ms=>opt.timed?Date.now()+ms:0;
   const roll3=()=>[0,0,0].map(()=>1+(Math.random()*6|0)),sum=d=>d[0]+d[1]+d[2];
   // three dice: count the total round the table from seat 0 (1 = seat 0, 2 = the next player, ...) to find East
-  E.newGame=()=>{E.scores=seats.map(()=>0);E.roundWind=0;
+  E.newGame=()=>{E.row=null;E.scores=seats.map(()=>0);E.roundWind=0;
     // everyone rolls and the highest total is East; a tie for highest rolls again
     let rolls,top;do{rolls=seats.map(()=>roll3());top=Math.max(...rolls.map(sum))}while(rolls.filter(r=>sum(r)===top).length>1);
     E.gameRolls=rolls.map(sum);E.dealer=E.firstDealer=rolls.findIndex(r=>sum(r)===top);E.gameDice=rolls[E.dealer];E.handNo=0;E.gameNo++;E.result=null;E.next=null;E.gameOver=false;E.newHand()};
@@ -501,9 +514,10 @@ function Engine(seats,opt,emit){
   function win(k,from,o,tile){
     if(from>=0)E.hands[k].push(tile);
     const d=R.settle(k,from,o.faan,N);for(let i=0;i<N;i++)E.scores[i]+=d[i];
-    E.result={winner:k,from,faan:o.faan,items:o.items,limit:o.limit,deltas:d,tile,self:from<0,robbed:E.last&&E.last.a==='addkong'&&from>=0};
+    E.row={k,n:E.row&&E.row.k===k?E.row.n+1:1};
+    E.result={row:E.row.n,winner:k,from,faan:o.faan,items:o.items,limit:o.limit,deltas:d,tile,self:from<0,robbed:E.last&&E.last.a==='addkong'&&from>=0};
     endHand()}
-  function drawGame(){E.result={draw:true,deltas:seats.map(()=>0)};endHand()}
+  function drawGame(){E.row=null;E.result={draw:true,deltas:seats.map(()=>0)};endHand()}
   function endHand(){
     E.phase='over';E.claim=null;E.drawn=null;E.justDrew=false;E.deadline=later(30000);
     const stay=E.result.draw||E.result.winner===E.dealer;let d=E.dealer,rw=E.roundWind;
@@ -596,6 +610,28 @@ const cnt4=(H,t)=>H.filter(x=>x===t).length===4;
 // ---------- running a game ----------
 // mode 'bots': everything runs here. 'host': runs here and sends each player their view. 'guest': the host sends us the table.
 let G=null;
+// ---------- table sets: Green is free, the others come with an achievement (UNLOCK in /ach.js) and only show once unlocked. Each player sees their own
+const SETS={green:'Green',blue:'Blue',red:'Red velvet'};
+const setOpen=k=>k==='green'||!!(window.ACH&&ACH.UNLOCK.mjset&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.mjset[k]]);
+let setSaved='green';try{setSaved=localStorage.getItem('mj-set')||'green'}catch(e){}
+function paintSets(){const t=SETS[setSaved]&&setOpen(setSaved)?setSaved:'green',have=Object.keys(SETS).filter(setOpen);
+  for(const k in SETS)document.documentElement.classList.toggle('ms-'+k,k===t);
+  $('setpanel').hidden=have.length<2;if(have.length<2)return;
+  $('setpick').innerHTML=have.map(k=>`<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}"><span class="tb ms-${k}">${T(-1)}${T(-1)}${T(9)}</span><span>${SETS[k]}</span></button>`).join('')}
+$('setpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;setSaved=b.dataset.b;try{localStorage.setItem('mj-set',setSaved)}catch(x){}paintSets();const n=$('setpick').querySelector(`[data-b="${setSaved}"]`);if(n)n.focus()};
+paintSets();if(window.Acct)Acct.on(paintSets);
+// ---------- for achievements ----------
+function reach(k,v){if(!window.Acct||!G)return;const r=G.rep||(G.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('mj',k,v)}
+// your own hand when it wins (V is the table at the end of the hand, with every hand face up)
+function feats(){const s=V.seats[G.me],r=V.result;if(s.melds.some(m=>m.t==='kong'))reach('kong',1);
+  if(V.phase!=='over'||!r||r.draw||r.winner!==G.me)return;
+  const c=MJ.counts(s.hand||[]),n=[...c].filter(x=>x>0);
+  if(s.melds.some(m=>m.t!=='chow'&&MJ.isDragon(m.k))||[31,32,33].some(t=>c[t]>=3))reach('dragon',1);
+  if(r.self)reach('self',1);
+  if(s.melds.every(m=>m.concealed))reach('noclaim',1);
+  if(s.melds.every(m=>m.t!=='chow')&&n.filter(x=>x===2).length===1&&n.every(x=>x===2||x===3))reach('pungs',1);
+  if(r.row>=3)reach('streak',r.row);
+  if(r.faan>=5)reach('faan',r.faan)}
 function makeEngine(seats,o){G.E=Engine(seats,Object.assign({style:STYLE,minFaan:MJ.styles[STYLE].minFaan,len:'east',flowers:true,timed:false},o),()=>onEngine());G.E.newGame()}
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
@@ -632,7 +668,7 @@ function meldHTML(m,won){if(m.k<0||m.concealed&&m.k<0)return `<span class="grp">
 const flowersHTML=f=>f.length?`<span class="grp fl">${f.map(x=>T(x)).join('')}</span>`:'';
 function show(pub,hand){V=pub;if(hand)H=hand;render()}
 function render(){
-  if(!G||!V)return;introCheck();const me=G.me,mySeat=V.seats[me],over=V.phase==='over';
+  if(!G||!V)return;introCheck();feats();const me=G.me,mySeat=V.seats[me],over=V.phase==='over';
   const fresh=V.seq!==prevSeq;prevSeq=V.seq;
   // top line
   $('inforound').innerHTML=`<b>${MJ.WIND[V.roundWind%4]} round</b> · Hand ${V.handNo}`;
@@ -809,6 +845,7 @@ function renderResult(){
   // stats and online rating once per game
   if(V.gameOver&&G.lastRecorded!==V.gameNo){G.lastRecorded=V.gameNo;const top=r.top;
     if(window.Acct)Acct.record('mj',G.mode==='bots'?'bots':'online',top===me?'w':'l');
+    if(top===me&&V.seats.some(s=>s.bot==='hard'))reach('hard',1);
     if(G.mode!=='bots'&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.gameNo,winner:top,token:t})}).catch(()=>{})})}}
 
 // ---------- screens ----------
@@ -901,7 +938,7 @@ setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||300000;
 const ENG=['scores','roundWind','dealer','firstDealer','handNo','gameNo','hands','melds','flowers','discards','wall','wallTotal','wallBack','wallBreak','wallSeat','wallDice','gameRolls','dice','gameDice','turn','phase','drawn','justDrew',
-  'claim','claimId','last','result','next','gameOver','deadline','seq','dCount','claims','kongDraw','pendKong'];
+  'claim','claimId','last','result','next','gameOver','deadline','seq','dCount','claims','kongDraw','pendKong','row'];
 function mjSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
   const st={mode:G.mode,me:G.me,tid:G.tid,cur:G.link.cur,lastRecorded:G.lastRecorded};
