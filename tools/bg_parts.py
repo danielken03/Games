@@ -267,7 +267,7 @@ $('leave2').onclick=leaveGame;
 function newRound(){
   // against a bot you're White; online, the player who made the match is White
   g.me=g.mode==='bot'||g.seat==='a'?'W':'B';
-  Object.assign(g,{S:fresh(),turn:null,phase:'open',dice:null,left:[],all:[],done:[],hist:[],picked:null,dieSel:null,over:false,busy:false,myRe:false,oppRe:false});
+  Object.assign(g,{S:fresh(),turn:null,phase:'open',dice:null,left:[],all:[],done:[],hist:[],picked:null,dieSel:null,over:false,busy:false,myRe:false,oppRe:false,dbl:0});
   $('mkme').innerHTML=`<g class="${ckClass(g.me)}"><use href="#ck"/></g>`;$('mkopp').innerHTML=`<g class="${ckClass(other(g.me))}"><use href="#ck"/></g>`;
   $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;
   draw();paintDice();render();
@@ -353,8 +353,12 @@ for(let k=0;k<2;k++)$('d'+k).onclick=()=>{if(!g||g.turn!==g.me||g.over)return;
   if(g.phase==='roll'){myRoll();return}
   if(g.phase==='move'&&g.dice){const v=g.dice[k];if(!g.done.some(s=>s[2]===v)||g.dice[0]===g.dice[1]){g.dieSel=g.dieSel===v?null:v;blip(520,.04,'triangle',.03);render();drawOverlay()}}};
 $('roll').onclick=()=>{if(g&&g.turn===g.me&&g.phase==='roll'&&!g.over)myRoll()};
+// for achievements
+function reach(k,v){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('bg',k,v)}
+// doubles you've rolled this round (g.dbl, saved with the game)
+function countDoubles(d){if(d[0]!==d[1])return;g.dbl=(g.dbl||0)+1;if(g.dbl>=3)reach('doubles',g.dbl)}
 function myRoll(){const d=[1+Math.random()*6|0,1+Math.random()*6|0];g.phase='rolling';if(g.mode==='net')g.link.send({t:'roll',r:g.round,d});
-  g.diceOwners=null;rollDice(d);render();const gg=g;setTimeout(()=>{if(g!==gg)return;$('substatus').textContent=d[0]===d[1]?'Doubles!':'';g.dice=d;g.phase='move';setupMoves();render()},1000)}
+  g.diceOwners=null;rollDice(d);render();const gg=g;setTimeout(()=>{if(g!==gg)return;$('substatus').textContent=d[0]===d[1]?'Doubles!':'';countDoubles(d);g.dice=d;g.phase='move';setupMoves();render()},1000)}
 
 // ---------- moving ----------
 function doStep(who,p,q,d,record){
@@ -409,6 +413,7 @@ function endRound(w){
   let pts=1;if(L.off===0){pts=2;if(L.m[25]>0)pts=3;else for(let p=19;p<=24;p++)if(L.m[p])pts=3}
   const kind=pts===3?' Backgammon!':pts===2?' Gammon!':'';
   if(window.Acct)Acct.record('bg',g.mode==='bot'?'bot_'+g.level:'online',w===g.me?'w':'l');
+  if(w===g.me&&pts>1)reach('gammon',1);
   const st=$('status');
   if(w===g.me){g.wins.me+=pts;st.textContent='You win!'+kind;st.className='status win';blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   else{g.wins.opp+=pts;st.textContent=(g.mode==='bot'?'The bot wins':g.oppName+' wins')+kind;st.className='status lose';blip(200,.4,'sawtooth',.06)}
@@ -439,7 +444,7 @@ function gameRestore(o){const ui=o.__ui;delete o.__ui;Object.assign(g,o);g.busy=
 // your own opening roll, roll or finished turn, redone without sending
 function gameReplayOwn(m){if(m.t==='rematch'){rjRematch(m);return}if(m.r!==g.round)return;
   if(m.t==='open'&&g.phase==='open')onOpen(m);
-  else if(m.t==='roll'&&g.turn===g.me&&g.phase==='roll'){g.dice=m.d;showDice(m.d);g.phase='move';setupMoves();render()}
+  else if(m.t==='roll'&&g.turn===g.me&&g.phase==='roll'){countDoubles(m.d);g.dice=m.d;showDice(m.d);g.phase='move';setupMoves();render()}
   else if(m.t==='turn'&&g.turn===g.me&&(g.phase==='move'||g.phase==='none')){const moves=(m.moves||[]).slice(g.done.length);
     for(const [p,q,d] of moves)doStep(g.me,p,q,d,true);finishTurn()}}
 

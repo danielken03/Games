@@ -187,7 +187,12 @@
     { id: 'ccwin5', cat: 'Chinese Checkers', name: 'Win 5 online games', need: ['cc:online:w', 5] },
     { id: 'cchard', cat: 'Chinese Checkers', name: 'Beat a hard bot', need: ['cc:best_hard', 1] },
     { id: 'ccjump5', cat: 'Chinese Checkers', name: 'Jump 5 marbles in one move', need: ['cc:best_hops', 5] },
-    { id: 'ccsix', cat: 'Chinese Checkers', name: 'Win a 6 player game', need: ['cc:best_six', 1] }
+    { id: 'ccsix', cat: 'Chinese Checkers', name: 'Win a 6 player game', need: ['cc:best_six', 1] },
+    // Backgammon (feats in tools/bg_parts.py). The gammon one is waiting for its new hairstyle
+    { id: 'bgwin5', cat: 'Backgammon', name: 'Win 5 online games', need: ['bg:online:w', 5] },
+    { id: 'bghard', cat: 'Backgammon', name: 'Beat a hard bot', need: ['bg:bot_hard:w', 1] },
+    { id: 'bgdbl3', cat: 'Backgammon', name: 'Roll doubles 3 times in one game', need: ['bg:best_doubles', 3] },
+    { id: 'bggammon', cat: 'Backgammon', name: 'Win a gammon', need: ['bg:best_gammon', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.

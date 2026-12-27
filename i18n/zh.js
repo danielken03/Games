@@ -1897,4 +1897,6 @@ window.LANG_DICT={
 "Win without losing your queen":"不丢后获胜",
 "Jump 5 marbles in one move":"一步连跳 5 颗弹珠",
 "Win a 6 player game":"赢一局 6 人游戏",
+"Roll doubles 3 times in one game":"一局中掷出 3 次对子",
+"Win a gammon":"以全胜赢一局",
 };
