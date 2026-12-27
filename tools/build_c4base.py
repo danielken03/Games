@@ -4,8 +4,16 @@ import os,sys;HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirna
 import os
 
 
-def build(name, slug, api, title_html, desc, css, game_html, howto, game_js, icon, extra_panel=''):
+def base():
+    """The Four in a Row page without the parts that are only for Four in a Row."""
     s = open(ROOT+'/connect4/index.html').read()
+    i = s.index('    <!-- c4 board -->'); j = s.index('<!-- /c4 board -->\n') + len('<!-- /c4 board -->\n'); s = s[:i] + s[j:]
+    t = '<script src="/ach.js"></script>\n'; assert s.count(t) == 1
+    return s.replace(t, '')
+
+
+def build(name, slug, api, title_html, desc, css, game_html, howto, game_js, icon, extra_panel=''):
+    s = base()
 
     def between(a, b, new):
         nonlocal s

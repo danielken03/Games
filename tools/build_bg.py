@@ -2,7 +2,7 @@ import os,sys;HERE=os.path.dirname(os.path.abspath(__file__));ROOT=os.path.dirna
 import os,re,sys
 pass
 import bg_parts as P,build_c4base as B
-s=open(ROOT+'/connect4/index.html').read()
+s=B.base()
 def between(a,b,new):
     global s
     i=s.index(a);j=s.index(b,i);s=s[:i]+new+s[j:]

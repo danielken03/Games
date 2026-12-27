@@ -192,7 +192,11 @@
     { id: 'bgwin5', cat: 'Backgammon', name: 'Win 5 online games', need: ['bg:online:w', 5] },
     { id: 'bghard', cat: 'Backgammon', name: 'Beat a hard bot', need: ['bg:bot_hard:w', 1] },
     { id: 'bgdbl3', cat: 'Backgammon', name: 'Roll doubles 3 times in one game', need: ['bg:best_doubles', 3] },
-    { id: 'bggammon', cat: 'Backgammon', name: 'Win a gammon', need: ['bg:best_gammon', 1] }
+    { id: 'bggammon', cat: 'Backgammon', name: 'Win a gammon', need: ['bg:best_gammon', 1] },
+    // Four in a Row (endRound() in connect4/index.html)
+    { id: 'c4win5', cat: 'Four in a Row', name: 'Win 5 online games', need: ['c4:online:w', 5] },
+    { id: 'c4hard', cat: 'Four in a Row', name: 'Beat a hard bot', need: ['c4:bot_hard:w', 1] },
+    { id: 'c4two', cat: 'Four in a Row', name: 'Win in 2 directions at once', need: ['c4:best_two', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -220,7 +224,8 @@
     ffframe: { 1: 'ffquick' },           // Face Finder frames: 0 classic (free), 1 gold
     carboard: { midnight: 'caqueen' },   // Carrom boards; wood is free
     chboard: { midnight: 'chhard' },     // Chess boards; wood is free
-    ccboard: { midnight: 'ccsix' }       // Chinese Checkers boards; wood is free
+    ccboard: { midnight: 'ccsix' },      // Chinese Checkers boards; wood is free
+    c4board: { midnight: 'c4two' }       // Four in a Row boards; blue is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
