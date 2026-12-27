@@ -1,9 +1,9 @@
 // Achievements (Dec 2026, owner's list and wording: only a category and a name, no descriptions; none are hidden).
 // Shared by the server (lib/ach.js) and the hub. Every achievement gives the gold badge (/badge.svg).
-// To add one: a line in LIST. Its name also needs a line in i18n/zh.js. What it unlocks goes in lib/nc.js (name colors)
-// or UNLOCK below (avatar parts). An id is saved on accounts, so never change or reuse one.
+// To add one: a line in LIST. Its name also needs a line in i18n/zh.js. What it unlocks goes in UNLOCK below. An id is saved on accounts, so never change or reuse one.
 //   need: [count, at least]  counts: played, unique, online (from account stats), friends, best, push,
-//         or a field of the account's stats, like 'hue:best_streak'
+//         or a field of the account's stats, like 'hue:best_streak',
+//         or a pattern: all the fields that match it, added up
 //   once: true               something that happens once; the server or page reports it
 (function (root) {
   const LIST = [
@@ -32,13 +32,30 @@
     { id: 'hue75', cat: 'Hue Knew?', name: 'Get a 75+/100 score', need: ['hue:best_one', 75] },
     { id: 'hue100', cat: 'Hue Knew?', name: 'Get a 100/100 score', need: ['hue:best_one', 100] },
     { id: 'hue200', cat: 'Hue Knew?', name: 'Get 200+ total score', need: ['hue:best_total', 200] },
-    { id: 'hue250', cat: 'Hue Knew?', name: 'Get 250+ total score', need: ['hue:best_total', 250] }
+    { id: 'hue250', cat: 'Hue Knew?', name: 'Get 250+ total score', need: ['hue:best_total', 250] },
+    // Gloop Gloop (gloop/index.html: solo_<mode> plays, and the biggest gloop made; Hard's numbers are kept apart)
+    { id: 'gleasy3', cat: 'Gloop Gloop', name: 'Play 3 casual games', need: ['gloop:solo_easy:p', 3] },
+    { id: 'glnormal3', cat: 'Gloop Gloop', name: 'Play 3 normal games', need: ['gloop:solo_normal:p', 3] },
+    { id: 'glhard3', cat: 'Gloop Gloop', name: 'Play 3 hard games', need: ['gloop:solo_hard:p', 3] },
+    { id: 'glmulti5', cat: 'Gloop Gloop', name: 'Play 5 multiplayer games', need: [/^gloop:(online|bot_\w+):[wld]$/, 5] },
+    { id: 'glwin10', cat: 'Gloop Gloop', name: 'Win 10 online games', need: ['gloop:online:w', 10] },
+    { id: 'glwin25', cat: 'Gloop Gloop', name: 'Win 25 online games', need: ['gloop:online:w', 25] },
+    { id: 'gl8192', cat: 'Gloop Gloop', name: 'Get an 8192 gloop', need: ['gloop:best_gloop', 8192] },
+    { id: 'gl16384', cat: 'Gloop Gloop', name: 'Get a 16384 gloop', need: ['gloop:best_gloop', 16384] },
+    { id: 'gl32768', cat: 'Gloop Gloop', name: 'Get a 32768 gloop', need: ['gloop:best_gloop', 32768] },
+    { id: 'glh5000', cat: 'Gloop Gloop', name: 'Get a 5000+ gloop in Hard difficulty', need: ['gloop:best_hard_gloop', 5000] }
   ];
-  // avatar parts that need an achievement: { part: { number in AVX (account.js): achievement id } }
+  // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
+  // (owner's rule: you don't know it exists until you get it), and the server checks every one.
+  //   bg, sh: background and shirt numbers in AVX (account.js)     nc, nf: name colours and fonts (lib/nc.js, account.js)
+  //   'later' = not given out by anything yet: old default backgrounds kept for future achievements
   const UNLOCK = {
-    bg: { 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
-    sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' }
+    bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
+    sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000' },
+    nf: { 1: 'hue25', 2: 'glwin25' }
   };
+  for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {

@@ -15,7 +15,7 @@
 <style>:root{padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}*,*::before,*::after{box-sizing:border-box}body{margin:0;font:14px/1.4 system-ui,sans-serif;-webkit-tap-highlight-color:transparent;overscroll-behavior:none}[hidden]{display:none!important}.card .hublink{color:var(--muted);font-size:.85rem;font-weight:700;text-decoration:none;margin-top:4px}.card .hublink:hover{color:var(--ink)}
 </style>
 <title>Gloop Gloop</title>
-<script>try{document.documentElement.setAttribute('data-look',localStorage.getItem('gloop-look')==='midnight'?'midnight':'original')}catch(e){document.documentElement.setAttribute('data-look','original')}</script>
+<script>try{document.documentElement.setAttribute('data-look',(function(k){return k==='midnight'?k:k==='pastel'&&((JSON.parse(localStorage.getItem('games-acct'))||{}).ach||{}).gl16384?k:'original'})(localStorage.getItem('gloop-look')))}catch(e){document.documentElement.setAttribute('data-look','original')}</script>
 <script src="/firebase-config.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
@@ -40,6 +40,11 @@
 :root[data-look="original"]{
   --bg:#191919;--pit:#222222;--pit-edge:#3d3d3d;--ink:#f3f1ec;--muted:#a6a39c;--accent:#ffd166;--danger:#ff6b6b;--btn:#2a2a2a;--btn-hover:#333333;
   --glow1:#191919;--glow2:#191919;--card:rgba(34,34,34,.97);--card-btn-ink:#2a2003;--card-btn-edge:#ffd166;--title-shadow:#0c0c0c;--veil:rgba(25,25,25,.6);
+}
+/* Pastel: the light look that comes with the "Get a 16384 gloop" achievement */
+:root[data-look="pastel"]{
+  --bg:#f6eefb;--pit:#ffffff;--pit-edge:#cdbce0;--ink:#4b3f63;--muted:#75688e;--accent:#8a63c9;--danger:#c93d63;--btn:#ffffff;--btn-hover:#efe4f8;
+  --glow1:#ffe3ee;--glow2:#dcefff;--card:rgba(255,252,255,.97);--card-btn-ink:#ffffff;--card-btn-edge:#7450b3;--title-shadow:#e2d2f3;--veil:rgba(246,238,251,.6);color-scheme:light;
 }
 html,body{height:100%}
 [hidden]{display:none!important}
@@ -306,6 +311,7 @@ body:not(.inlobby) #lobby{display:none}
     <div class="looks" role="radiogroup" aria-label="Colors">
       <button id="lookoriginal" type="button" role="radio" aria-checked="true"><span class="sw" style="background:#141414;border-color:#3d3d3d"><i style="background:#c7bedb"></i><i style="background:#ff8fb0"></i><i style="background:#ffe066"></i><i style="background:#56d6c2"></i></span>Original</button>
       <button id="lookmidnight" type="button" role="radio" aria-checked="false"><span class="sw" style="background:#07080d;border-color:#262b3a"><i style="background:#b9a9e0"></i><i style="background:#ff8fbf"></i><i style="background:#f5e663"></i><i style="background:#5fd8e8"></i></span>Midnight</button>
+      <button id="lookpastel" type="button" role="radio" aria-checked="false" hidden><span class="sw" style="background:#fffdff;border-color:#cdbce0"><i style="background:#d9ccf5"></i><i style="background:#ffb8d2"></i><i style="background:#ffe899"></i><i style="background:#a5e5d8"></i></span>Pastel</button>
     </div>
   </div>
   <a class="back" href="/">← All games</a>
@@ -698,7 +704,10 @@ const LOOKS={
   midnight:{name:'Midnight',gloops:["#b9a9e0","#ff8fbf","#ffb36b","#f5e663","#7fe08a","#5fd8e8","#6fa0ff","#a18cff","#f28cf0","#ff7b7b","#f0c987"],more:[82,72,66],
     stone:'#5d6273',frame:'#0f1219',floor:'#07080d',edge:'#262b3a',line:'14,16,26',dot:'#0e101a',score:'#ffe6a3',glow:'255,230,163',padHue:250,padLight:78,padSat:[35,50],padMax:[95,70],wall:'#39445f'},
   original:{name:'Original',gloops:["#c7bedb","#ff8fb0","#ffa86b","#ffe066","#9fe36b","#56d6c2","#6bb4ff","#9c8cff","#e07bff","#ff6b6b","#fff4d6"],more:[85,70,62],
-    stone:'#6f6c66',frame:'#222222',floor:'#141414',edge:'#3d3d3d',line:'18,18,18',dot:'#141414',score:'#ffd166',glow:'255,209,102',padHue:45,padLight:62,padSat:[8,62],padMax:[100,58],wall:'#5e574c'}};
+    stone:'#6f6c66',frame:'#222222',floor:'#141414',edge:'#3d3d3d',line:'18,18,18',dot:'#141414',score:'#ffd166',glow:'255,209,102',padHue:45,padLight:62,padSat:[8,62],padMax:[100,58],wall:'#5e574c'},
+  // unlocked by the "Get a 16384 gloop" achievement; not shown until then
+  pastel:{name:'Pastel',gloops:["#d9ccf5","#ffb8d2","#ffcba4","#ffe899","#bfe8ae","#a5e5d8","#aed4fb","#c3b8ff","#ecb9f7","#ffb0b0","#f7dcae"],more:[72,82,76],
+    stone:'#a79fb5',frame:'#efe4f8',floor:'#fffdff',edge:'#cdbce0',line:'96,78,128',dot:'#ffffff',score:'#8a63c9',glow:'255,214,232',padHue:290,padLight:75,padSat:[20,40],padMax:[95,66],wall:'#cbb9de'}};
 let LOOK=LOOKS.original;
 const COLORS=[];
 function fillColors(){COLORS.length=0;for(const c of LOOK.gloops)COLORS.push(c);
@@ -839,7 +848,10 @@ function rndNormal(){
   if(casual&&ez.v>=2&&ez.row)for(const k in ez.row)if(+k>10)opts.push([+k,2*ROW_RARE]);
   if(!opts.length)return 0;let r=Math.random()*opts.reduce((t,o)=>t+o[1],0);
   for(const [l,w] of opts){if((r-=w)<0)return l}return 0}
-function noteLevel(l,x,y){if(l<=maxLevel)return;const before=maxLevel;maxLevel=l;
+// achievements: the biggest gloop made in any mode or match, and Hard's own (its numbers work differently)
+function reportGloop(l){if(BOT||!window.Acct)return;
+  if(isHard()){if(l>=5000)Acct.best('gloop','hard_gloop',l,false)}else if(l>=13)Acct.best('gloop','gloop',2**l,false)}
+function noteLevel(l,x,y){if(l<=maxLevel)return;const before=maxLevel;maxLevel=l;reportGloop(l);
 }
 const PHYS_NORMAL={h:24,K:0.04,KN:0.18,RHO0:3,G:0.013,AIR:0.009,COH:0.001,DAMP:0.85,RSPAN:12,TETHER:0.04,SLIP:1,REST:0.15,FRIC:0.04,CDAMP:0.3,SIZEPOW:0.3};
 // Water (developer only; this was Hard until Dec 2026): lighter gravity, loose watery shapes that keep sloshing, slow wavy merges, and no size advantage,
@@ -1000,17 +1012,21 @@ function drawBg(){
   pitPath(c);c.strokeStyle=LOOK.edge;c.lineWidth=5;c.lineJoin='round';c.stroke();
 }
 const RAS=createRaster(W,H,COLORS,21,2);
+const lookOpen=k=>!!LOOKS[k]&&(k!=='pastel'||!!(window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach.gl16384));
 function applyLook(key,save){
-  LOOK=LOOKS[key]||LOOKS.original;fillColors();RAS.setColors(COLORS);
-  document.documentElement.setAttribute('data-look',LOOK===LOOKS.midnight?'midnight':'original');
+  if(!lookOpen(key))key='original';
+  LOOK=LOOKS[key];fillColors();RAS.setColors(COLORS);
+  document.documentElement.setAttribute('data-look',key);
   $('look').innerHTML='<span class="lk">Colors: </span>'+LOOK.name;
   for(const k in LOOKS)$('look'+k).setAttribute('aria-checked',LOOK===LOOKS[k]?'true':'false');
   if(save){try{localStorage.setItem('gloop-look',key)}catch(e){}}
   if(sim)drawBg();
 }
-$('look').onclick=()=>applyLook(LOOK===LOOKS.midnight?'original':'midnight',true);
+$('look').onclick=()=>{const ks=['original','midnight','pastel'].filter(lookOpen),i=ks.findIndex(k=>LOOKS[k]===LOOK);applyLook(ks[(i+1)%ks.length],true)};
 {let k='original';try{k=localStorage.getItem('gloop-look')||k}catch(e){}applyLook(k,false)}
 for(const k in LOOKS)$('look'+k).onclick=()=>applyLook(k,true);
+// Pastel shows up once it's unlocked, and goes away for a player who hasn't got it (signed out, or another account)
+if(window.Acct&&Acct.on)Acct.on(()=>{const on=lookOpen('pastel');$('lookpastel').hidden=!on;if(!on&&LOOK===LOOKS.pastel)applyLook('original',false);else if(on&&LOOK!==LOOKS.pastel){let k='';try{k=localStorage.getItem('gloop-look')}catch(e){}if(k==='pastel')applyLook(k,false)}});
 const SMOOTH=1; // finer goo edges (set to 0 for the old blockier look)
 if(SMOOTH)RAS.setHi(SMOOTH);
 const off=document.createElement('canvas');off.width=SMOOTH?RAS.OW:RAS.FW;off.height=SMOOTH?RAS.OH:RAS.FH;const octx=off.getContext('2d');const oimg=octx.createImageData(off.width,off.height);
@@ -1176,7 +1192,7 @@ function gameOver(){
     else if(difficulty==='hard'){bestHard=score;try{localStorage.setItem('gloop-best-hard3',bestHard)}catch(e){}}
     else if(difficulty==='water'){bestWater=score;try{localStorage.setItem('gloop-best-hard',bestWater)}catch(e){}}
     else{best=score;try{localStorage.setItem('gloop-best',best)}catch(e){}}}
-  if(window.Acct&&!BOT&&score>0)Acct.best('gloop',difficulty==='hard'?'hard3':difficulty,score,false),Acct.record('gloop','solo','p');   // account stat keys: easy, normal, hard3 (merge-button Hard), water
+  if(window.Acct&&!BOT&&score>0)Acct.best('gloop',difficulty==='hard'?'hard3':difficulty,score,false),Acct.record('gloop','solo_'+difficulty,'p');   // account stat keys: easy, normal, hard3 (merge-button Hard), water
   askName(score>0&&difficulty!=='water'); // every finished game can go on the leaderboard; it keeps each name's best
   clearSave();
   showMode();$('final').textContent=fmt(score);
@@ -1238,7 +1254,7 @@ $('resume').onclick=()=>{
   if((saved.v||1)<2){for(const b of saved.sim.b)b[0]+=1;if(saved.maxLevel!=null)saved.maxLevel+=1;if(saved.pending!=null)saved.pending+=1;saved.v=2}
   difficulty=cleanMode(saved.difficulty);ez=Object.assign({},saved.ez||{});setCounts();
   sim=newSim();sim.importState(saved.sim);for(const b of sim.blobs.values())tint(b);score=saved.score||0;
-  maxLevel=saved.maxLevel??Math.max(0,...saved.sim.b.map(b=>b[0]));pending=saved.pending??rnd();
+  maxLevel=saved.maxLevel??Math.max(0,...saved.sim.b.map(b=>b[0]));pending=saved.pending??rnd();reportGloop(maxLevel);
   over=false;danger=0;pops=[];refill=0;grab=null;$('score').textContent=fmt(score);showMode();drawBg();startGame();
 };
 $('newgame').onclick=()=>{
@@ -1608,7 +1624,7 @@ function vsLose(){if(vs.ended)return;vs.ended=true;over=true;grab=null;
   vs.link.send({t:'lose'});blip(200,.6,'sawtooth',.12);startBreak(()=>{if(vs===me)vsCard(false,'')})}
 function vsWin(note){if(vs.ended)return;vs.ended=true;over=true;grab=null;if(vs.multi){vs.place=1;vs.winSeat=vs.link.seat;reportWin(vs.winSeat)}blip(660,.3,'triangle',.1);setTimeout(()=>blip(990,.35,'triangle',.1),160);vsCard(true,note)}
 const ORD=['','1st','2nd','3rd','4th'];
-if(/[?&]gtest=1/.test(location.search))window.__gloop={lose:()=>vs&&vsLose(),vs:()=>vs,pads:()=>pads,pause:b=>{paused=b},end:()=>gameOver(),brk:()=>brk,row:()=>[...sim.blobs.values()].filter(b=>b.hover).map(b=>[b.cx,b.cy]),
+if(/[?&]gtest=1/.test(location.search))window.__gloop={make:l=>{maxLevel=0;noteLevel(l)},lose:()=>vs&&vsLose(),vs:()=>vs,pads:()=>pads,pause:b=>{paused=b},end:()=>gameOver(),brk:()=>brk,row:()=>[...sim.blobs.values()].filter(b=>b.hover).map(b=>[b.cx,b.cy]),
   fill:(seed,ghost,padmax,cin,mode)=>{let sd=seed;const r=()=>(sd=(sd*16807)%2147483647)/2147483647;
     difficulty=mode||'normal';setCounts();for(const pd of pads){pd.p=0;pd.r=PADR;pd.ghost=ghost!==false;pd.cin=cin==null?undefined:cin}sim=newSim();
     let dng=0,acc2=0,t=0,nb=0,next=0;const dt=1/60;

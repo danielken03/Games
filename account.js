@@ -42,7 +42,9 @@ const AVX={
       ['Blue','#9ad0f5'],['Coral','#ff9e8a'],['White','#ffffff'],['Night','#3c3c50'],
       // these need an achievement (UNLOCK in ach.js)
       ['Emerald green','#1fa866'],['Diamond blue','#a5ecff'],['Ruby red','#c2183f'],['Gold','#f0b92e'],['Silver','#b9bfc9'],
-      ['Neon red','#ff1f3d'],['Neon green','#39ff14'],['Neon blue','#1f5bff']],
+      ['Neon red','#ff1f3d'],['Neon green','#39ff14'],['Neon blue','#1f5bff'],
+      // Gloop Gloop's Original colours: gloops 1, 2, 4 ... 32768
+      ['Gloop 1','#c7bedb'],['Gloop 2','#ff8fb0'],['Gloop 4','#ffa86b'],['Gloop 8','#ffe066'],['Gloop 16','#9fe36b'],['Gloop 32','#56d6c2'],['Gloop 64','#6bb4ff'],['Gloop 128','#9c8cff'],['Gloop 256','#e07bff'],['Gloop 512','#ff6b6b'],['Gloop 1024','#fff4d6'],['Gloop 2048','#f47171'],['Gloop 4096','#f0cd4c'],['Gloop 8192','#aaf471'],['Gloop 16384','#4cf085'],['Gloop 32768','#71e2f4']],
   // shirt colours (Play 50 games): white is the art's own
   SHIRT:[['White','#ffffff',null],['Red','#e0483f',[224,72,63]],['Blue','#3f78dc',[63,120,220]],['Yellow','#ffd23f',[255,210,63]],
          ['Green','#3fae5a',[63,174,90]],['Black','#3a3a44',[58,58,68]]]
@@ -96,7 +98,7 @@ function avatar(av,size){const s=size||40;
   const k=av+'@'+px,url=drawn[k];if(!url)avDraw(av,px).catch(()=>{});
   return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${bgc}"/><image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
 const st=document.createElement('style');
-st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes acct-rb{to{background-position:200% center}}@font-face{font-family:Limelight;src:url(/fonts/limelight.woff2) format("woff2");font-display:swap;size-adjust:86%}@keyframes acct-gl{0%{background-position:100% center}70%,100%{background-position:0% center}}';
+st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes acct-rb{to{background-position:200% center}}@font-face{font-family:Limelight;src:url(/fonts/limelight.woff2) format("woff2");font-display:swap;size-adjust:86%}@font-face{font-family:GloopName;src:url(/fonts/gloop.woff2) format("woff2");font-display:swap}@keyframes acct-gl{0%{background-position:100% center}70%,100%{background-position:0% center}}';
 document.head.appendChild(st);
 // who (optional): {nc, dev} for the player's username colour (Dec 2026); null or a missing nc leaves the name plain
 function badge(el,av,show,who){if(!el)return;const name=el.textContent,css=who?nameCss(who):'';
@@ -107,10 +109,10 @@ const NC_HEX=['#f3f1ec','#ff5a6a','#ffb35a','#ffe45a','#6ee87a','#5ac8ff','#a07b
 // neon colours glow
 const NC_NEON={10:'#ff2f4f',11:'#39ff14',12:'#3f7bff'};
 // nc = font * 100 + colour (lib/nc.js), so the font goes everywhere the colour does
-const NF=[['Default',''],['Broadway','font-family:Limelight,serif;font-weight:400']];
+const NF=[['Default',''],['Broadway','font-family:Limelight,serif;font-weight:400'],['Gloop Gloop','font-family:GloopName,sans-serif;font-weight:400']];
 const ncCol=v=>v%100,ncFont=v=>(NF[Math.floor((+v||0)/100)]||NF[0])[1];
 // shiny colours: [the metal, the glint that moves left to right]
-const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff']};
+const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff'],13:['#c07a3e','#ffe9d2']};
 function nameCss(e){if(!e)return'';return [ncFont(e.nc),colCss(e)].filter(Boolean).join(';')}
 function colCss(e){const n=e.nc!=null&&e.nc!==''?ncCol(+e.nc):(e.dev?7:-1);
   if(n===7)return'background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-rb 3s linear infinite';
@@ -182,19 +184,12 @@ A.linkGoogle=async()=>{
 A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
 A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
 A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||undefined});await refresh();return j};
-// username colours (Dec 2026, owner's request): 7 rainbow is the developer's; Orange, Purple, Gold and Platinum need an achievement (lib/nc.js)
-A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]]];
-A.NF=NF;
+// username colours (Dec 2026, owner's request): 7 rainbow is the developer's; most others need an achievement (UNLOCK in ach.js)
+A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e']];
+A.NF=NF;A.NC_SHINE=NC_SHINE;A.NC_NEON=NC_NEON;
 // colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
-// free colours and how to unlock the rest (the server checks; rules in lib/nc.js)
+// free colours; the server sends the rest a player has unlocked (profile.ncok)
 A.NC_FREE=[0,1,3,4,5];
-A.ncHint=(i,p)=>A.lockHint({2:'play10',6:'play10',8:'uniq25',9:'play500',10:'hue100',11:'hue100',12:'hue100'}[i],p);
-// how to unlock something that comes with an achievement: "Play 100 games to unlock (42/100)"
-A.lockHint=(id,p)=>{const T=window.Lang&&Lang.t?Lang.t:x=>x,c=(p&&p.ncp)||{},m=/^(play|uniq)(\d+)$/.exec(id||'');
-  if(id==='friend')return T('Add a friend to unlock');
-  if(!m){const a=window.ACH&&ACH.byId(id);return a?T('{0} in {1} to unlock').replace('{0}',T(a.name)).replace('{1}',T(a.cat)):''}
-  const n=+m[2],got=Math.min(n,+c[m[1]==='play'?'played':'unique']||0);
-  return T(m[1]==='play'?'Play {0} games to unlock':'Play {0} unique games to unlock').replace('{0}',n)+(got?` (${got}/${n})`:'')};
 A.ncOf=e=>{const n=e&&e.nc!=null?ncCol(+e.nc):(e&&e.dev?7:0);return n===7?{rainbow:true}:{color:(A.NC[n]&&A.NC[n][1])||''}};
 A.ncStyle=e=>A.ncOf(e).rainbow?ncFont(e&&e.nc):nameCss(e);   // rainbow's colours come from the page's .dev class
 A.deleteAccount=async()=>{
