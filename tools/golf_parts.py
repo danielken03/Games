@@ -250,13 +250,9 @@ function draw(){
   // green with mowing stripes and a white border
   path(h.out);ctx.save();ctx.clip();ctx.fillStyle=G.c;ctx.fillRect(0,0,cv.width,cv.height);
   ctx.fillStyle=G.stripe;for(let y=0;y<CH;y+=40){const [a,b]=P(0,y);ctx.fillRect(a,b,cv.width,20*k)}
-  // short blades, so gold still looks like grass
-  if(G.blade){let q=11;const rn=()=>(q=(q*16807)%2147483647)/2147483647;ctx.lineWidth=.9*k;for(const c of G.blade){ctx.strokeStyle=c;ctx.beginPath();for(let i=0;i<1500;i++){const [a,b]=P(rn()*CW,rn()*CH);ctx.moveTo(a,b);ctx.lineTo(a+(rn()-.5)*2.4*k,b-(2.5+rn()*2.5)*k)}ctx.stroke()}}
   for(const s of h.sand||[]){path(s);ctx.fillStyle=G.sand;ctx.fill();
-    // on gold grass the sand is pale, speckled and has a brown edge, so it can't be mistaken for the grass
-    if(G.edge){ctx.save();ctx.clip();ctx.fillStyle=G.edge;let q=7;const xs=s.map(p=>p[0]),ys=s.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,hh=Math.max(...ys)-y0;
-      for(let i=0;i<w*hh/45;i++){q=(q*16807)%2147483647;const X=x0+q%1000/1000*w;q=(q*16807)%2147483647;const [a,b]=P(X,y0+q%1000/1000*hh);ctx.fillRect(a,b,1.3*k,1.3*k)}ctx.restore();
-      path(s);ctx.strokeStyle=G.edge;ctx.lineWidth=2.5*k;ctx.stroke()}}
+    // on gold grass the sand is tan with a brown edge, so it can't be mistaken for the grass
+    if(G.edge){path(s);ctx.strokeStyle=G.edge;ctx.lineWidth=2.5*k;ctx.stroke()}}
   for(const w of h.water||[]){path(w);ctx.fillStyle='#2f86d0';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.5*dpr;for(let y=w[0][1]+10;y<w[2][1];y+=14){ctx.beginPath();const [a,b]=P(w[0][0]+6,y),[c]=P(w[1][0]-6,y);ctx.moveTo(a,b);ctx.lineTo(c,b);ctx.stroke()}}
   // the starting box
   const [sx1,sy1]=P(h.start[0],h.start[1]),[sx2,sy2]=P(h.start[2],h.start[3]);ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(sx1,sy1,sx2-sx1,sy2-sy1);
@@ -289,7 +285,7 @@ let g=null,aimNow=null,soloLen=9;
 const COLORS=['#d8d8d8','#ffd166','#7bdff2','#f497a9'];
 // balls: only White is free; the rest come with achievements (UNLOCK in /ach.js). Online, a player on White gets their seat's color, and everyone sees each other's ball.
 const BALLS=[{n:'White',c:'#d8d8d8'},{n:'Purple',c:'#9a55ea',d:'#5a249c'},{n:'Red',c:'#ee3f43',d:'#9c1519'},{n:'Green',c:'#7fe03a',d:'#3d9410'},{n:'Gold',c:'#ffc928',d:'#a86c00',shine:1}];
-const GRASS=[{n:'Green',c:'#2f9e55',stripe:'rgba(255,255,255,.045)',sand:'#e6cf95'},{n:'Gold',c:'#dcae27',stripe:'rgba(255,248,200,.1)',sand:'#fbf3dc',edge:'#9a7a45',blade:['rgba(122,82,0,.34)','rgba(255,246,185,.5)']}];
+const GRASS=[{n:'Green',c:'#2f9e55',stripe:'rgba(255,255,255,.045)',sand:'#e6cf95'},{n:'Gold',c:'#e0b32a',stripe:'rgba(255,255,255,.09)',sand:'#efdcae',edge:'#8a6a35'}];
 const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
 const ACHU=kind=>window.ACH&&ACH.UNLOCK[kind];
 const hasIt=(kind,i)=>i===0||!!(ACHU(kind)&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACHU(kind)[i]]);
