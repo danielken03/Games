@@ -824,7 +824,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.5</span></p>
+  <p class="ver">Version <span class="notr">1.0.6</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1149,7 +1149,7 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
 paintSum(j.stats||{},j.elo||{},j.elon||{});
   // developer only: the switch for her picture (avatar 97); the server sends gf only to the developer
   if(j.gf!=null){$('fcgfrow').hidden=false;$('fcgf').checked=j.gf;$('fcgf').onchange=async()=>{const on=$('fcgf').checked;
-    try{await Acct.api('fgf',{name:want,on});j.gf=on}catch(e){$('fcgf').checked=!on;$('frmsg').style.color='';$('frmsg').textContent=e.message}}}
+    try{await Acct.api('fgf',{name:want,on});j.gf=on;if(FR){const fr=(FR.friends||[]).find(x=>x.name===want);if(fr){fr.av=on?Acct.GF_AV:(fr.av===Acct.GF_AV?0:fr.av);paintFriends()}}}catch(e){$('fcgf').checked=!on;$('frmsg').style.color='';$('frmsg').textContent=e.message}}}
   paintStats(j.stats||{},j.elo||{},j.elon||{},$('fcstats'),true)}
 function paintSum(S,E,N){let W=0,P=0,top=null;
   for(const [g,,rows,,,solved] of STATS){if(solved)continue;for(const [k] of rows){const w=+S[g+':'+k+':w']||0,lo=+S[g+':'+k+':l']||0,d=+S[g+':'+k+':d']||0;W+=w;P+=w+lo+d}
