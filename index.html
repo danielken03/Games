@@ -840,7 +840,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.1.1</span></p>
+  <p class="ver">Version <span class="notr">1.1.2</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -979,7 +979,8 @@ for(const d of document.querySelectorAll('dialog')){
 document.addEventListener('keydown',e=>{if(e.key==='Escape'&&drawer.classList.contains('on'))closeDrawer()});
 
 // ---------- accounts ----------
-const ICON={view:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
+const ICON={ach:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0z"/><path d="M17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/></svg>',
+  view:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="8" r="4"/><path d="M4 21c1.5-4 4.5-6 8-6s6.5 2 8 6"/></svg>',
   set:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><path d="M4 6h10M18 6h2M4 12h4M12 12h8M4 18h12M20 18h0"/><circle cx="16" cy="6" r="2"/><circle cx="10" cy="12" r="2"/><circle cx="18" cy="18" r="2"/></svg>',
   out:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10"/></svg>',
   friends:'<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><circle cx="9" cy="8" r="3.5"/><path d="M2.5 20c1-3.5 3.6-5.5 6.5-5.5s5.5 2 6.5 5.5"/><circle cx="17" cy="9" r="2.8"/><path d="M16 14.5c2.6 0 4.6 1.6 5.5 4.5"/></svg>',
@@ -992,7 +993,7 @@ function paintAcct(){
   if(p){acctbtn.innerHTML=Acct.avatar(p.av,40);acctbtn.setAttribute('aria-label','Account: '+p.name);
     $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b class="${Acct.ncOf(p).rainbow?'dev':''}" style="${Acct.ncStyle(p)}">${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
     const fi=menuItem('Friends',ICON.friends,()=>showTab(1));if(notes()){const bd=document.createElement('span');bd.className='badge';bd.textContent=notes();bd.style.marginLeft='auto';fi.appendChild(bd)}
-    items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),fi,menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
+    items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),fi,menuItem('Achievements',ICON.ach,()=>openAch()),menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
   else{acctbtn.innerHTML=PERSON;acctbtn.setAttribute('aria-label','Account');
     const half=Acct.signedIn;
     $('acctwho').innerHTML=`<div><b>${half?'Almost there':'Guest'}</b><small>${!Acct.enabled?'Accounts aren\'t available right now':half?'Pick a username to finish':'Not signed in'}</small></div>`;
