@@ -1886,4 +1886,7 @@ window.LANG_DICT={
 "Guess right on your first turn":"第一轮就猜对",
 "Face frames":"人物边框",
 "Question marks":"问号",
+"Win a 4 player game":"赢一局 4 人对局",
+"Win with 25 or more boxes":"以 25 个或更多格子获胜",
+"Claim 15 boxes in one turn":"一轮占领 15 个格子",
 };

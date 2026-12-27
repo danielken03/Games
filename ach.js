@@ -161,7 +161,12 @@
     { id: 'ffhard', cat: 'Face Finder', name: 'Beat a hard bot', need: ['ff:bot_hard:w', 1] },
     { id: 'ffclutch', cat: 'Face Finder', name: 'Win when your opponent has 1 face left', need: ['ff:best_clutch', 1] },
     { id: 'ffquick', cat: 'Face Finder', name: 'Win after 3 questions or fewer', need: ['ff:best_quick', 1] },
-    { id: 'fffirst', cat: 'Face Finder', name: 'Guess right on your first turn', need: ['ff:best_first', 1] }
+    { id: 'fffirst', cat: 'Face Finder', name: 'Guess right on your first turn', need: ['ff:best_first', 1] },
+    // Dots and Boxes (dots/index.html, place() and endRound()). Badges only; dab15 is waiting for a new expression
+    { id: 'dab4p', cat: 'Dots and Boxes', name: 'Win a 4 player game', need: ['dab:best_four', 1] },
+    { id: 'dabhard', cat: 'Dots and Boxes', name: 'Beat a hard bot', need: ['dab:bot_hard:w', 1] },
+    { id: 'dab25', cat: 'Dots and Boxes', name: 'Win with 25 or more boxes', need: ['dab:best_boxes', 25] },
+    { id: 'dab15', cat: 'Dots and Boxes', name: 'Claim 15 boxes in one turn', need: ['dab:best_run', 15] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.

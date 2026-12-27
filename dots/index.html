@@ -307,9 +307,11 @@ function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=
 // the first player moves round the table each round (against a bot, you start the odd rounds)
 function newRound(){
   const n=g.seats.length;let first=(g.round-1)%n;if(!live(first))first=nextSeat(first);
-  g.first=first;g.turn=first;g.lines=Array(NL).fill(0);g.boxes=Array(NB).fill(0);g.over=false;g.winner=null;g.alone=false;g.again=[];g.note='';
+  g.first=first;g.turn=first;g.lines=Array(NL).fill(0);g.boxes=Array(NB).fill(0);g.over=false;g.winner=null;g.alone=false;g.again=[];g.note='';g.run=0;g.n0=liveSeats().length;
   redraw();$('again').disabled=false;
   render();if(g.mode==='bot'&&g.turn!==g.me)botMove()}
+// for achievements: g.run is the boxes claimed so far in this turn, g.n0 how many were playing when the round started
+function reach(k,v){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('dab',k,v)}
 function place(l,who){
   if(g.over||g.lines[l]||g.turn!==who)return false;
   g.lines[l]=who+1;
@@ -318,6 +320,7 @@ function place(l,who){
   let got=0;
   for(const k of lineBoxes[l])if(!g.boxes[k]&&boxSides(k).every(s=>g.lines[s])){g.boxes[k]=who+1;got++;$('boxes').insertAdjacentHTML('beforeend',boxSVG(k,who,true))}
   blip(got?700:(who===g.me?520:400),got?.14:.07,'triangle',.06);
+  g.run=got?(g.run||0)+got:0;if(who===g.me&&g.run>=15)reach('run',g.run);
   if(!got)g.turn=nextSeat(who);   // claiming a box earns another turn
   if(g.boxes.every(Boolean))endRound(false);
   render();return true}
@@ -331,6 +334,7 @@ function endRound(alone){
   let top;if(alone)top=lv;else{const best=Math.max(...lv.map(count));top=lv.filter(k=>count(k)===best)}
   g.winner=top.length===1?top[0]:-1;if(g.winner>=0)g.wins[g.winner]++;
   if(g.lastRec!==g.round){g.lastRec=g.round;const me=g.me,res=g.winner===me?'w':g.winner<0&&top.includes(me)?'d':'l';
+    if(res==='w'){if(count(me)>=25)reach('boxes',count(me));if(g.n0===4&&!g.alone)reach('four',1)}
     if(window.Acct)Acct.record('dab',g.mode==='bot'?'bot_'+g.level:'online',res);
     // online ratings: everyone reports the winner; the server rates it once two agree
     if(g.mode==='net'&&g.winner>=0&&window.Acct&&Acct.signedIn&&Acct.token){const round=g.round,winner=g.winner,tid=g.tid;
@@ -379,7 +383,7 @@ function checkAgain(){if(!g.over||g.ended)return;const lv=liveSeats();if(lv.leng
 // a player who leaves (or stays away past the grace period) is out: their lines and boxes stay on the board
 function drop(k,why){const s=g.seats[k];if(!s||s.gone)return;s.gone=true;
   g.note=s.name+(why==='away'?' was away too long and is out.':' left the game.');
-  if(!g.over){if(liveSeats().length<=1)endRound(true);else if(g.turn===k)g.turn=nextSeat(k);render()}
+  if(!g.over){if(liveSeats().length<=1)endRound(true);else if(g.turn===k){g.turn=nextSeat(k);g.run=0}render()}
   else checkAgain()}
 
 // ---------- bots ----------
@@ -496,7 +500,7 @@ addEventListener('pageshow',e=>{if(e.persisted&&botLeft){botLeft=false;if(g&&g.m
 
 // ---------- rejoin (see /rejoin.js) ----------
 // Online, the whole game is saved with how far into the message log this page has read and anything not yet sent.
-const KEEP=['round','wins','first','lines','boxes','turn','over','winner','alone','again','lastRec','note'];
+const KEEP=['round','wins','first','lines','boxes','turn','over','winner','alone','again','lastRec','note','run','n0'];
 function snap(){const s={v:2,me:g.me,seats:g.seats};for(const k of KEEP)s[k]=g[k];return s}
 function unsnap(s){for(const k of KEEP)g[k]=s[k];g.seats=s.seats;g.me=s.me;redraw();render()}
 function rjTrack(){if(!window.Rejoin)return;const others=g.seats.filter((s,k)=>k!==g.me);
@@ -522,7 +526,7 @@ $('leave2').addEventListener('click',()=>{if(window.Rejoin&&Rejoin.botEnd)Rejoin
   g={mode:'bot',level:d.level,me:0,seats:d.s.seats};
   try{showGame();unsnap(d.s);if(!g.over&&g.turn!==g.me)botMove()}catch(e){console.error(e);Rejoin.botEnd(GAME);g=null;toMenu()}})();
 // local tests only: a look at the game state
-if(location.hostname==='localhost'&&/[?&]dabtest/.test(location.search))window.__dab={get g(){return g},tap,pick};
+if(location.hostname==='localhost'&&/[?&]dabtest/.test(location.search))window.__dab={get g(){return g},tap,pick,redraw,render};
 
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
