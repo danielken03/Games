@@ -929,6 +929,8 @@ window.LANG_DICT={
 "{0}: {1} is East":"{0}：{1} 是东家",
 "Rolled {0}":"掷出 {0}",
 "Rolling the dice…":"正在掷骰子…",
+"The only difference with this game of Mahjong is you play first to go out wins, no faan required.":"这款麻将唯一的不同是：先胡者胜，不需要番数。",
+"First to go out wins, even with no faan (a chicken hand). Faan only decide how much the winner is paid.":"先胡者胜，即使没有番（鸡胡）也可以。番数只决定赢家能收多少分。",
 "Used for bot games and rooms you make, and Players for Find a match too. 4 players need at least 3 faan to win; with 3 players, first to finish wins.":"用于电脑对局和你创建的房间；玩家人数也用于快速匹配。4 人至少 3 番才能胡；3 人先胡者胜。",
 "Rolled {0} and {1}":"掷出 {0} 和 {1}",
 "Highest roll: {0}. You're East and start.":"最高点数：{0}。你是东家，先出牌。",

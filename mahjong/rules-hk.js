@@ -67,8 +67,9 @@
 
   const HK = {
     id: 'hk', name: 'Hong Kong', limit: LIMIT,
-    // the guide: 3 faan to win, no chicken hands. The 3-player game (Malaysian page) gives no minimum.
-    minFaan: 3, minFaan3: 0,
+    // the guide asks for 3 faan, but the owner's house rule (Dec 26 2026) is first to go out wins, no faan required,
+    // for 3 and 4 players: faan only set the payout
+    minFaan: 0, minFaan3: 0,
     score(ctx) {
       const tiles = ctx.concealed;
       if (!MJ.isComplete(tiles, ctx.melds.length)) return null;
@@ -90,7 +91,7 @@
       return d;
     },
     rules: [
-      '4 players (Hong Kong): you need at least 3 faan to win. 3 players (Malaysian): any complete hand wins.',
+      'First to go out wins, even with no faan (a chicken hand). Faan only decide how much the winner is paid.',
       'Off a discard, the player who threw it pays double the hand\'s points and the others pay the points. Self-drawn, everyone pays double.',
       'The most a hand can be paid is 8 faan (64 points).',
       'With 3 players only the dots suit is used, with the winds, dragons and flowers, so there is no flush.',
