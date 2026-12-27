@@ -19,7 +19,7 @@ if(FAKE)LS.set('games-fakeauth',1);
 // ---------- avatars ----------
 // An avatar is one number. 99 is the developer's kenndoesdev K logo (everyone sees it, only the developer
 // account can pick it; the server checks). Avatars from the builder are AVB + packed choices:
-//   bits 0-3 expression, 4-7 background, 8-10 skin, 11-14 hair colour, 15-17 hairstyle, 21-24 shirt colour
+//   bits 0-3 expression, 4-7 background, 8-10 skin, 11-14 hair colour, 15-17 hairstyle, 21-24 shirt colour, 25-26 more of the background
 // The art is in /av/<style>-<expression>.webp (made by tools/build_avatars.py): the top half is the picture,
 // the bottom half says which pixels are hair (red), skin (green) and shirt (blue), so those are recoloured here.
 // Old avatars 0-15 (the placeholder icons) show as a builder avatar picked from the number.
@@ -41,16 +41,17 @@ const AVX={
   BG:[['Sky','#d8eaf8'],['Peach','#ffd6a5'],['Mint','#bee6c8'],['Pink','#fac8dc'],['Lavender','#dcd0f5'],['Lemon','#fff0aa'],
       ['Blue','#9ad0f5'],['Coral','#ff9e8a'],['White','#ffffff'],['Night','#3c3c50'],
       // these need an achievement (UNLOCK in ach.js)
-      ['Emerald green','#1fa866'],['Diamond blue','#a5ecff'],['Ruby red','#c2183f'],['Gold','#f0b92e'],['Silver','#b9bfc9']],
+      ['Emerald green','#1fa866'],['Diamond blue','#a5ecff'],['Ruby red','#c2183f'],['Gold','#f0b92e'],['Silver','#b9bfc9'],
+      ['Neon red','#ff1f3d'],['Neon green','#39ff14'],['Neon blue','#1f5bff']],
   // shirt colours (Play 50 games): white is the art's own
   SHIRT:[['White','#ffffff',null],['Red','#e0483f',[224,72,63]],['Blue','#3f78dc',[63,120,220]],['Yellow','#ffd23f',[255,210,63]],
          ['Green','#3fae5a',[63,174,90]],['Black','#3a3a44',[58,58,68]]]
 };
 function avDecode(av){av=+av||0;
-  if(av>=AVB&&av<AVB+(1<<25)){const n=av-AVB,o={em:n&15,bg:n>>4&15,sk:n>>8&7,hc:n>>11&15,st:n>>15&7,sh:n>>21&15};
+  if(av>=AVB&&av<AVB+(1<<27)){const n=av-AVB,o={em:n&15,bg:n>>4&15|(n>>25&3)<<4,sk:n>>8&7,hc:n>>11&15,st:n>>15&7,sh:n>>21&15};
     if(o.em<AVX.EMOS.length&&o.bg<AVX.BG.length&&o.sk<AVX.SKIN.length&&o.hc<AVX.HAIR.length&&o.st<AVX.STYLES.length&&o.sh<AVX.SHIRT.length)return o}
   const k=av>=0&&av<16?av:0;return {st:(k>>1)%4,hc:k%8,sk:0,bg:(k*3)%10,em:0,sh:0}}
-const avEncode=o=>AVB+((o.em|0)|(o.bg|0)<<4|(o.sk|0)<<8|(o.hc|0)<<11|(o.st|0)<<15|(o.sh|0)<<21);
+const avEncode=o=>AVB+((o.em|0)|(o.bg&15)<<4|(o.bg>>4&3)<<25|(o.sk|0)<<8|(o.hc|0)<<11|(o.st|0)<<15|(o.sh|0)<<21);
 const isAv=av=>av===DEV_AV||av===DEV_ME||av===GF_AV||(Number.isInteger(av)&&av>=0&&av<16)||(av>=AVB&&avEncode(avDecode(av))===av);
 // one sheet per hairstyle+expression, loaded once
 const sheets={};
@@ -95,7 +96,7 @@ function avatar(av,size){const s=size||40;
   const k=av+'@'+px,url=drawn[k];if(!url)avDraw(av,px).catch(()=>{});
   return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${bgc}"/><image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
 const st=document.createElement('style');
-st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes acct-rb{to{background-position:200% center}}@keyframes acct-gl{0%{background-position:100% center}70%,100%{background-position:0% center}}';
+st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes acct-rb{to{background-position:200% center}}@font-face{font-family:Limelight;src:url(/fonts/limelight.woff2) format("woff2");font-display:swap;size-adjust:86%}@keyframes acct-gl{0%{background-position:100% center}70%,100%{background-position:0% center}}';
 document.head.appendChild(st);
 // who (optional): {nc, dev} for the player's username colour (Dec 2026); null or a missing nc leaves the name plain
 function badge(el,av,show,who){if(!el)return;const name=el.textContent,css=who?nameCss(who):'';
@@ -103,11 +104,18 @@ function badge(el,av,show,who){if(!el)return;const name=el.textContent,css=who?n
   else if(css){el.innerHTML='<span></span>';el.firstChild.textContent=name;el.firstChild.style.cssText=css}}
 // username colour as inline CSS, for any page (games build their own markup): '' for white or unknown
 const NC_HEX=['#f3f1ec','#ff5a6a','#ffb35a','#ffe45a','#6ee87a','#5ac8ff','#a07bff'];
+// neon colours glow
+const NC_NEON={10:'#ff2f4f',11:'#39ff14',12:'#3f7bff'};
+// nc = font * 100 + colour (lib/nc.js), so the font goes everywhere the colour does
+const NF=[['Default',''],['Broadway','font-family:Limelight,serif;font-weight:400']];
+const ncCol=v=>v%100,ncFont=v=>(NF[Math.floor((+v||0)/100)]||NF[0])[1];
 // shiny colours: [the metal, the glint that moves left to right]
 const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff']};
-function nameCss(e){if(!e)return'';const n=e.nc!=null&&e.nc!==''?+e.nc:(e.dev?7:-1);
+function nameCss(e){if(!e)return'';return [ncFont(e.nc),colCss(e)].filter(Boolean).join(';')}
+function colCss(e){const n=e.nc!=null&&e.nc!==''?ncCol(+e.nc):(e.dev?7:-1);
   if(n===7)return'background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-rb 3s linear infinite';
   if(NC_SHINE[n]){const [a,b]=NC_SHINE[n];return`background:linear-gradient(100deg,${a} 0 44%,${b} 50%,${a} 56%) 100% center/300% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-gl 3.2s linear infinite`}
+  if(NC_NEON[n])return`color:${NC_NEON[n]};text-shadow:0 0 .5em ${NC_NEON[n]}99`;
   return n>0&&NC_HEX[n]?'color:'+NC_HEX[n]:''}
 const nameStyle=e=>{const c=nameCss(e);return c?` style="${c}"`:''};
 
@@ -175,18 +183,20 @@ A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
 A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
 A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||undefined});await refresh();return j};
 // username colours (Dec 2026, owner's request): 7 rainbow is the developer's; Orange, Purple, Gold and Platinum need an achievement (lib/nc.js)
-A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4']];
+A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]]];
+A.NF=NF;
 // colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
 // free colours and how to unlock the rest (the server checks; rules in lib/nc.js)
 A.NC_FREE=[0,1,3,4,5];
-A.ncHint=(i,p)=>A.lockHint({2:'play10',6:'play10',8:'uniq25',9:'play500'}[i],p);
+A.ncHint=(i,p)=>A.lockHint({2:'play10',6:'play10',8:'uniq25',9:'play500',10:'hue100',11:'hue100',12:'hue100'}[i],p);
 // how to unlock something that comes with an achievement: "Play 100 games to unlock (42/100)"
 A.lockHint=(id,p)=>{const T=window.Lang&&Lang.t?Lang.t:x=>x,c=(p&&p.ncp)||{},m=/^(play|uniq)(\d+)$/.exec(id||'');
-  if(!m)return id==='friend'?T('Add a friend to unlock'):'';
+  if(id==='friend')return T('Add a friend to unlock');
+  if(!m){const a=window.ACH&&ACH.byId(id);return a?T('{0} in {1} to unlock').replace('{0}',T(a.name)).replace('{1}',T(a.cat)):''}
   const n=+m[2],got=Math.min(n,+c[m[1]==='play'?'played':'unique']||0);
   return T(m[1]==='play'?'Play {0} games to unlock':'Play {0} unique games to unlock').replace('{0}',n)+(got?` (${got}/${n})`:'')};
-A.ncOf=e=>{const n=e&&e.nc!=null?+e.nc:(e&&e.dev?7:0);return n===7?{rainbow:true}:{color:(A.NC[n]&&A.NC[n][1])||''}};
-A.ncStyle=e=>{const c=A.ncOf(e);if(e&&NC_SHINE[+e.nc])return nameCss(e);return c.color&&c.color!==A.NC[0][1]?`color:${c.color}`:''};
+A.ncOf=e=>{const n=e&&e.nc!=null?ncCol(+e.nc):(e&&e.dev?7:0);return n===7?{rainbow:true}:{color:(A.NC[n]&&A.NC[n][1])||''}};
+A.ncStyle=e=>A.ncOf(e).rainbow?ncFont(e&&e.nc):nameCss(e);   // rainbow's colours come from the page's .dev class
 A.deleteAccount=async()=>{
   await api('delete');
   if(FAKE){await A.signOut();return}
@@ -378,7 +388,8 @@ async function showAch(){
   const el=document.createElement('div');el.className='acct-toast';el.setAttribute('role','status');
   el.innerHTML=`<img src="/badge.svg" width="46" height="46" alt=""><span>${esc(many?T_('{0} achievements unlocked').replace('{0}',names.length):T_(names[0].name))}${many?'':`<small>${esc(T_('Achievement unlocked'))}</small>`}</span>${A.openAch?`<button class="go" type="button">${esc(T_('View'))}</button>`:''}<button class="no" type="button" aria-label="${esc(T_('Dismiss'))}">✕</button>`;
   el.querySelector('.no').onclick=()=>el.remove();if(A.openAch)el.querySelector('.go').onclick=()=>{el.remove();A.openAch()};
-  document.body.appendChild(el);setTimeout(()=>el.remove(),7000)}
+  document.body.appendChild(el);const t0=Date.now(),iv=setInterval(()=>{   // gone after 7 seconds, or as soon as a game starts
+    if(Date.now()-t0>7000||document.body.classList.contains('playing')||busyNow()){clearInterval(iv);el.remove()}},200)}
 setInterval(showAch,1200);
 const T_=s=>window.Lang&&Lang.t?Lang.t(s):s;
 // game invites (Dec 2026, owner's request): a bold card that slides up from the bottom (owner prefers the bottom): "<friend> is inviting you to play <game>"

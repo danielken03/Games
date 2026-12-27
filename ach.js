@@ -2,7 +2,8 @@
 // Shared by the server (lib/ach.js) and the hub. Every achievement gives the gold badge (/badge.svg).
 // To add one: a line in LIST. Its name also needs a line in i18n/zh.js. What it unlocks goes in lib/nc.js (name colors)
 // or UNLOCK below (avatar parts). An id is saved on accounts, so never change or reuse one.
-//   need: [count, at least]  counts: played, unique, online (from account stats), friends, best, push
+//   need: [count, at least]  counts: played, unique, online (from account stats), friends, best, push,
+//         or a field of the account's stats, like 'hue:best_streak'
 //   once: true               something that happens once; the server or page reports it
 (function (root) {
   const LIST = [
@@ -23,11 +24,19 @@
     { id: 'fav', cat: 'Misc', name: 'Favorite a game', once: true },
     { id: 'online1', cat: 'Misc', name: 'Play an online game', need: ['online', 1] },
     { id: 'online10', cat: 'Misc', name: 'Play 10 online games', need: ['online', 10] },
-    { id: 'online25', cat: 'Misc', name: 'Play 25 online games', need: ['online', 25] }   // later: a new expression
+    { id: 'online25', cat: 'Misc', name: 'Play 25 online games', need: ['online', 25] },   // later: a new expression
+    // Hue Knew? (its server keeps these three bests in the account's stats, lib/fn/hue.js)
+    { id: 'hue3', cat: 'Hue Knew?', name: 'Get a 3 day streak', need: ['hue:best_streak', 3] },
+    { id: 'hue10', cat: 'Hue Knew?', name: 'Get a 10 day streak', need: ['hue:best_streak', 10] },
+    { id: 'hue25', cat: 'Hue Knew?', name: 'Get a 25 day streak', need: ['hue:best_streak', 25] },
+    { id: 'hue75', cat: 'Hue Knew?', name: 'Get a 75+/100 score', need: ['hue:best_one', 75] },
+    { id: 'hue100', cat: 'Hue Knew?', name: 'Get a 100/100 score', need: ['hue:best_one', 100] },
+    { id: 'hue200', cat: 'Hue Knew?', name: 'Get 200+ score', need: ['hue:best_total', 200] },
+    { id: 'hue250', cat: 'Hue Knew?', name: 'Get 250+ total score', need: ['hue:best_total', 250] }
   ];
   // avatar parts that need an achievement: { part: { number in AVX (account.js): achievement id } }
   const UNLOCK = {
-    bg: { 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend' },
+    bg: { 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' }
   };
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.

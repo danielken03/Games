@@ -198,7 +198,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 /* achievements */
 .achhead{position:sticky;top:0;z-index:2;margin:-22px -22px 0;padding:20px 22px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
 #achwho{margin-top:4px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}#achwho .acct-av{width:28px;height:28px}#achwho .cnt{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-#achlist h4{margin:0 0 12px;font-family:var(--display);font-size:1.15rem}
+#achlist{display:grid;gap:26px}#achlist h4{margin:0 0 12px;font-family:var(--display);font-size:1.15rem}
 .achs{list-style:none!important;margin:0!important;padding:0!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
 .achs li{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:.85rem;font-weight:600;line-height:1.25;color:var(--ink)}
 .achs img{width:72px;height:72px}.achs li.off{color:var(--muted)}.achs li.off img{filter:grayscale(1);opacity:.32}
@@ -840,7 +840,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.1.2</span></p>
+  <p class="ver">Version <span class="notr">1.2.0</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1020,9 +1020,9 @@ $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
 // The avatar shows in a bubble on top; each row (hairstyle, emotion, hair color, skin, background) redraws it.
 // Hair and skin are recoloured by account.js, so every combination comes from one picture per hairstyle and emotion.
 // avSp: 0 = builder avatar, or the developer's own avatars 99 (kenndoesdev logo) / 98 (the developer's picture)
-let avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0},avSp=0,avShown=-1,avNc=0,avHint='';
+let avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0},avSp=0,avShown=-1,avNc=0,avNf=0,avHint='';
 // the username box shows the picked name colour (rainbow for the developer)
-function paintNameColor(){const c=Acct.ncOf({nc:avNc});$('suname').classList.toggle('ncshine',avNc===8||avNc===9);$('suname').classList.toggle('plat',avNc===9);$('suname').classList.toggle('ncrb',!!c.rainbow);$('suname').style.color=c.rainbow?'':c.color}
+function paintNameColor(){const c=Acct.ncOf({nc:avNc});$('suname').classList.toggle('ncshine',avNc===8||avNc===9);$('suname').classList.toggle('plat',avNc===9);$('suname').classList.toggle('ncrb',!!c.rainbow);$('suname').style.fontFamily=avNf?'Limelight,serif':'';$('suname').style.textShadow=avNc>=10&&avNc<=12?`0 0 .5em ${c.color}99`:'';$('suname').style.color=c.rainbow?'':c.color}
 const pickAv=()=>avSp||Acct.avEncode(avCfg);
 function paintBig(){const X=Acct.AVX,av=pickAv();
   const avLogo=avSp===Acct.DEV_AV;
@@ -1039,13 +1039,15 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>avOpen(k,i)?0:`<button class="avx-sw lock" type="button" data-lk="${k}" data-i="${i}" aria-label="${name(v,i)}: ${esc(Acct.lockHint(ACH.UNLOCK[k][i],Acct.profile))}" title="${name(v,i)}" style="background:${v.col}">${LOCK}</button>`).map((x,i)=>x||`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(list[i],i)}" title="${name(list[i],i)}" style="background:${list[i].col}"></button>`).join('')+`</div>${k==='bg'?'<small class="avx-hint" id="bghint" aria-live="polite"></small>':''}</div>`;
   // name colour first, right under the username (owner's request, Dec 2026); Rainbow is the developer's alone
   // free colours first, then the ones still locked (owner's choice, Dec 2026: unlock more by playing; rules in lib/nc.js)
-  const P=Acct.profile,ok=new Set((P&&P.ncok)||Acct.NC_FREE),dev=!!(P&&P.dev);if(P&&P.nc!=null)ok.add(+P.nc);
+  const P=Acct.profile,ok=new Set((P&&P.ncok)||Acct.NC_FREE),dev=!!(P&&P.dev);if(P&&P.nc!=null)ok.add(P.nc%100);
   const ncs=Acct.NC.map((v,i)=>({n:v[0],col:v[1]||'linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)',i,lock:!ok.has(i)}))
     .filter(v=>v.i<7||(v.i===7&&dev)||v.i>7).sort((a,b)=>a.lock-b.lock);
   let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+ncs.map(v=>v.lock
       ?`<button class="avx-sw lock" type="button" data-nclock="${v.i}" aria-label="${v.n}: ${esc(Acct.ncHint(v.i,P))}" title="${v.n}" style="background:${v.col}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></button>`
       :`<button class="avx-sw" type="button" role="radio" data-nc="${v.i}" aria-checked="${avNc===v.i}" aria-label="${v.n}" title="${v.n}" style="background:${v.col}"></button>`).join('')
     +`</div><small class="avx-hint" id="nchint" aria-live="polite">${avHint?esc(avHint):''}</small></div>`
+    // fonts only show once one is unlocked, like shirts (owner's request)
+    +(fontOpen()?`<div class="avx-row" role="radiogroup" aria-label="Name font"><b>Name font</b><div class="avx-opts">`+Acct.NF.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-nf="${i}" aria-checked="${avNf===i}"><span style="${v[1]}">${v[0]}</span></button>`).join('')+'</div></div>':'')
     +chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
     +sws('hc',X.HAIR.map(v=>({n:v[0],col:v[1]})),'Hair color',v=>v.n)
     +sws('sk',X.SKIN.map(v=>({col:`rgb(${v})`})),'Skin',(v,i)=>'Skin tone '+(i+1))
@@ -1062,6 +1064,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avSp=0;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`);if(f)f.focus()};
   for(const b of $('avrows').querySelectorAll('[data-nclock]'))b.onclick=()=>{avHint=Acct.NC[+b.dataset.nclock][0]+': '+Acct.ncHint(+b.dataset.nclock,Acct.profile);$('nchint').textContent=avHint};
+  for(const b of $('avrows').querySelectorAll('[data-nf]'))b.onclick=()=>{avNf=+b.dataset.nf;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nf="${avNf}"]`);if(f)f.focus()};
   for(const b of $('avrows').querySelectorAll('[data-lk]'))b.onclick=()=>{const k=b.dataset.lk,i=+b.dataset.i;$('bghint').textContent=T(Acct.AVX.BG[i][0])+': '+Acct.lockHint(ACH.UNLOCK[k][i],Acct.profile)};
   for(const b of $('avrows').querySelectorAll('[data-nc]'))b.onclick=()=>{avHint='';avNc=+b.dataset.nc;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nc="${avNc}"]`);if(f)f.focus()};
   // tapping the chosen one again goes back to the builder avatar
@@ -1069,6 +1072,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
     const f=$('avrows').querySelector(`[data-sp="${v}"]`);if(f)f.focus()}}
 // parts that need an achievement (UNLOCK in ach.js); one already on your saved avatar stays open
 function avOpen(k,i){const id=(ACH.UNLOCK[k]||{})[i],p=Acct.profile;return !id||!!(p&&p.ach&&p.ach[id])||!!(p&&p.av>=100&&Acct.avDecode(p.av)[k]===i)}
+const fontOpen=()=>{const p=Acct.profile;return !!(p&&(p.nc>=100||p.ach&&p.ach.hue25))};
 const shirtsOpen=()=>avOpen('sh',1);
 const anyOf=k=>{const n=Acct.AVX[k==='bg'?'BG':'SHIRT'].map((v,i)=>i).filter(i=>avOpen(k,i));return n[Math.floor(Math.random()*n.length)]};
 function avRandom(keepSkin){const X=Acct.AVX,r=n=>Math.floor(Math.random()*n);
@@ -1080,11 +1084,11 @@ function openSetup(first){const p=Acct.profile;
   if(p&&(p.av===Acct.DEV_AV||p.av===Acct.DEV_ME||p.av===Acct.GF_AV)){avSp=p.av;avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0}}
   else if(p){avSp=0;avCfg=Acct.avDecode(p.av)}
   else{avRandom(true);avCfg.sk=0}
-  avNc=p&&p.nc!=null?+p.nc:(p&&p.dev?7:0);paintNameColor();
+  avNc=p&&p.nc!=null?p.nc%100:(p&&p.dev?7:0);avNf=p&&p.nc?Math.floor(p.nc/100):0;paintNameColor();
   $('suerr').textContent='';$('susave').disabled=false;
   toggleAcct(false);for(const d of document.querySelectorAll('dialog[open]'))d.close();$('dlg-setup').showModal();paintAvRows(true);paintBig();$('suname').focus()}
 $('susave').onclick=async()=>{$('susave').disabled=true;$('suerr').textContent='';
-  try{await Acct.setup($('suname').value,pickAv(),avNc);$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
+  try{await Acct.setup($('suname').value,pickAv(),avNf*100+avNc);$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
 $('suname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('susave').click()}});
 
 
@@ -1297,7 +1301,7 @@ function paintStats(S,E,N,el,playedOnly){S=S||Acct.stats||{};E=E||Acct.elo||{};N
     // a friend's view: only the games they've played, then one line naming the rest
     if(playedOnly&&!(W+L+D)&&!(+N[g])&&!(bests||[]).some(b=>S[g+':best_'+b[0]]!=null)){unplayed.push(label);continue}
     out.push(`<div class="sg"><h4>${label}<span>${head}</span></h4>${lines.join('')||'<p>No games yet</p>'}</div>`)}
-  if(playedOnly&&!out.length)out.push('<p>No games played yet.</p>');
+  if(playedOnly&&!out.length&&!ACH.counts(S).played)out.push('<p>No games played yet.</p>');
   else if(playedOnly&&unplayed.length){const tr=s=>window.Lang&&Lang.t?Lang.t(s):s,zh=window.Lang&&Lang.lang==='zh';
     // each game name is translated on its own, so the list never gets half-translated
     out.push(`<p style="font-size:.85rem">${esc(tr('Not played yet: {0}')).replace('{0}','<span class="notr">'+esc(unplayed.map(tr).join(zh?'、':', '))+'</span>')}</p>`)}
