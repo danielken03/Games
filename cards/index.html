@@ -187,6 +187,22 @@ main.wide{padding-bottom:10px}
 .card.back{background:repeating-linear-gradient(45deg,#2a2a2a 0 6px,#232323 0 12px);box-shadow:inset 0 0 0 3px #3d3d3d,0 4px 10px rgba(0,0,0,.35)}
 .card.back .win{inset:30% 18%;background:none;border:2px solid #555;border-radius:999px}
 .card.back .win::after{content:"";width:14px;height:14px;border-radius:50%;background:conic-gradient(#e5484d 0 25%,#3b7cf0 0 50%,#2fa866 0 75%,#e8b520 0)}
+/* card backs from achievements (everyone at the table sees them): k1 color stripes, k2 galaxy, k3 gold, k4 the Hue Knew? swirl */
+.card.back.k1,.opp .ct i.k1{background:repeating-linear-gradient(135deg,#e5484d 0 12.5%,#e8b520 0 25%,#2fa866 0 37.5%,#3b7cf0 0 50%);box-shadow:inset 0 0 0 3px #f4f1ea,0 4px 10px rgba(0,0,0,.35)}
+.card.back.k2,.opp .ct i.k2{background:#1a1430 url(/cards/back-galaxy.webp) center/cover;box-shadow:inset 0 0 0 3px #8f7ae0,0 4px 10px rgba(0,0,0,.35)}
+.card.back.k3,.opp .ct i.k3{background:linear-gradient(145deg,#ffe99a,#f5c030 45%,#d99a14);box-shadow:inset 0 0 0 3px #b57a0c,0 4px 10px rgba(0,0,0,.35)}
+.card.back.k4,.opp .ct i.k4{background:#1eaabe url(/cards/back-swirl.webp) center/cover;box-shadow:inset 0 0 0 3px #d9fbf4,0 4px 10px rgba(0,0,0,.35)}
+.opp .ct i.k1,.opp .ct i.k2,.opp .ct i.k3,.opp .ct i.k4{box-shadow:inset 0 0 0 1px rgba(255,255,255,.75),0 2px 4px rgba(0,0,0,.35)}
+.card.back.k1 .win,.card.back.k2 .win,.card.back.k3 .win,.card.back.k4 .win{background:#1c1c1c;border-color:#f4f1ea}
+.card.back.k3 .win{border-color:#7a5106}
+.card.back.k4 .win{inset:auto;left:50%;top:50%;width:36%;aspect-ratio:1;transform:translate(-50%,-50%)}
+.card.back.k3{overflow:hidden}
+.card.back.k3::after{content:"";position:absolute;inset:-20% auto -20% 0;width:40%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-160%) skewX(-18deg);animation:tshine 4.2s ease-in-out infinite;pointer-events:none}
+@keyframes tshine{0%,55%{transform:translateX(-160%) skewX(-18deg)}85%,100%{transform:translateX(360%) skewX(-18deg)}}
+@media (prefers-reduced-motion:reduce){.card.back.k3::after{animation:none}}
+.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.looks button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:10px 4px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;font-size:.82rem;cursor:pointer}
+.looks button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
 .hand{display:flex;justify-content:flex-start;padding:34px 14px 8px;margin:0 -16px;overflow-x:auto;overflow-y:hidden;scrollbar-width:none;min-height:122px;overscroll-behavior-x:contain;-webkit-overflow-scrolling:touch}
 /* centred when the hand fits, scrolls sideways from the first card when it doesn't */
 .hand .card:first-child{margin-left:auto!important}.hand .card:last-child{margin-right:auto}
@@ -216,6 +232,7 @@ main.wide{padding-bottom:10px}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -262,6 +279,10 @@ main.wide{padding-bottom:10px}
         <button class="btn ghost" id="joinroom" type="button">Join room</button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="backpanel" hidden>
+      <h2>Card back</h2>
+      <div class="looks" id="backpick" role="radiogroup" aria-label="Card back"></div>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
@@ -448,11 +469,13 @@ const cardName=id=>{const c=card(id);return c.c==='w'?WNAME[c.v]:CNAME[c.c]+' '+
 // E.chain: what's left to do once reactions are done (the rest of a +1 All, then moving the turn on).
 function Engine(seats,emit,mode){
   const E={seats,mode:mode==='custom'?'custom':'classic',hands:seats.map(()=>[]),deck:[],discard:[],color:null,dir:1,turn:0,called:seats.map(()=>false),catchable:-1,
-    wins:seats.map(()=>0),over:false,winner:-1,pend:null,last:null,round:0,deadline:0,stack:0,stackBy:-1,react:null,chain:null};
+    wins:seats.map(()=>0),over:false,winner:-1,pend:null,last:null,round:0,deadline:0,stack:0,stackBy:-1,react:null,chain:null,dr:null,push:null};
+  // for achievements, this round: cards each player drew (dr), and the most each made one player draw at once (push)
+  const made=(by,v,got)=>{if(E.push&&by>=0&&by!==v&&got.length>E.push[by])E.push[by]=got.length};
   const nextOf=(k,steps=1)=>{let s=k;for(let i=0;i<steps;i++)s=(s+E.dir+seats.length)%seats.length;return s};
   E.nextOf=nextOf;
   function drawOne(){if(!E.deck.length){const top=E.discard.pop();E.deck=shuffle(E.discard);E.discard=[top]}return E.deck.pop()}
-  E.draw=(k,n)=>{const got=[];for(let i=0;i<n;i++){const c=drawOne();if(c==null)break;E.hands[k].push(c);got.push(c)}if(E.hands[k].length!==1)E.called[k]=false;return got};
+  E.draw=(k,n)=>{const got=[];for(let i=0;i<n;i++){const c=drawOne();if(c==null)break;E.hands[k].push(c);got.push(c)}if(E.dr)E.dr[k]+=got.length;if(E.hands[k].length!==1)E.called[k]=false;return got};
   E.top=()=>E.discard[E.discard.length-1];
   // +2 and +4 stack: while cards are owed, only another +2 or +4 (or a Shield) can be played on them
   const stacker=id=>{const v=card(id).v;return v==='d2'||v==='w4'};E.stacker=stacker;
@@ -464,7 +487,7 @@ function Engine(seats,emit,mode){
     if(c.c==='w'||c.c===E.color)return true;
     if(NOSYM.has(c.v)||NOSYM.has(t.v))return false;
     return c.v===t.v};
-  E.newRound=()=>{E.round++;E.deck=shuffle(deckFor(E.mode));E.hands=seats.map(()=>[]);E.discard=[];E.over=false;E.winner=-1;E.pend=null;E.catchable=-1;E.called=seats.map(()=>false);E.dir=1;E.stack=0;E.stackBy=-1;E.react=null;E.chain=null;
+  E.newRound=()=>{E.round++;E.deck=shuffle(deckFor(E.mode));E.hands=seats.map(()=>[]);E.discard=[];E.over=false;E.winner=-1;E.pend=null;E.catchable=-1;E.called=seats.map(()=>false);E.dir=1;E.stack=0;E.stackBy=-1;E.react=null;E.chain=null;E.dr=seats.map(()=>0);E.push=seats.map(()=>0);
     for(let i=0;i<7;i++)for(let k=0;k<seats.length;k++)E.hands[k].push(E.deck.pop());
     // flip until a number card shows
     let c;do{c=E.deck.pop();if(card(c).v.length>1||card(c).c==='w'){E.deck.unshift(c);c=null}}while(c==null);
@@ -472,11 +495,11 @@ function Engine(seats,emit,mode){
   function startTurn(){E.deadline=Date.now()+30000}
   function advance(steps){E.turn=nextOf(E.turn,steps);E.pend=null;startTurn();
     // the next player owes cards and has no +2, +4 or Shield: they draw them all and lose their turn
-    if(E.stack>0&&!E.hands[E.turn].some(stacker)&&!shields(E.turn).length){const v=E.turn,n=E.stack;E.stack=0;E.draw(v,n);if(E.last){E.last.hit=v;E.last.n=n}E.turn=nextOf(v);startTurn()}}
+    if(E.stack>0&&!E.hands[E.turn].some(stacker)&&!shields(E.turn).length){const v=E.turn,n=E.stack;E.stack=0;made(E.stackBy,v,E.draw(v,n));if(E.last){E.last.hit=v;E.last.n=n}E.turn=nextOf(v);startTurn()}}
   const hits=(v,n)=>{if(E.last)(E.last.hits=E.last.hits||[]).push([v,n])};
   // v has to draw n because of `by`: a player holding a Shield is asked first
   function askHit(v,by,n){if(shields(v).length){E.react={kind:'hit',to:v,by,n,deadline:Date.now()+10000};return}
-    E.draw(v,n);if(E.catchable===v)E.catchable=-1;hits(v,n)}
+    made(by,v,E.draw(v,n));if(E.catchable===v)E.catchable=-1;hits(v,n)}
   function doSwap(a,b){[E.hands[a],E.hands[b]]=[E.hands[b],E.hands[a]];
     // nobody gets caught over a hand they were just handed
     for(const x of [a,b]){E.called[x]=E.hands[x].length===1;if(E.catchable===x)E.catchable=-1}}
@@ -504,7 +527,7 @@ function Engine(seats,emit,mode){
         resume();emit();return true}
       if(a.a==='allow'){E.react=null;
         if(r.kind==='swap'){doSwap(r.by,k);E.last={k:r.by,a:'swapped',t:k}}
-        else{E.draw(k,r.n);if(E.catchable===k)E.catchable=-1;E.last={k,a:'take',n:r.n}}
+        else{made(r.by,k,E.draw(k,r.n));if(E.catchable===k)E.catchable=-1;E.last={k,a:'take',n:r.n}}
         resume();emit();return true}
       return false}
     if(k!==E.turn)return false;
@@ -534,13 +557,13 @@ function Engine(seats,emit,mode){
     if(E.react)return false;
     if(a.a==='draw'){if(E.pend!=null)return false;closeCatch(k);
       // owing cards: drawing takes them all and ends the turn
-      if(E.stack>0){const n=E.stack;E.stack=0;E.stackBy=-1;E.draw(k,n);E.last={k,a:'take',n};advance(1);emit();return true}
+      if(E.stack>0){const n=E.stack,by=E.stackBy;E.stack=0;E.stackBy=-1;made(by,k,E.draw(k,n));E.last={k,a:'take',n};advance(1);emit();return true}
       const [id]=E.draw(k,1);E.last={k,a:'draw'};
       if(id!=null&&E.playable(k,id)){E.pend=id;E.deadline=Date.now()+15000}else advance(1);emit();return true}
     if(a.a==='keep'){if(E.pend==null)return false;E.last={k,a:'keep'};advance(1);emit();return true}
     return false};
   // what everyone may see
-  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,count:E.hands[k].length,called:E.called[k],wins:E.wins[k],gone:!!s.gone})),
+  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bk:s.bk||0,dr:E.dr?E.dr[k]:null,push:E.push?E.push[k]:0,bot:s.bot||null,count:E.hands[k].length,called:E.called[k],wins:E.wins[k],gone:!!s.gone})),
     mode:E.mode,react:E.react?{kind:E.react.kind,to:E.react.to,by:E.react.by,n:E.react.n}:null,
     top:E.top(),color:E.color,dir:E.dir,turn:E.turn,catchable:E.catchable,deck:E.deck.length,stack:E.stack,over:E.over,winner:E.winner,last:E.last,round:E.round,
     left:Math.max(0,(E.react?E.react.deadline:E.deadline)-Date.now())});
@@ -585,13 +608,32 @@ function botReact(E,lvl){const r=E.react,k=r.to;
   if(r.kind==='swap'){const bad=E.hands[r.by].length>E.hands[k].length;return lvl==='easy'?Math.random()<.5:bad}
   return lvl==='easy'?Math.random()<.6:true}
 
+// ---------- card backs: only Classic is free; the rest come with achievements (UNLOCK in /ach.js), and only unlocked ones are shown ----------
+const BACKS=['Classic','Color stripes','Galaxy','Gold','Swirl'];
+const backOpen=i=>i===0||!!(window.ACH&&ACH.UNLOCK.eback&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.eback[i]]);
+let backSaved=+store.get('cards-back')||0;
+const myBack=()=>BACKS[backSaved]&&backOpen(backSaved)?backSaved:0;
+// each seat carries its back (bk) with the table, so everyone sees everyone's
+const backOf=k=>{const n=V&&V.seats&&V.seats[k]?+V.seats[k].bk||0:0;return n>0&&n<BACKS.length?'k'+n:''};
+const backHTML=k=>`<span class="card back ${backOf(k)}"><span class="win"></span></span>`;
+function paintBacks(){const t=myBack(),have=BACKS.map((n,i)=>i).filter(backOpen);$('backpanel').hidden=have.length<2;
+  $('backpick').innerHTML=have.map(i=>`<button type="button" role="radio" data-i="${i}" aria-checked="${i===t}"><span class="card back${i?' k'+i:''}"><span class="win"></span></span><span>${BACKS[i]}</span></button>`).join('')}
+$('backpick').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;backSaved=+b.dataset.i;store.set('cards-back',backSaved);paintBacks();const n=$('backpick').querySelector(`[data-i="${backSaved}"]`);if(n)n.focus()};
+if(window.Acct&&Acct.on)Acct.on(paintBacks);
+// for achievements
+function reach(k,v){if(!window.Acct||!G)return;const r=G.rep||(G.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('cards',k,v)}
+function feats(){const me=G.me,s=V.seats[me],l=V.last;if(!s)return;
+  if(l&&l.a==='catch'&&l.k===me)reach('catch',1);
+  if(s.push>=6)reach('push',s.push);
+  if(V.over&&V.winner===me){if(card(V.top).v==='w4')reach('w4',1);if(V.mode==='custom')reach('custom',1);if(V.seats.length>=6)reach('table',V.seats.length);if(s.dr===0)reach('nodraw',1)}}
+
 // ---------- running a game ----------
 // mode 'bots': everything runs here. mode 'host': runs here and sends each player their view.
 // mode 'guest': the host sends us the table; we send our moves to the host.
 let G=null;
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
+  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null,bk:myBack()},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
   G={mode:'bots',me:0,link:null};G.E=Engine(seats,()=>onEngine(),cardMode);showGame();G.E.newRound()}
 $('playbots').onclick=startBots;
 function onEngine(resend){
@@ -625,6 +667,7 @@ function act(a){if(!G)return;if(G.E)G.E.act(G.me,a);else G.link.send({to:0,m:{t:
 
 // ---------- drawing the table ----------
 let V=null,H={cards:[],pend:null},prevTop=null,prevCounts=[],sel=null,sentId=null,myFly=null,sentExtra=new Set();
+paintBacks();
 const COLHEX={r:'#e5484d',y:'#e8b520',g:'#2fa866',b:'#3b7cf0'};
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
 const EASE='cubic-bezier(.25,.8,.3,1)';
@@ -651,12 +694,13 @@ const newRoundDir=v=>G.pileRound!==v.round;
 const oppTile=k=>$('opps').querySelector(`.opp[data-k="${k}"]`);
 function show(pub,hand){V=pub;H=hand||H;render()}
 function render(){
-  if(!G||!V)return;const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over&&!V.react;
+  if(!G||!V)return;feats();const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over&&!V.react;
+  {const c='card big back '+backOf(me),d=$('drawpile').querySelector('.card');if(d.className!==c)d.className=c}
   // the others, in turn order after you
   const order=[];for(let i=1;i<n;i++)order.push((me+i*1)%n);
   $('opps').innerHTML=order.map(k=>{const s=V.seats[k];const av=s.av!=null&&window.Acct?Acct.avatar(s.av,34):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
     const tag=s.count===1?(V.catchable===k&&k!==me?`<button class="catch" type="button" data-catch="${k}">Catch!</button>`:s.called?'<span class="uno">Last card</span>':''):'';
-    return `<div class="opp${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}" data-k="${k}"><span class="w">${s.wins||''}</span>${tag}<span class="av">${av}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}${s.gone&&!V.over?' (bot)':''}</span><span class="ct"><i></i>${s.count}</span></div>`}).join('');
+    return `<div class="opp${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}" data-k="${k}"><span class="w">${s.wins||''}</span>${tag}<span class="av">${av}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}${s.gone&&!V.over?' (bot)':''}</span><span class="ct"><i class="${backOf(k)}"></i>${s.count}</span></div>`}).join('');
   for(const b of $('opps').querySelectorAll('[data-catch]'))b.onclick=()=>{act({a:'catch',target:+b.dataset.catch});blip(880,.1,'square',.05)};
   const dirEl=$('dir'),ccw=V.dir<0;
   if(dirEl.classList.contains('ccw')!==ccw){dirEl.classList.toggle('ccw',ccw);if(!newRoundDir(V)){dirEl.classList.add('flash');clearTimeout(dirEl._t);dirEl._t=setTimeout(()=>dirEl.classList.remove('flash'),900)}}
@@ -672,7 +716,7 @@ function render(){
         if(l.k===me){const el=$('hand').querySelector(`.card[data-id="${l.id}"]`);if(el)from=el.getBoundingClientRect()}
         else{const t=oppTile(l.k);if(t)from=cardBox(t.getBoundingClientRect(),42,62)}
         if(from)fl=flyCard(cardHTML(V.top,'big',V.color),from,$('discard').getBoundingClientRect(),{rot,r0:randRot()*2});
-        if(from&&l.cleared&&l.k!==me)for(let i=0;i<Math.min(5,l.cleared);i++){const f2=flyCard('<span class="card back"><span class="win"></span></span>',from,$('discard').getBoundingClientRect(),{delay:(i+1)*70,o1:0});f2.a.finished.then(()=>f2.w.remove()).catch(()=>f2.w.remove())}}}
+        if(from&&l.cleared&&l.k!==me)for(let i=0;i<Math.min(5,l.cleared);i++){const f2=flyCard(backHTML(l.k),from,$('discard').getBoundingClientRect(),{delay:(i+1)*70,o1:0});f2.a.finished.then(()=>f2.w.remove()).catch(()=>f2.w.remove())}}}
     const pc=pushDiscard(V.top,V.color,rot,!!fl);
     if(fl)fl.a.finished.then(()=>{pc.style.visibility='';fl.w.remove();blip(520,.05,'triangle',.05)}).catch(()=>{pc.style.visibility='';fl.w.remove()});
     else blip(520,.05,'triangle',.05);
@@ -685,7 +729,7 @@ function render(){
   if(freshSwap){G.swapSeen=swapKey;const a=l0.k,b=l0.a==='swapped'?l0.t:l0.target;G.swapFrom=a===me?b:b===me?a:null}else G.swapFrom=null;
   if(!newRound&&!freshSwap)V.seats.forEach((s,k)=>{if(k===me)return;const was=prevCounts[k];if(was==null||s.count<=was)return;const t=oppTile(k);if(!t)return;
     const mini=t.querySelector('.ct i'),to=cardBox((mini||t).getBoundingClientRect(),28,42);
-    for(let i=0;i<Math.min(4,s.count-was);i++){const f=flyCard('<span class="card back"><span class="win"></span></span>',deckR,to,{delay:i*110,dur:380,o1:.2});f.a.finished.then(()=>f.w.remove()).catch(()=>f.w.remove())}});
+    for(let i=0;i<Math.min(4,s.count-was);i++){const f=flyCard(backHTML(me),deckR,to,{delay:i*110,dur:380,o1:.2});f.a.finished.then(()=>f.w.remove()).catch(()=>f.w.remove())}});
   prevCounts=V.seats.map(s=>s.count);
   $('deckcnt').textContent=V.stack>0&&myTurn?'Draw '+V.stack:V.deck+' left';$('deckcnt').classList.toggle('owe',V.stack>0&&myTurn);
   const canDraw=myTurn&&H.pend==null;$('drawpile').classList.toggle('can',canDraw);$('drawpile').disabled=!canDraw;
@@ -855,16 +899,17 @@ function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false
   t.close=leaving=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
   return t}
 function beginOnline(j,botLv){
-  G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();
+  G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();if(!j.host&&myBack())G.link.send({to:0,m:{t:'look',bk:myBack()}});
   if(window.Rejoin)Rejoin.track({game:'cards',page:location.pathname,title:'Ena',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>p&&k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent='Dealing…';$('substatus').textContent='';$('opps').innerHTML='';$('hand').innerHTML='';
   if(j.host){
     const seats=[];for(let k=0;k<j.seats;k++){const p=j.players[k];
-      if(p)seats.push({name:p.name,av:p.av,nc:p.nc});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
+      if(p)seats.push({name:p.name,av:p.av,nc:p.nc,bk:k===j.seat?myBack():0});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
     G.E=Engine(seats,()=>onEngine(),j.kind==='room'?cardMode:'classic');G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){
     if(m.t==='act'&&e.from>0&&G.E.seats[e.from]&&!G.E.seats[e.from].bot)G.E.act(e.from,m.a);
+    else if(m.t==='look'&&e.from>0&&G.E.seats[e.from]){if(BACKS[m.bk]){G.E.seats[e.from].bk=+m.bk;onEngine(true)}}
     else if(m.t==='left'&&e.from>0)dropSeat(e.from);
     return}
   if(m.t==='pub'&&e.from===0){V=m.s;render()}
@@ -887,7 +932,7 @@ setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
-const ENG=['mode','hands','deck','discard','color','dir','turn','called','catchable','wins','over','winner','pend','last','round','deadline','stack','stackBy','react','chain'];
+const ENG=['mode','hands','deck','discard','color','dir','turn','called','catchable','wins','over','winner','pend','last','round','deadline','stack','stackBy','react','chain','dr','push'];
 const loadEng=(E,S)=>{for(const k of ENG)if(S[k]!==undefined)E[k]=S[k];if(E.mode!=='custom')E.mode='classic'};
 function enaSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;

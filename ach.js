@@ -119,7 +119,19 @@
     { id: 'ws3', cat: 'Wordsea', name: 'Make 3 words in one turn', need: ['ws:best_words', 3] },
     { id: 'wst30', cat: 'Wordsea', name: 'Score 30 points in one turn', need: ['ws:best_move', 30] },
     { id: 'wst50', cat: 'Wordsea', name: 'Score 50 points in one turn', need: ['ws:best_move', 50] },
-    { id: 'ws300', cat: 'Wordsea', name: 'Score 300 points in one game', need: ['ws:best_total', 300] }
+    { id: 'ws300', cat: 'Wordsea', name: 'Score 300 points in one game', need: ['ws:best_total', 300] },
+    // Ena (cards/index.html, feats(): the engine counts the cards each player drew this round and the most they made someone draw)
+    { id: 'en10', cat: 'Ena', name: 'Play 10 games', need: [/^cards:(online|bots):[wld]$/, 10] },
+    { id: 'en25', cat: 'Ena', name: 'Play 25 games', need: [/^cards:(online|bots):[wld]$/, 25] },
+    { id: 'enwin5', cat: 'Ena', name: 'Win 5 online games', need: ['cards:online:w', 5] },
+    { id: 'enwin10', cat: 'Ena', name: 'Win 10 online games', need: ['cards:online:w', 10] },
+    { id: 'encatch', cat: 'Ena', name: 'Catch someone who forgot to call Last card!', need: ['cards:best_catch', 1] },
+    { id: 'enw4', cat: 'Ena', name: 'Win on a Wild +4', need: ['cards:best_w4', 1] },
+    { id: 'endraw6', cat: 'Ena', name: 'Make someone draw 6 or more cards', need: ['cards:best_push', 6] },
+    { id: 'endraw10', cat: 'Ena', name: 'Make someone draw 10 or more cards', need: ['cards:best_push', 10] },
+    { id: 'encustom', cat: 'Ena', name: 'Win a Custom game', need: ['cards:best_custom', 1] },
+    { id: 'ensix', cat: 'Ena', name: 'Win a game with 6 or more players', need: ['cards:best_table', 6] },
+    { id: 'ennodraw', cat: 'Ena', name: 'Win without drawing a card', need: ['cards:best_nodraw', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -139,13 +151,15 @@
     grass: { 1: 'go18' },                // Mini Golf grass: 0 green (free), 1 gold
     tile: { 1: 'wb25', 2: 'wbwin10', 3: 'wbw25', 4: 'wb9', 5: 'wbs50' },  // WordBox tiles: 0 classic (free), 1 blue, 2 wood, 3 green, 4 gold, 5 black with neon letters
     board: { midnight: 'ws25', ocean: 'wswin10' },   // Wordsea boards; wood is free
-    wtile: { 1: 'wshard', 2: 'wst50' }   // Wordsea letter tiles: 0 classic (free), 1 gold, 2 marble
+    wtile: { 1: 'wshard', 2: 'wst50' },  // Wordsea letter tiles: 0 classic (free), 1 gold, 2 marble
+    eback: { 1: 'en25', 2: 'enwin10', 3: 'endraw10', 4: 'ensix' }   // Ena card backs: 0 classic (free), 1 color stripes, 2 galaxy, 3 gold, 4 Hue Knew? swirl
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
   UNLOCK.bg[35] = 'poclean';   // Green felt
   UNLOCK.bg[36] = 'go18';      // Grass
   UNLOCK.bg[37] = 'ws7';       // Wave
+  UNLOCK.bg[38] = 'ennodraw';  // Ena
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {
