@@ -470,7 +470,7 @@ function Engine(seats,emit){
       else{if(E.turn===k)nextTurn();E.last={k,a:'left'}}
       logMove()}
     emit()};
-  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,score:E.scores[k],count:E.racks[k].length,gone:!!s.gone})),
+  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,score:E.scores[k],count:E.racks[k].length,gone:!!s.gone})),
     board:E.board.map(c=>c?[c.l,c.b,c.o]:0),turn:E.turn,bag:E.bag.length,over:E.over,winner:E.winner,adj:E.adj,last:E.last,hist:E.hist||[],round:E.round});
   E.handOf=k=>({rack:E.racks[k].slice()});
   return E}
@@ -569,7 +569,7 @@ for(const b of $('botlvl').querySelectorAll('button'))b.onclick=()=>{botLvl=b.da
 paintBotLvl();
 async function startBot(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null},{name:LV[botLvl]+' bot',bot:botLvl}];
+  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null},{name:LV[botLvl]+' bot',bot:botLvl}];
   G={mode:'bots',me:0,lvl:botLvl};showGame();$('status').textContent='Loading words…';
   try{await dictReady;await loadLevels()}catch(e){$('status').textContent='Could not load the word list. Check your connection.';return}
   if(!G||G.mode!=='bots')return;
@@ -621,7 +621,7 @@ function render(){
   $('scores').innerHTML=V.seats.map((s,k)=>{const av=s.av!=null&&window.Acct?Acct.avatar(s.av,30):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
     const sw=theme==='midnight'?`style="border-color:${['#2bb7c9','#e5484d','#f5c542','#2fbf71'][k%4]}"`:'';
     const sub=s.gone?'left':V.over&&V.adj&&V.adj[k]?(V.adj[k]>0?'+':'')+V.adj[k]+' from tiles':'';
-    return `<div class="pl${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}"><span class="av" ${sw}>${av}</span><span class="nm">${k===me?'You':esc(s.name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="sc">${s.score}</span></div>`}).join('');
+    return `<div class="pl${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}"><span class="av" ${sw}>${av}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${k===me?'You':esc(s.name)}${sub?`<small>${esc(sub)}</small>`:''}</span><span class="sc">${s.score}</span></div>`}).join('');
   // board
   const last=V.last&&V.last.a==='play'?new Set(V.last.cells):null;
   const prev=evalPreview();
@@ -861,7 +861,7 @@ function seatPos(k,n){const a=Math.PI/2+k*2*Math.PI/n;return [50+Math.cos(a)*41,
 function drawTable(el,seats,rot=0){
   el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const [x,y]=seatPos((k-rot+seats.length)%seats.length,seats.length);
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,40):esc((s.label||s.name||'?').slice(0,1).toUpperCase());
-    return `<div class="seat ${s.cls||''}" style="left:${x}%;top:${y}%"><span class="av">${av}</span><small>${esc(s.name)}</small></div>`}).join('')}
+    return `<div class="seat ${s.cls||''}" style="left:${x}%;top:${y}%"><span class="av">${av}</span><small${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}</small></div>`}).join('')}
 let roomSeats=store.get('ws-roomseats')||4;if(!(roomSeats>=2&&roomSeats<=4))roomSeats=4;
 function paintRoomSeats(){$('roomseats').textContent=roomSeats+' seats';$('roomminus').disabled=roomSeats<=2;$('roomplus').disabled=roomSeats>=4}
 $('roomminus').onclick=()=>{roomSeats=Math.max(2,roomSeats-1);store.set('ws-roomseats',roomSeats);paintRoomSeats()};
@@ -881,7 +881,7 @@ function paintLobby(j){
   const left=j.deadline?Math.max(0,Math.ceil((j.deadline-j.now)/1000)):null;
   $('lobbycount').textContent=quick?(have<2?'Waiting for another player…':`${have} of ${n} players · starting in ${left}s`):`${have} of ${n} seats filled`;
   const seats=[];for(let k=0;k<n;k++){const p=j.players[k];
-    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,label:p.name,cls:k===j.seat?'you':''});else seats.push({name:'Open seat',label:'+',cls:'empty'})}
+    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,nc:p.nc,label:p.name,cls:k===j.seat?'you':''});else seats.push({name:'Open seat',label:'+',cls:'empty'})}
   drawTable($('lobbytable'),seats,Math.max(0,j.seat));
   $('lobbyhint').textContent=quick?'Up to 4 players. More can join until the timer runs out.':j.host?(have<2?'Share the code. You need at least one more player to start.':'Start when you are ready. Empty seats stay empty.'):'Waiting for the host to start.';
   const canStart=quick?have>=2:j.host;$('startnow').hidden=!canStart;$('startnow').disabled=!quick&&have<2;$('startnow').textContent=quick?'Start now':'Start game'}
@@ -916,7 +916,7 @@ async function beginOnline(j){
   if(window.Rejoin)Rejoin.track({game:'ws',page:location.pathname,title:'Wordsea',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent=j.host?'Loading words…':'Dealing…';
   if(j.host){const gg=G;try{await dictReady}catch(e){$('status').textContent='Could not load the word list.';return}if(G!==gg)return;
-    const seats=j.players.map(p=>({name:p.name,av:p.av}));
+    const seats=j.players.map(p=>({name:p.name,av:p.av,nc:p.nc}));
     G.E=Engine(seats,()=>onEngine());G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){

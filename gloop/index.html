@@ -1425,7 +1425,7 @@ $('findmatch').onclick=()=>{
   const poll=async op=>{
     if(waiting!==w||w.busy)return;w.busy=true;
     try{const j=await api(op);if(waiting!==w)return;
-      if(j.mid){stopWaiting(false);startNet(j.mid,j.opp&&j.opp.name);return}
+      if(j.mid){stopWaiting(false);startNet(j.mid,j.opp&&j.opp.name,j.opp&&j.opp.nc);return}
       serverOK=true;showOnline(j.online,j.queue);
       $('waitinfo').textContent='Looking for another player… '+fmtTime(Math.round((Date.now()-w.t0)/1000))}
     catch(e){if(waiting===w){if(e.status===503)serverOK=false;stopWaiting(false);$('mpnote').textContent=e.message;showOnline(null)}}
@@ -1497,9 +1497,9 @@ function tableLink(v){
   t.leave=()=>apiT('leave',{tid:t.tid}).catch(()=>{});
   return t}
 function startTable(v){
-  const opps=v.players.map((p,i)=>({seat:i,name:p.name})).filter(o=>o.seat!==v.seat);
+  const opps=v.players.map((p,i)=>({seat:i,name:p.name,nc:p.nc})).filter(o=>o.seat!==v.seat);
   startVs(tableLink(v),opps.map(o=>o.name).join(', '),{opps})}
-function startNet(mid,oppName){if(window.Acct)Acct.match(MP_URL,mid);startVs(netLink(mid),oppName||'Opponent',{})}
+function startNet(mid,oppName,nc){if(window.Acct)Acct.match(MP_URL,mid);startVs(netLink(mid),oppName||'Opponent',{opps:[{seat:1,name:oppName||'Opponent',nc}]})}
 window.addEventListener('pagehide',()=>{if(vs&&vs.link.kind==='table'&&!vs.link.closed){
   try{navigator.sendBeacon(T_URL,new Blob([JSON.stringify({op:'leave',pid:PID,tid:vs.link.tid})],{type:'application/json'}))}catch(e){}}});
 window.addEventListener('pagehide',()=>{if(vs&&vs.link.kind==='net'&&!vs.link.closed){
@@ -1510,7 +1510,7 @@ function startVs(link,oppName,opt){
   difficulty='normal';
   // opps: everyone else in the match ({seat, name}); a one-on-one match has one. A table match (2 to 4 players) is
   // last one standing: 'lose' tells the others you're out, and each attack goes to the next opponent still in.
-  const opps=(opt.opps||[{seat:1,name:oppName||'Opponent'}]).map(o=>({seat:o.seat,name:o.name,snap:null,out:!!o.left,left:!!o.left,re:false}));
+  const opps=(opt.opps||[{seat:1,name:oppName||'Opponent'}]).map(o=>({seat:o.seat,name:o.name,nc:o.nc,snap:null,out:!!o.left,left:!!o.left,re:false}));
   vs={link,oppName:oppName||'Opponent',bot:opt.bot||null,botLevel:opt.botLevel||null,count:3,t:0,incoming:[],drops:[],dropT:0,chain:null,ms:new Set(),
       ended:false,snapT:0,rings:[],lastX:[],myRe:false,oppRe:false,oppLeft:false,
       opps,multi:link.kind==='table',round:opt.round||1,aim:0,place:0,winSeat:null};
@@ -1521,7 +1521,7 @@ function startVs(link,oppName,opt){
 function buildOpps(){
   const el=$('opp');el.innerHTML='';el.classList.toggle('many',vs.opps.length>1);
   for(const o of vs.opps){const d=document.createElement('div');d.className='oppone'+(o.out?' out':'');
-    d.innerHTML='<div class="oppname notr"></div><canvas class="oppcv"></canvas>';o.el=d;o.nm=d.firstChild;o.cv=d.lastChild;o.nm.textContent=o.name;
+    d.innerHTML='<div class="oppname notr"></div><canvas class="oppcv"></canvas>';o.el=d;o.nm=d.firstChild;o.cv=d.lastChild;o.nm.textContent=o.name;o.nm.style.cssText=window.Acct&&Acct.nameCss?Acct.nameCss(o):'';
     o.cv.setAttribute('aria-label',o.name+"'s pit");el.appendChild(d)}}
 function leaveVs(){
   if(!vs)return;const l=vs.link;
@@ -1540,8 +1540,8 @@ $('rematch').onclick=()=>{
 // a table rematch starts once everyone still at the table has tapped Play again
 function maybeRestart(){
   const here=vs.opps.filter(o=>!o.left);if(!vs.myRe||!here.length||!here.every(o=>o.re))return false;
-  startVs(vs.link,vs.oppName,{opps:vs.opps.map(o=>({seat:o.seat,name:o.name,left:o.left})),round:vs.round+1});return true}
-function restartVs(){const l=vs.link,name=vs.oppName,lvl=vs.botLevel;if(l.kind==='bot')l.send({t:'start'});startVs(l,name,{botLevel:lvl})}
+  startVs(vs.link,vs.oppName,{opps:vs.opps.map(o=>({seat:o.seat,name:o.name,nc:o.nc,left:o.left})),round:vs.round+1});return true}
+function restartVs(){const l=vs.link,name=vs.oppName,lvl=vs.botLevel;if(l.kind==='bot')l.send({t:'start'});startVs(l,name,{botLevel:lvl,opps:l.kind==='bot'?undefined:vs.opps.map(o=>({seat:o.seat,name:o.name,nc:o.nc}))})}
 
 function vsFrame(dt){
   if(vs.count>0){const before=Math.ceil(vs.count);vs.count-=dt;

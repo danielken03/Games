@@ -224,11 +224,11 @@ for(const el of [mineEl,theirsEl])for(let i=0;i<NC;i++){const c=document.createE
   c.setAttribute('aria-label',`${'ABCDEFGHIJ'[i%W]}${(i/W|0)+1}`);el.appendChild(c)}
 const cellEl=(el,i)=>el.children[i];
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,game:mode,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};g.link=botLink(g);showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);const gm=j.opp&&FLEETS[j.opp.meta]&&j.seat==='a'?j.opp.meta:mode;
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;window.__oppNc=j.opp&&j.opp.nc;if(window.Acct)Acct.match(API,j.mid);const gm=j.opp&&FLEETS[j.opp.meta]&&j.seat==='a'?j.opp.meta:mode;
   g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',game:gm,oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
-  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
+  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p,p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net',g.mode==='net'?{nc:window.__oppNc}:null)}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
 $('leave2').onclick=leaveGame;

@@ -484,7 +484,7 @@ function render(){if(!G||!V)return;const now=Date.now(),done=V.phase==='done';
   // players along the top
   const me=G.me;
   $('scores').innerHTML=G.mode==='solo'?'':V.seats.map((s,k)=>{const c=done&&V.res?V.res.tot[k]:(k===me?mine.length:(V.counts||[])[k]||0);
-    return `<div class="pl${s.gone?' out':''}${done&&V.res&&V.res.win===k?' turn':''}"><span class="av">${avHTML(s)}</span><span class="nm"><span class="n1${k===me?'':' notr'}">${k===me?'You':esc(s.name)}</span>${s.gone?'<span class="n2">Left</span>':done?'':'<span class="n2">words</span>'}</span><span class="sc">${c}</span></div>`}).join('');
+    return `<div class="pl${s.gone?' out':''}${done&&V.res&&V.res.win===k?' turn':''}"><span class="av">${avHTML(s)}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}><span class="n1${k===me?'':' notr'}">${k===me?'You':esc(s.name)}</span>${s.gone?'<span class="n2">Left</span>':done?'':'<span class="n2">words</span>'}</span><span class="sc">${c}</span></div>`}).join('');
   tickClock();
   const playing=V.phase==='play';
   $('wordrow').hidden=done;$('inhint').hidden=!playing;$('mine').hidden=done;
@@ -522,7 +522,7 @@ function paintResults(){const R=V.res;if(!R)return;
   const key=V.round+':'+V.seats.map(s=>s.gone?1:0).join('');if(paintResults.key===key)return;paintResults.key=key;
   const order=V.seats.map((s,k)=>k).sort((a,b)=>R.tot[b]-R.tot[a]);
   $('panescores').innerHTML=order.map(k=>{const s=V.seats[k],ws=R.per[k]||[];
-    return `<div class="pcard${R.win===k?' win':''}${s.gone?' gone':''}"><h4><span class="av">${avHTML(s)}</span><span class="nm${G.mode==='solo'||k===G.me?'':' notr'}">${G.mode==='solo'||k===G.me?'You':esc(s.name)}</span><span class="tot">${R.tot[k]}</span></h4>`+
+    return `<div class="pcard${R.win===k?' win':''}${s.gone?' gone':''}"><h4><span class="av">${avHTML(s)}</span><span class="nm${G.mode==='solo'||k===G.me?'':' notr'}"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${G.mode==='solo'||k===G.me?'You':esc(s.name)}</span><span class="tot">${R.tot[k]}</span></h4>`+
       (ws.length?`<div class="ws notr">${ws.map(x=>chip(x.w,x.sh?'sh':'',x.sh?'':`<i>+${x.p}</i>`)).join('')}</div>`:'<p class="empty">No words</p>')+
       (ws.some(x=>x.sh)?'<p class="empty" style="margin-top:8px">Crossed-out words were found by someone else too, so they score nothing.</p>':'')+'</div>'}).join('')}
 // the All words pop-up scrolls on its own
@@ -642,14 +642,14 @@ const _render=render;render=function(){_render();paintAgain()};
 // ---------- practice ----------
 $('playsolo').onclick=async()=>{G={mode:'solo',me:0};showGame();$('status').textContent='Loading words…';const gg=G;
   try{await dictReady}catch(e){$('status').textContent='Could not load the word list. Check your connection.';return}if(G!==gg)return;
-  const pr=window.Acct&&Acct.profile;G.E=Engine([pr&&pr.av!=null?{name:'You',av:pr.av}:{name:'You'}],SZ,soloT);newRound(G.E)};
+  const pr=window.Acct&&Acct.profile;G.E=Engine([pr&&pr.av!=null?{name:'You',av:pr.av,nc:pr.nc}:{name:'You'}],SZ,soloT);newRound(G.E)};
 
 // ---------- online: lobby (2 to 4 real players; empty seats stay empty) ----------
 function seatPos(k,n){const a=Math.PI/2+k*2*Math.PI/n;return [50+Math.cos(a)*41,50+Math.sin(a)*40]}
 function drawTable(el,seats,rot=0){
   el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const [x,y]=seatPos((k-rot+seats.length)%seats.length,seats.length);
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,40):`<span class="notr">${esc((s.label||s.name||'?').slice(0,1).toUpperCase())}</span>`;
-    return `<div class="seat ${s.cls||''}" style="left:${x}%;top:${y}%"><span class="av">${av}</span><small${s.cls==='you'||s.cls==='empty'?'':' class="notr"'}>${esc(s.name)}</small></div>`}).join('')}
+    return `<div class="seat ${s.cls||''}" style="left:${x}%;top:${y}%"><span class="av">${av}</span><small${s.cls==='you'||s.cls==='empty'?'':' class="notr"'}${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}</small></div>`}).join('')}
 let L=null;
 function note(t){$('note').textContent=t||''}
 // a private room's board and time are the host's menu choices; quick match uses your board size and 3 minutes
@@ -666,7 +666,7 @@ function paintLobby(j){
   $('lobbycount').textContent=quick?(have<2?'Waiting for another player…':`${have} of ${n} players · starting in ${left}s`):`${have} of ${n} seats filled`;
   $('lobbyrules').textContent=quick||j.host?`${L.sz}×${L.sz} board · ${fmt(L.dur)} rounds`:'The host picks the board and the round time.';
   const seats=[];for(let k=0;k<n;k++){const p=j.players[k];
-    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,label:p.name,cls:k===j.seat?'you':''});else seats.push({name:'Open seat',label:'+',cls:'empty'})}
+    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,nc:p.nc,label:p.name,cls:k===j.seat?'you':''});else seats.push({name:'Open seat',label:'+',cls:'empty'})}
   drawTable($('lobbytable'),seats,Math.max(0,j.seat));
   $('lobbyhint').textContent=quick?'Up to 4 players. More can join until the timer runs out.':j.host?(have<2?'Share the code. You need at least one more player to start.':'Start when you are ready. Empty seats stay empty.'):'Waiting for the host to start.';
   const canStart=quick?have>=2:j.host;$('startnow').hidden=!canStart;$('startnow').disabled=!quick&&have<2;$('startnow').textContent=quick?'Start now':'Start game'}
@@ -697,7 +697,7 @@ async function beginOnline(j,l){
   if(window.Rejoin)Rejoin.track({game:'wb',page:location.pathname,title:'WordBox',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent='Loading words…';const gg=G;
   try{await dictReady}catch(e){$('status').textContent='Could not load the word list.';return}if(G!==gg)return;
-  if(j.host){$('status').textContent='';G.E=Engine(j.players.map(p=>({name:p.name,av:p.av})),l.sz,l.dur);newRound(G.E)}
+  if(j.host){$('status').textContent='';G.E=Engine(j.players.map(p=>({name:p.name,av:p.av,nc:p.nc})),l.sz,l.dur);newRound(G.E)}
   else if(!V)$('status').textContent='Shaking the letters…'}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){if(!G.E||e.from===G.me)return;

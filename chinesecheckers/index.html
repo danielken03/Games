@@ -254,14 +254,14 @@ function seatPos(k,n){const a=Math.PI/2+k*2*Math.PI/n;return [50+Math.cos(a)*41,
 function drawTable(el,seats,onTap,rot=0){
   el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const [x,y]=seatPos((k-rot+seats.length)%seats.length,seats.length);
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,40):esc((s.label||s.name||'?').slice(0,1).toUpperCase());
-    return `<button class="seat ${s.cls||''}${s.tap?' tap':''}" type="button" data-k="${k}" ${s.lvl?`data-lvl="${s.lvl}"`:''} style="left:${x}%;top:${y}%;${s.col?'--mc:'+s.col:''}" ${s.tap?'':'tabindex="-1"'}><span class="av">${av}</span><small>${esc(s.name)}</small></button>`}).join('');
+    return `<button class="seat ${s.cls||''}${s.tap?' tap':''}" type="button" data-k="${k}" ${s.lvl?`data-lvl="${s.lvl}"`:''} style="left:${x}%;top:${y}%;${s.col?'--mc:'+s.col:''}" ${s.tap?'':'tabindex="-1"'}><span class="av">${av}</span><small${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}</small></button>`}).join('');
   for(const b of el.querySelectorAll('.seat'))b.onclick=()=>{const k=+b.dataset.k;if(onTap&&seats[k].tap)onTap(k)}}
 
 // bot table on the menu: you plus 1 to 5 bots
 let botCfg=store.get('cc-bots');if(!Array.isArray(botCfg)||botCfg.length<1||botCfg.length>5||!botCfg.every(l=>LV[l]))botCfg=['normal'];
 function paintBotTable(){const n=botCfg.length+1;$('botseats').textContent=n+' players';$('botminus').disabled=botCfg.length<=1;$('botplus').disabled=botCfg.length>=5;
   const p=window.Acct&&Acct.profile;
-  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,label:myName,col:colorOf(n,0)},...botCfg.map((l,i)=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true,col:colorOf(n,i+1)}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('cc-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)});
+  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,nc:p?p.nc:null,label:myName,col:colorOf(n,0)},...botCfg.map((l,i)=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true,col:colorOf(n,i+1)}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('cc-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)});
   for(const b of $('bottable').querySelectorAll('.seat.bot .av'))b.textContent=b.parentNode.dataset.lvl[0].toUpperCase()}
 $('botminus').onclick=()=>{if(botCfg.length>1){botCfg.pop();store.set('cc-bots',botCfg);paintBotTable()}};
 $('botplus').onclick=()=>{if(botCfg.length<5){botCfg.push('normal');store.set('cc-bots',botCfg);paintBotTable()}};
@@ -297,7 +297,7 @@ function Engine(seats,emit){
       if(left.length===1){E.over=true;E.winner=left[0];E.wins[left[0]]++;E.last={a:'alone',k}}
       else{E.last={a:'left',k};if(E.turn===k)advance()}}
     emit()};
-  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,gone:!!s.gone,wins:E.wins[k],home:CC.inTarget(E.board,n,k)})),
+  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,gone:!!s.gone,wins:E.wins[k],home:CC.inTarget(E.board,n,k)})),
     board:E.board.slice(),turn:E.turn,over:E.over,winner:E.winner,last:E.last,round:E.round,mv:E.mv});
   return E}
 
@@ -307,7 +307,7 @@ function Engine(seats,emit){
 let G=null,V=null;
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
+  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
   G={mode:'bots',me:0,link:null};G.E=Engine(seats,()=>onEngine());showGame();G.E.newRound()}
 $('playbots').onclick=startBots;
 function onEngine(resend){
@@ -360,7 +360,7 @@ function render(){
   // players, in turn order starting with you
   const order=[];for(let i=0;i<n;i++)order.push((me+i)%n);
   $('players').innerHTML=order.map(k=>{const s=V.seats[k];const av=s.av!=null&&window.Acct?Acct.avatar(s.av,30):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
-    return `<div class="pl${V.turn===k&&!V.over&&!s.gone?' turn':''}${s.gone?' out':''}" style="--mc:${colorOf(n,k)}"><span class="w">${s.wins||''}</span><span class="av">${av}</span><span class="nm">${esc(k===me?T('You'):s.name)}</span><span class="hm">${s.gone?esc(T('Left')):s.home+'/10'}</span></div>`}).join('');
+    return `<div class="pl${V.turn===k&&!V.over&&!s.gone?' turn':''}${s.gone?' out':''}" style="--mc:${colorOf(n,k)}"><span class="w">${s.wins||''}</span><span class="av">${av}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(k===me?T('You'):s.name)}</span><span class="hm">${s.gone?esc(T('Left')):s.home+'/10'}</span></div>`}).join('');
   // marbles; the one that just moved hops along its path
   const board=V.board.slice();if(pendMove){board[pendMove.to]=me;board[pendMove.from]=-1}
   if(sel>=0&&(!myTurn||board[sel]!==me))sel=-1;
@@ -445,7 +445,7 @@ function paintLobby(j){
   const left=j.deadline?Math.max(0,Math.ceil((j.deadline-j.now)/1000)):null;
   $('lobbycount').textContent=quick?(have<2?'Waiting for another player…':`${have} of ${n} players · starting in ${left}s`):`${have} of ${n} seats filled`;
   const seats=[];for(let k=0;k<n;k++){const p=j.players[k];
-    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,label:p.name,cls:k===j.seat?'you':''});
+    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,nc:p.nc,label:p.name,cls:k===j.seat?'you':''});
     else seats.push({name:'Open seat',label:'+',cls:'empty'})}
   drawTable($('lobbytable'),seats,null,Math.max(0,j.seat));
   $('lobbyhint').textContent=quick?'More players can join until the timer runs out.':j.host?(have<2?'Share the code. You need at least 2 players to start.':'Start when everyone is in. Empty seats stay empty.'):'Waiting for the host to start.';
@@ -477,7 +477,7 @@ function beginOnline(j){
   G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();
   if(window.Rejoin)Rejoin.track({game:'cc',page:location.pathname,title:'Chinese Checkers',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>p&&k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent='Setting up…';$('substatus').textContent='';
-  if(j.host){const seats=j.players.map(p=>({name:p.name,av:p.av}));G.E=Engine(seats,()=>onEngine());G.E.newRound()}}
+  if(j.host){const seats=j.players.map(p=>({name:p.name,av:p.av,nc:p.nc}));G.E=Engine(seats,()=>onEngine());G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){
     if(m.t==='act'&&e.from>0&&G.E.seats[e.from]&&!G.E.seats[e.from].gone)G.E.act(e.from,m.a);

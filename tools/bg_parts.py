@@ -257,10 +257,10 @@ function topSpot(who,p){const R=rel(g.S,g.me),mine=who===g.me,dp=mine||p===25||p
 // ---------- players, rounds ----------
 let g=null;
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;window.__oppNc=j.opp&&j.opp.nc;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
-  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
+  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p,p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net',g.mode==='net'?{nc:window.__oppNc}:null)}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;queue.length=0;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
 $('leave2').onclick=leaveGame;

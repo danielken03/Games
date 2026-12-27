@@ -307,14 +307,14 @@ function seatPos(k,n){const a=Math.PI/2+k*2*Math.PI/n;return [50+Math.cos(a)*41,
 function drawTable(el,seats,onTap,rot=0){
   el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const [x,y]=seatPos((k-rot+seats.length)%seats.length,seats.length);
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,40):esc((s.label||s.name||'?').slice(0,1).toUpperCase());
-    return `<button class="seat ${s.cls||''}${s.tap?' tap':''}" type="button" data-k="${k}" ${s.lvl?`data-lvl="${s.lvl}"`:''} style="left:${x}%;top:${y}%" ${s.tap?'':'tabindex="-1"'}><span class="av">${av}</span><small>${esc(s.name)}</small></button>`}).join('');
+    return `<button class="seat ${s.cls||''}${s.tap?' tap':''}" type="button" data-k="${k}" ${s.lvl?`data-lvl="${s.lvl}"`:''} style="left:${x}%;top:${y}%" ${s.tap?'':'tabindex="-1"'}><span class="av">${av}</span><small${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}</small></button>`}).join('');
   for(const b of el.querySelectorAll('.seat'))b.onclick=()=>{const k=+b.dataset.k;if(onTap&&seats[k].tap)onTap(k)};
   for(const b of el.querySelectorAll('.seat.bot .av'))b.textContent=b.parentNode.dataset.lvl[0].toUpperCase()}
 // bot table on the menu
 let botCfg=store.get('gf-bots');if(!Array.isArray(botCfg)||botCfg.length<1||botCfg.length>MAXS-1||!botCfg.every(l=>LV[l]))botCfg=['normal','normal','normal'];
 function paintBotTable(){$('botseats').textContent=(botCfg.length+1)+' seats';$('botminus').disabled=botCfg.length<=1;$('botplus').disabled=botCfg.length>=MAXS-1;
   const p=window.Acct&&Acct.profile;
-  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,label:myName},...botCfg.map(l=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('gf-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)})}
+  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,nc:p?p.nc:null,label:myName},...botCfg.map(l=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('gf-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)})}
 $('botminus').onclick=()=>{if(botCfg.length>1){botCfg.pop();store.set('gf-bots',botCfg);paintBotTable()}};
 $('botplus').onclick=()=>{if(botCfg.length<MAXS-1){botCfg.push('normal');store.set('gf-bots',botCfg);paintBotTable()}};
 paintBotTable();if(window.Acct)Acct.on(paintBotTable);
@@ -396,7 +396,7 @@ function Engine(seats,opt,emit){
     prep();fire();return true};
   // online: a player who runs out of time asks for something at random
   E.timeUp=()=>{if(E.phase!=='ask')return;E.act(E.turn,botAsk(E,E.turn,'easy'))};
-  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,gone:!!s.gone,count:E.hands[k].length,books:E.books[k].slice(),wins:E.wins[k]})),
+  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,gone:!!s.gone,count:E.hands[k].length,books:E.books[k].slice(),wins:E.wins[k]})),
     deck:E.deck.length,turn:E.turn,phase:E.phase,last:pubEv(E.last),log:E.log.slice(),round:E.round,seq:E.seq,winners:E.winners,left:Math.max(0,E.deadline-Date.now())});
   E.handOf=k=>({cards:E.hands[k].slice(),drew:E.drew&&E.drew.k===k?E.drew.c:null,seq:E.seq});
   return E}
@@ -429,7 +429,7 @@ function botAsk(E,k,lvl){
 let G=null;
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
+  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
   G={mode:'bots',me:0,link:null};G.E=Engine(seats,{timed:false},()=>onEngine());showGame();G.E.newRound()}
 $('playbots').onclick=startBots;
 function onEngine(resend){
@@ -493,7 +493,7 @@ function render(){
     return `<button type="button" class="opp${V.turn===k&&!over?' turn':''}${s.gone?' out':''}${tap?' can':''}${selTo===k&&can?' pick':''}${!s.count&&!over?' empty':''}" data-k="${k}" ${tap?'':'tabindex="-1"'} aria-label="${esc(s.name)}">
       ${b?`<span class="bub ${b[2]}" style="animation-delay:-${bubAt}ms">${esc(b[1])}</span>`:''}
       ${V.round>1||s.wins?`<span class="w" title="Rounds won">${s.wins}</span>`:''}
-      <span class="av"${lvc}>${av}</span><span class="nm">${esc(s.name)}</span>
+      <span class="av"${lvc}>${av}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}</span>
       <span class="row"><span title="Cards"><i class="mback"></i>${s.count}</span><span title="Books"><i class="mbook"></i>${s.books.length}</span></span></button>`}).join('');
   for(const el of $('opps').querySelectorAll('.opp.can'))el.onclick=()=>{selTo=+el.dataset.k;blip(520,.04,'triangle',.03);render()};
   // the pond and my books
@@ -557,7 +557,7 @@ function renderResult(){
   let h=W.length===1?(W[0]===me?`<h3 class="win">You win!</h3>`:`<h3>${esc(V.seats[W[0]].name)} wins!</h3>`):`<h3${W.includes(me)?' class="win"':''}>It's a tie!</h3>`;
   h+=`<p class="how">${best===1?'1 book':best+' books'}</p>`;
   const ord=V.seats.map((s,k)=>k).sort((a,b)=>V.seats[b].books.length-V.seats[a].books.length);
-  h+=`<div class="scores">${ord.map(k=>{const s=V.seats[k];return `<div class="r${W.includes(k)?' top':''}"><span class="nm${k===me?' me':''}">${esc(k===me?'You':s.name)}</span><span class="n">${s.books.length}</span>
+  h+=`<div class="scores">${ord.map(k=>{const s=V.seats[k];return `<div class="r${W.includes(k)?' top':''}"><span class="nm${k===me?' me':''}"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(k===me?'You':s.name)}</span><span class="n">${s.books.length}</span>
     <div class="chips">${s.books.slice().sort((a,b)=>a-b).map(r=>`<span class="chip notr">${RN[r]}</span>`).join('')}</div>${V.round>1?`<small>${s.wins===1?'1 round won':s.wins+' rounds won'}</small>`:''}</div>`}).join('')}</div>`;
   el.innerHTML=h;
   if(W.includes(me)){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
@@ -612,7 +612,7 @@ function paintLobby(j){
   $('lobbycount').textContent=quick?(j.players.length<2?'Waiting for another player…':`${j.players.length} of ${n} players · starting in ${left}s`):`${j.players.length} of ${n} seats filled`;
   while(L.bots.length<n)L.bots.push('normal');
   const seats=[];for(let k=0;k<n;k++){const p=j.players[k];
-    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,label:p.name,cls:k===j.seat?'you':''});
+    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,nc:p.nc,label:p.name,cls:k===j.seat?'you':''});
     else if(quick)seats.push({name:'Open seat',label:'+',cls:'empty'});
     else{const l=L.bots[k];seats.push({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:j.host})}}
   drawTable($('lobbytable'),seats,j.host&&!quick?(k=>{L.bots[k]=NEXT[L.bots[k]];paintLobby(L.last)}):null,Math.max(0,j.seat));
@@ -648,7 +648,7 @@ function beginOnline(j,botLv){
   if(window.Rejoin)Rejoin.track({game:'gf',page:location.pathname,title:'Go Fish',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>p&&k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent='Dealing…';$('substatus').textContent='';$('opps').innerHTML='';$('hand').innerHTML='';
   if(j.host){const seats=[];for(let k=0;k<j.seats;k++){const p=j.players[k];
-      if(p)seats.push({name:p.name,av:p.av});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
+      if(p)seats.push({name:p.name,av:p.av,nc:p.nc});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
     G.E=Engine(seats,{timed:true},()=>onEngine());G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){

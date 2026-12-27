@@ -300,7 +300,7 @@ const liveSeats=()=>g.seats.map((s,k)=>k).filter(live);
 const nextSeat=k=>{const n=g.seats.length;for(let i=1;i<=n;i++){const j=(k+i)%n;if(live(j))return j}return k};
 const count=k=>g.boxes.filter(b=>b===k+1).length;
 function startBot(){saveName();const p=window.Acct&&Acct.profile;
-  g={mode:'bot',level:botLevel,me:0,seats:[{name:myName,av:p?p.av:null},{name:BOTN[botLevel]+' bot',bot:1}],round:1,wins:[0,0]};showGame();newRound()}
+  g={mode:'bot',level:botLevel,me:0,seats:[{name:myName,av:p?p.av:null,nc:p?p.nc:null},{name:BOTN[botLevel]+' bot',bot:1}],round:1,wins:[0,0]};showGame();newRound()}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing')}
 function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
@@ -345,7 +345,7 @@ function paintPlayers(){const n=g.seats.length,bar=$('players');bar.classList.to
     return `<div class="pl${cls}${!g.over&&!g.ended&&g.turn===k&&!s.gone?' turn':''}${s.gone?' out':''}"><span class="mk" style="background:${COL[k]}"></span><div class="who"><div class="nm" data-k="${k}">${esc(k===g.me?myName:s.name)}</div><small>${sub}</small></div><b class="sc">${count(k)}</b></div>`};
   bar.innerHTML=n===2?tile(order[0],'')+'<span class="vs">vs</span>'+tile(order[1],' r'):order.map(k=>tile(k,'')).join('');
   if(window.Acct)bar.querySelectorAll('.nm').forEach(el=>{const k=+el.dataset.k;
-    if(k===g.me)Acct.badge(el,Acct.profile&&Acct.profile.av,!!Acct.profile);else Acct.badge(el,g.seats[k].av,g.mode==='net')})}
+    if(k===g.me)Acct.badge(el,Acct.profile&&Acct.profile.av,!!Acct.profile,Acct.profile);else Acct.badge(el,g.seats[k].av,g.mode==='net',g.mode==='net'?g.seats[k]:null)})}
 function render(){
   if(!g)return;const mine=!g.over&&!g.ended&&g.turn===g.me,n=g.seats.length,me=g.me;
   board.classList.toggle('mine',mine);
@@ -452,7 +452,7 @@ function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false
   t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
   return t}
 function beginOnline(j){
-  g={mode:'net',tid:j.tid,me:j.seat,seats:j.players.map(p=>({name:p.name,av:p.av})),round:1,wins:j.players.map(()=>0),pend:[],drops:{}};
+  g={mode:'net',tid:j.tid,me:j.seat,seats:j.players.map(p=>({name:p.name,av:p.av,nc:p.nc})),round:1,wins:j.players.map(()=>0),pend:[],drops:{}};
   g.link=netLink(j.tid,0);showGame();newRound();rjTrack();blip(660,.12,'triangle')}
 function onNet(e){if(!g||g.mode!=='net'||g.ended)return;const m=e.m||{},k=e.from;
   if(m.t==='move'){

@@ -308,10 +308,10 @@ function fours(b){const out=[];const at=(c,r)=>c>=0&&c<COLS&&r>=0&&r<ROWS?b[r*CO
   return out}
 let g=null;
 function startBot(){stopWaiting(true);saveName();g={mode:'bot',level:botLevel,oppName:BOTN[botLevel]+' bot',round:1,wins:{me:0,opp:0}};showGame();newRound()}
-function startNet(j){window.__oppAv=j.opp&&j.opp.av;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
+function startNet(j){window.__oppAv=j.opp&&j.opp.av;window.__oppNc=j.opp&&j.opp.nc;if(window.Acct)Acct.match(API,j.mid);g={mode:'net',link:netLink(j.mid),seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',round:1,wins:{me:0,opp:0}};showGame();newRound();rjTrack(j);blip(660,.12,'triangle')}
 $('playbot').onclick=startBot;
 function showGame(){$('menu').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('nmme').textContent=myName;$('nmopp').textContent=g.oppName;
-  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net')}}
+  if(window.Acct){const p=Acct.profile;Acct.badge($('nmme'),p&&p.av,!!p,p);Acct.badge($('nmopp'),window.__oppAv,g.mode==='net',g.mode==='net'?{nc:window.__oppNc}:null)}}
 function leaveGame(){if(g&&g.link){g.link.send({t:'leave'});const l=g.link;setTimeout(()=>l.close(),50)}clearTimeout(botTimer);g=null;
   $('game').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');hello()}
 $('leave2').onclick=leaveGame;
@@ -446,7 +446,7 @@ function uiRestore(u){if(!u)return;const q=id=>document.getElementById(id);if(g.
 // your own "Play again", redone after a reload
 function rjRematch(m){if(!g||m.r!==g.round)return;g.myRe=true;if(g.oppRe){g.round++;newRound()}else{$('again').disabled=true;$('sub').textContent='Waiting for '+g.oppName+'…'}}
 function rjTrack(j){if(!canRejoin())return;
-  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:j.mid,pid:PID,seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',oppAv:j.opp&&j.opp.av,myName,grace:GRACE});
+  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:j.mid,pid:PID,seat:j.seat||'a',oppName:(j.opp&&j.opp.name)||'Opponent',oppAv:j.opp&&j.opp.av,oppNc:j.opp&&j.opp.nc,myName,grace:GRACE});
   setTimeout(rjSave,0)}
 function rjSave(){if(!canRejoin()||!g||g.mode!=='net'||!g.link||g.link.dummy)return;
   let s=null;try{s=gameSnap()}catch(e){}Rejoin.save(s,{accN:window.Acct&&Acct.matchN?Acct.matchN():0})}
@@ -474,7 +474,7 @@ $('leave2').addEventListener('click',()=>{if(window.Rejoin)Rejoin.end()});
 // opening the page with a match still waiting: put the player straight back in
 (async()=>{if(!canRejoin())return;const R=Rejoin.load(GAME);
   if(!R){if(Rejoin.expired&&$('note'))$('note').textContent='Your last game ended while you were away.';return}
-  PID=R.pid;try{sessionStorage.setItem('c4-pid',PID)}catch(e){}if(R.myName)myName=R.myName;window.__oppAv=R.oppAv;
+  PID=R.pid;try{sessionStorage.setItem('c4-pid',PID)}catch(e){}if(R.myName)myName=R.myName;window.__oppAv=R.oppAv;window.__oppNc=R.oppNc;
   if(window.Acct)Acct.match(API,R.mid,R.accN||0);
   g={mode:'net',link:{dummy:true,mid:R.mid,send(){},out:[]},seat:R.seat,oppName:R.oppName,round:1,wins:{me:0,opp:0}};
   showGame();

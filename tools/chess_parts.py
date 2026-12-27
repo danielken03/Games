@@ -90,7 +90,7 @@ async function dayOpen(id,k,fresh){
   window.__oppAv=s.opp.av;
   g={mode:'day',id,k:s.k,seat:s.seat,oppName:s.opp.name,round:s.r,wins:s.wins,n:0};
   if(s.acct)myName=s.me;
-  showGame();if(window.Acct)Acct.badge($('nmopp'),s.opp.av,true);
+  showGame();if(window.Acct)Acct.badge($('nmopp'),s.opp.av,true,s.opp);
   history.replaceState(null,'','/chess/?game='+id);   // a refresh opens it again
   if(window.Emote)Emote.link(g.dlink={closed:false,send(m){api('demote',{id,k:s.k,e:m.e}).catch(()=>{})},close(){this.closed=true}},e=>({t:'emote',e}));
   dayQuiet=Date.now();dayLoad(s);dayTake(s);dayTip();dayNext();if(fresh)blip(660,.12,'triangle')}

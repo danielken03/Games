@@ -59,7 +59,7 @@ function seatPos(k,n){const a=Math.PI/2+k*2*Math.PI/n;return [50+Math.cos(a)*41,
 function drawTable(el,seats,rot){
   el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const [x,y]=seatPos((k-rot+seats.length)%seats.length,seats.length);
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,40):escT((s.label||s.name||'?').slice(0,1).toUpperCase());
-    return `<div class="seat ${s.cls||''}" style="left:${x}%;top:${y}%"><span class="av">${av}</span><small>${escT(s.name)}</small></div>`}).join('')}
+    return `<div class="seat ${s.cls||''}" style="left:${x}%;top:${y}%"><span class="av">${av}</span><small${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${escT(s.name)}</small></div>`}).join('')}
 const escT=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 let roomSeats=4;try{roomSeats=+localStorage.getItem('golf-roomseats')||4}catch(e){}if(!(roomSeats>=2&&roomSeats<=4))roomSeats=4;
 function paintRoomSeats(){$('roomseats').textContent=roomSeats+' players';$('roomminus').disabled=roomSeats<=2;$('roomplus').disabled=roomSeats>=4}
@@ -80,7 +80,7 @@ function paintLobby(j){
   const left=j.deadline?Math.max(0,Math.ceil((j.deadline-j.now)/1000)):null;
   $('lobbycount').textContent=quick?(have<2?'Waiting for another player…':`${have} of ${n} players · starting in ${left}s`):`${have} of ${n} players here`;
   const seats=[];for(let k=0;k<n;k++){const p=j.players[k];
-    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,label:p.name,cls:k===j.seat?'you':''});else seats.push({name:'Open',label:'+',cls:'empty'})}
+    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,nc:p.nc,label:p.name,cls:k===j.seat?'you':''});else seats.push({name:'Open',label:'+',cls:'empty'})}
   drawTable($('lobbytable'),seats,Math.max(0,j.seat));
   $('lobbyhint').textContent=quick?'Up to 4 players. More can join until the timer runs out.':j.host?(have<2?'Share the code. You need at least one more player to start.':'Start when everyone is here. Empty spots stay empty.'):'Waiting for the host to start.';
   const canStart=quick?have>=2:j.host;$('startnow').hidden=!canStart;$('startnow').disabled=!quick&&have<2;$('startnow').textContent=quick?'Start now':'Start game'}
@@ -267,7 +267,7 @@ paintSolo();
 $('sololb').onclick=()=>TimesLB.open('golf',soloLen===18?'h18':'h9');
 function startSolo(){leaveLobby(false);saveName();g={mode:'solo',seat:0,round:1,ps:[{name:myName,av:null,wins:0}]};showGame();newRound()}
 function startNet(j){const me=Math.max(0,j.seat);
-  g={mode:'net',seat:me,tid:j.tid,round:1,ps:j.players.map((p,k)=>({name:k===me?myName:p.name,av:p.av,wins:0})),re:new Set()};
+  g={mode:'net',seat:me,tid:j.tid,round:1,ps:j.players.map((p,k)=>({name:k===me?myName:p.name,av:p.av,nc:p.nc,wins:0})),re:new Set()};
   g.link=netLink(j.tid);showGame();newRound();golfTrack();blip(660,.12,'triangle')}
 $('playsolo').onclick=startSolo;
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('ppl').hidden=g.mode==='solo';size()}
@@ -298,7 +298,7 @@ function total(c){return c.reduce((a,b)=>a+(b||0),0)}
 const scoreOf=p=>total(p.card)+(p.done?0:p.strokes);
 function paintPlayers(){if(g.mode==='solo')return;
   $('ppl').innerHTML=g.ps.map((p,k)=>{const tag=p.left?'left':g.over?(p.wins?p.wins+(p.wins===1?' win':' wins'):''):p.done&&p.card.length===g.hole?(p.sunk?'in the cup':'done'):p.strokes?p.strokes+(p.strokes===1?' stroke':' strokes'):'';
-    return `<div class="pp${k===g.seat?' me':''}${p.left?' gone':''}"><span class="ptop"><i style="background:${COLORS[k]}"></i><span class="nm">${esc(nameOf(k))}</span></span><b>${scoreOf(p)}</b><small>${tag}</small></div>`}).join('')}
+    return `<div class="pp${k===g.seat?' me':''}${p.left?' gone':''}"><span class="ptop"><i style="background:${COLORS[k]}"></i><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(p):''}>${esc(nameOf(k))}</span></span><b>${scoreOf(p)}</b><small>${tag}</small></div>`}).join('')}
 function paint(){const h=HOLES[g.order[g.hole]];
   $('holen').textContent=g.hole+1;$('holes').textContent=g.order.length;$('par').textContent=h.par;$('strokes').textContent=g.me.strokes;
   paintPlayers();

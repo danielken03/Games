@@ -475,7 +475,7 @@ function paintNet(k){
     return `<button type="button" class="pl${turn?' turn':''}${j===k?' seen':''}${s.gone?' out':''}" data-k="${j}"><span class="nm" data-k="${j}">${esc(j===g.me?myName:s.name)}</span><b class="sc">${g.cards[j]?total(g.cards[j]):0}</b><small>${s.gone?'Left':w?w+(w===1?' win':' wins'):''}</small></button>`}).join('');
   if(html!==shownBar){shownBar=html;const bar=$('players');bar.style.setProperty('--n',n);bar.innerHTML=html;
     bar.querySelectorAll('.pl').forEach(b=>b.onclick=()=>{const j=+b.dataset.k,dflt=g.over?g.me:g.T?g.T.seat:g.me;V.hold=null;V.peek=j===dflt?null:j;render()});
-    if(window.Acct)bar.querySelectorAll('.nm').forEach(el=>{const j=+el.dataset.k;if(j===g.me)Acct.badge(el,Acct.profile&&Acct.profile.av,!!Acct.profile);else Acct.badge(el,g.seats[j].av,true)})}
+    if(window.Acct)bar.querySelectorAll('.nm').forEach(el=>{const j=+el.dataset.k;if(j===g.me)Acct.badge(el,Acct.profile&&Acct.profile.av,!!Acct.profile,Acct.profile);else Acct.badge(el,g.seats[j].av,true,g.seats[j])})}
   if(g.ended){$('again').disabled=true;return}
   const st=$('status');let t,cls='';
   if(!g.over){
@@ -548,7 +548,7 @@ function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false
   return t}
 
 function beginOnline(j,k){V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};shownBar='';
-  g={mode:'net',kind:null,quick:j.kind==='quick'?k:null,tid:j.tid,me:j.seat,seats:j.players.map(p=>({name:p.name,av:p.av})),cards:[],T:null,tn:0,round:1,wins:j.players.map(()=>0),again:[],drops:{},note:''};
+  g={mode:'net',kind:null,quick:j.kind==='quick'?k:null,tid:j.tid,me:j.seat,seats:j.players.map(p=>({name:p.name,av:p.av,nc:p.nc})),cards:[],T:null,tn:0,round:1,wins:j.players.map(()=>0),again:[],drops:{},note:''};
   g.link=netLink(j.tid,0);if(j.seat===0)g.link.send({m:{t:'cfg',p:k==='plus'?1:0}});
   showGame();render();rjTrack();blip(660,.12,'triangle')}
 function setKind(k){if(g.kind)return;g.kind=g.quick||k;newRound()}

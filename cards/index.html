@@ -387,14 +387,14 @@ function seatPos(k,n){const a=Math.PI/2+k*2*Math.PI/n;return [50+Math.cos(a)*41,
 function drawTable(el,seats,onTap,rot=0){
   el.innerHTML='<div class="felt"></div>'+seats.map((s,k)=>{const [x,y]=seatPos((k-rot+seats.length)%seats.length,seats.length);
     const av=s.av!=null&&window.Acct?Acct.avatar(s.av,40):esc((s.label||s.name||'?').slice(0,1).toUpperCase());
-    return `<button class="seat ${s.cls||''}${s.tap?' tap':''}" type="button" data-k="${k}" ${s.lvl?`data-lvl="${s.lvl}"`:''} style="left:${x}%;top:${y}%" ${s.tap?'':'tabindex="-1"'}><span class="av">${av}</span><small>${esc(s.name)}</small></button>`}).join('');
+    return `<button class="seat ${s.cls||''}${s.tap?' tap':''}" type="button" data-k="${k}" ${s.lvl?`data-lvl="${s.lvl}"`:''} style="left:${x}%;top:${y}%" ${s.tap?'':'tabindex="-1"'}><span class="av">${av}</span><small${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}</small></button>`}).join('');
   for(const b of el.querySelectorAll('.seat'))b.onclick=()=>{const k=+b.dataset.k;if(onTap&&seats[k].tap)onTap(k)}}
 
 // bot table on the menu
 let botCfg=store.get('cards-bots');if(!Array.isArray(botCfg)||botCfg.length<1||botCfg.length>7||!botCfg.every(l=>LV[l]))botCfg=['normal','normal','normal'];
 function paintBotTable(){$('botseats').textContent=(botCfg.length+1)+' seats';$('botminus').disabled=botCfg.length<=1;$('botplus').disabled=botCfg.length>=7;
   const p=window.Acct&&Acct.profile;
-  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,label:myName},...botCfg.map(l=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('cards-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)});
+  drawTable($('bottable'),[{name:'You',cls:'you',av:p?p.av:null,nc:p?p.nc:null,label:myName},...botCfg.map(l=>({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:true}))],k=>{botCfg[k-1]=NEXT[botCfg[k-1]];store.set('cards-bots',botCfg);paintBotTable();blip(520,.04,'triangle',.03)});
   for(const b of $('bottable').querySelectorAll('.seat.bot .av'))b.textContent=b.parentNode.dataset.lvl[0].toUpperCase()}
 $('botminus').onclick=()=>{if(botCfg.length>1){botCfg.pop();store.set('cards-bots',botCfg);paintBotTable()}};
 $('botplus').onclick=()=>{if(botCfg.length<7){botCfg.push('normal');store.set('cards-bots',botCfg);paintBotTable()}};
@@ -540,7 +540,7 @@ function Engine(seats,emit,mode){
     if(a.a==='keep'){if(E.pend==null)return false;E.last={k,a:'keep'};advance(1);emit();return true}
     return false};
   // what everyone may see
-  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,bot:s.bot||null,count:E.hands[k].length,called:E.called[k],wins:E.wins[k],gone:!!s.gone})),
+  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,count:E.hands[k].length,called:E.called[k],wins:E.wins[k],gone:!!s.gone})),
     mode:E.mode,react:E.react?{kind:E.react.kind,to:E.react.to,by:E.react.by,n:E.react.n}:null,
     top:E.top(),color:E.color,dir:E.dir,turn:E.turn,catchable:E.catchable,deck:E.deck.length,stack:E.stack,over:E.over,winner:E.winner,last:E.last,round:E.round,
     left:Math.max(0,(E.react?E.react.deadline:E.deadline)-Date.now())});
@@ -591,7 +591,7 @@ function botReact(E,lvl){const r=E.react,k=r.to;
 let G=null;
 function startBots(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
+  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null},...botCfg.map((l,i)=>({name:LV[l]+' bot'+(botCfg.length>1?' '+(i+1):''),bot:l}))];
   G={mode:'bots',me:0,link:null};G.E=Engine(seats,()=>onEngine(),cardMode);showGame();G.E.newRound()}
 $('playbots').onclick=startBots;
 function onEngine(resend){
@@ -656,7 +656,7 @@ function render(){
   const order=[];for(let i=1;i<n;i++)order.push((me+i*1)%n);
   $('opps').innerHTML=order.map(k=>{const s=V.seats[k];const av=s.av!=null&&window.Acct?Acct.avatar(s.av,34):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
     const tag=s.count===1?(V.catchable===k&&k!==me?`<button class="catch" type="button" data-catch="${k}">Catch!</button>`:s.called?'<span class="uno">Last card</span>':''):'';
-    return `<div class="opp${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}" data-k="${k}"><span class="w">${s.wins||''}</span>${tag}<span class="av">${av}</span><span class="nm">${esc(s.name)}${s.gone&&!V.over?' (bot)':''}</span><span class="ct"><i></i>${s.count}</span></div>`}).join('');
+    return `<div class="opp${V.turn===k&&!V.over?' turn':''}${s.gone?' out':''}" data-k="${k}"><span class="w">${s.wins||''}</span>${tag}<span class="av">${av}</span><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(s):''}>${esc(s.name)}${s.gone&&!V.over?' (bot)':''}</span><span class="ct"><i></i>${s.count}</span></div>`}).join('');
   for(const b of $('opps').querySelectorAll('[data-catch]'))b.onclick=()=>{act({a:'catch',target:+b.dataset.catch});blip(880,.1,'square',.05)};
   const dirEl=$('dir'),ccw=V.dir<0;
   if(dirEl.classList.contains('ccw')!==ccw){dirEl.classList.toggle('ccw',ccw);if(!newRoundDir(V)){dirEl.classList.add('flash');clearTimeout(dirEl._t);dirEl._t=setTimeout(()=>dirEl.classList.remove('flash'),900)}}
@@ -824,7 +824,7 @@ function paintLobby(j){
   $('lobbycount').textContent=quick?(j.players.length<2?'Waiting for another player…':`${j.players.length} of ${n} players · starting in ${left}s`):`${j.players.length} of ${n} seats filled`;
   while(L.bots.length<n)L.bots.push('normal');
   const seats=[];for(let k=0;k<n;k++){const p=j.players[k];
-    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,label:p.name,cls:k===j.seat?'you':''});
+    if(p)seats.push({name:k===j.seat?'You':p.name,av:p.av,nc:p.nc,label:p.name,cls:k===j.seat?'you':''});
     else if(quick)seats.push({name:'Open seat',label:'+',cls:'empty'});
     else{const l=L.bots[k];seats.push({name:LV[l]+' bot',label:'B',cls:'bot',lvl:l,tap:j.host})}}
   drawTable($('lobbytable'),seats,j.host&&!quick?(k=>{L.bots[k]=NEXT[L.bots[k]];paintLobby(L.last)}):null,Math.max(0,j.seat));
@@ -860,7 +860,7 @@ function beginOnline(j,botLv){
   $('status').textContent='Dealing…';$('substatus').textContent='';$('opps').innerHTML='';$('hand').innerHTML='';
   if(j.host){
     const seats=[];for(let k=0;k<j.seats;k++){const p=j.players[k];
-      if(p)seats.push({name:p.name,av:p.av});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
+      if(p)seats.push({name:p.name,av:p.av,nc:p.nc});else if(j.kind==='room'){const l=(botLv&&botLv[k])||'normal';seats.push({name:LV[l]+' bot',bot:l})}}
     G.E=Engine(seats,()=>onEngine(),j.kind==='room'?cardMode:'classic');G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){

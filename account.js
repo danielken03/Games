@@ -87,13 +87,21 @@ function avatar(av,size){const s=size||40;
   const k=av+'@'+px,url=drawn[k];if(!url)avDraw(av,px).catch(()=>{});
   return `<svg class="acct-av" data-avk="${k}" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="${bgc}"/><image width="24" height="24"${url?` href="${url}"`:''}/></svg>`}
 const st=document.createElement('style');
-st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}';
+st.textContent='.acct-av{flex:none;display:inline-block;vertical-align:middle;border-radius:50%}.acct-badge{display:inline-flex;align-items:center;gap:6px;max-width:100%}.acct-badge>span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}@keyframes acct-rb{to{background-position:200% center}}';
 document.head.appendChild(st);
-function badge(el,av,show){if(!el)return;const name=el.textContent;
-  if(show&&av!=null&&isAv(av)){el.innerHTML=`<span class="acct-badge">${avatar(av,18)}<span></span></span>`;el.querySelector('.acct-badge>span').textContent=name}}
+// who (optional): {nc, dev} for the player's username colour (Dec 2026); null or a missing nc leaves the name plain
+function badge(el,av,show,who){if(!el)return;const name=el.textContent,css=who?nameCss(who):'';
+  if(show&&av!=null&&isAv(av)){el.innerHTML=`<span class="acct-badge">${avatar(av,18)}<span></span></span>`;const n=el.querySelector('.acct-badge>span');n.textContent=name;n.style.cssText=css}
+  else if(css){el.innerHTML='<span></span>';el.firstChild.textContent=name;el.firstChild.style.cssText=css}}
+// username colour as inline CSS, for any page (games build their own markup): '' for white or unknown
+const NC_HEX=['#f3f1ec','#ff5a6a','#ffb35a','#ffe45a','#6ee87a','#5ac8ff','#a07bff'];
+function nameCss(e){if(!e)return'';const n=e.nc!=null&&e.nc!==''?+e.nc:(e.dev?7:-1);
+  if(n===7)return'background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-rb 3s linear infinite';
+  return n>0&&NC_HEX[n]?'color:'+NC_HEX[n]:''}
+const nameStyle=e=>{const c=nameCss(e);return c?` style="${c}"`:''};
 
 // ---------- state ----------
-const A={profile:LS.get('games-acct'),signedIn:!!LS.get('games-acct'),user:null,ready:null,enabled:!!(CFG.apiKey||FAKE),avatar,badge,DEV_AV,
+const A={profile:LS.get('games-acct'),signedIn:!!LS.get('games-acct'),user:null,ready:null,enabled:!!(CFG.apiKey||FAKE),avatar,badge,nameCss,nameStyle,DEV_AV,
   AVX,avDecode,avEncode,avDraw,isAv,DEV_ME};
 const subs=[];A.on=fn=>{subs.push(fn);try{fn(A)}catch(e){}};
 const emit=()=>{for(const f of subs)try{f(A)}catch(e){}};
