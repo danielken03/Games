@@ -212,13 +212,13 @@ function paintStreak(){const st=streak(),done=st.last===dayKey();
 paintStreak();
 $('lbbtn').onclick=()=>TimesLB.open('ms',diff);
 
-let W,H,M,mine,adj,open,flag,started,over,t0,elapsed,timer,flagMode=false,tiles=[];
+let W,H,M,mine,adj,open,flag,started,over,t0,elapsed,timer,flagMode=false,tiles=[],flagged=false;   // flagged: a flag was placed at any point in this game (for an achievement)
 const nb=i=>{const x=i%W,y=i/W|0,o=[];for(let dy=-1;dy<=1;dy++)for(let dx=-1;dx<=1;dx++){if(!dx&&!dy)continue;const X=x+dx,Y=y+dy;if(X>=0&&Y>=0&&X<W&&Y<H)o.push(Y*W+X)}return o};
 function newGame(){
   const d=DIFFS[diff];
   // on a tall phone screen the wide Hard board is turned on its side so it fits
   const portrait=innerWidth<innerHeight;W=d.w;H=d.h;if(diff==='hard'&&portrait){W=d.h;H=d.w}M=d.m;
-  mine=new Uint8Array(W*H);adj=new Uint8Array(W*H);open=new Uint8Array(W*H);flag=new Uint8Array(W*H);started=false;over=false;elapsed=0;clearInterval(timer);
+  mine=new Uint8Array(W*H);adj=new Uint8Array(W*H);open=new Uint8Array(W*H);flag=new Uint8Array(W*H);started=false;over=false;flagged=false;elapsed=0;clearInterval(timer);
   $('menu').hidden=true;$('game').hidden=false;$('toptitle').textContent='Minesweeper';$('main').classList.toggle('wide',W>16);
   const avail=Math.min(innerWidth-32-12,W>16?1100:448);const sz=Math.max(diff==='easy'?30:20,Math.min(44,Math.floor((avail-(W-1)*2)/W)));
   const b=$('board');b.style.setProperty('--sz',sz+'px');b.style.gridTemplateColumns=`repeat(${W},var(--sz))`;b.innerHTML='';tiles=[];
@@ -247,7 +247,7 @@ function flagsLeft(){return M-flag.reduce((a,b)=>a+b,0)}
 function toggleFlag(i){if(over||open[i])return;
   // one flag per mine: when they run out you can only take flags back
   if(!flag[i]&&flagsLeft()<=0){const fb=$('flagbtn');fb.classList.remove('shake');fb.offsetWidth;fb.classList.add('shake');$('toast').textContent='No flags left. Take one back to move it.';$('toast').style.color='var(--muted)';blip(180,.12,'square',.04);return}
-  flag[i]^=1;tiles[i].innerHTML=flag[i]?FLAG:'';tiles[i].setAttribute('aria-label',`Row ${(i/W|0)+1}, column ${i%W+1}, ${flag[i]?'flagged':'hidden'}`);
+  flag[i]^=1;flagged=true;tiles[i].innerHTML=flag[i]?FLAG:'';tiles[i].setAttribute('aria-label',`Row ${(i/W|0)+1}, column ${i%W+1}, ${flag[i]?'flagged':'hidden'}`);
   paintFlags();if(!flagsLeft()||flag[i]===0)$('toast').textContent='';blip(flag[i]?820:600,.04);if(navigator.vibrate)navigator.vibrate(15)}
 function check(){let c=0;for(let i=0;i<W*H;i++)if(open[i])c++;if(c===W*H-M)win()}
 function lose(i){over=true;clearInterval(timer);if(window.Acct)Acct.record('ms',diff,'l');blip(120,.5,'sawtooth',.08);
@@ -256,7 +256,7 @@ function lose(i){over=true;clearInterval(timer);if(window.Acct)Acct.record('ms',
 function win(){over=true;clearInterval(timer);elapsed=(performance.now()-t0)/1000;
   for(let j=0;j<W*H;j++)if(mine[j]&&!flag[j]){flag[j]=1;tiles[j].innerHTML=FLAG}$('left').textContent=0;
   const total=Math.round(elapsed*10)/10,key='mines-best-'+diff,best=store.get(key),isBest=!best||total<best;if(isBest)store.set(key,total);
-  if(window.Acct){Acct.record('ms',diff,'w');Acct.best('ms',diff,total,true)}
+  if(window.Acct){Acct.record('ms',diff,'w');Acct.best('ms',diff,total,true);if(!flagged)Acct.best('ms','noflag',1)}
   $('donerank').textContent=window.Acct&&Acct.profile?'Saving to the leaderboard…':'Sign in on the home screen to get on the leaderboard.';
   TimesLB.submit('ms',diff,total).then(r=>{if(r&&r.rank)$('donerank').textContent=r.best<total?`Your best stays #${r.rank} on the ${DIFFS[diff].name} leaderboard.`:`#${r.rank} on the ${DIFFS[diff].name} leaderboard!`;else if(window.Acct&&Acct.profile)$('donerank').textContent=''});
   const sk=bumpStreak();$('donestreak').textContent=sk.grew?(sk.st.cur>1?`🔥 ${sk.st.cur}-day streak!`:'🔥 Your daily streak has started!'):`🔥 ${sk.st.cur}-day streak`;

@@ -227,7 +227,13 @@
     { id: 'solnohint', cat: 'Solitaire', name: 'Win without using a hint', need: ['sol:best_nohint', 1] },
     { id: 'solday7', cat: 'Solitaire', name: 'Get a 7 day streak', need: ['sol:best_streak', 7] },
     { id: 'solklon3', cat: 'Solitaire', name: 'Win Klondike in 3 minutes or less', need: ['sol:best_klondike', 180, 'low'] },
-    { id: 'solspider10', cat: 'Solitaire', name: 'Win Spider in 10 minutes or less', need: ['sol:best_spider', 600, 'low'] }
+    { id: 'solspider10', cat: 'Solitaire', name: 'Win Spider in 10 minutes or less', need: ['sol:best_spider', 600, 'low'] },
+    // Minesweeper (wins in a row: winRow() in lib/ach.js). Beat hard is waiting for its new expression
+    { id: 'mseasy', cat: 'Minesweeper', name: 'Beat easy', need: ['ms:easy:w', 1] },
+    { id: 'msnormal', cat: 'Minesweeper', name: 'Beat normal', need: ['ms:normal:w', 1] },
+    { id: 'mshard', cat: 'Minesweeper', name: 'Beat hard', need: ['ms:hard:w', 1] },
+    { id: 'msrow3', cat: 'Minesweeper', name: 'Win 3 games in a row', need: ['ms:best_row', 3] },
+    { id: 'msnoflag', cat: 'Minesweeper', name: 'Win without using a flag', need: ['ms:best_noflag', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -237,7 +243,7 @@
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50', 6: 'sunormal10', 7: 'sunormal10', 8: 'sunormal10' },
     nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50', 19: 'ckjump3', 20: 'suhard15', 21: 'solklon3', 22: 'solklon3' },
-    nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank', 4: 'solspider10' },
+    nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank', 4: 'solspider10', 5: 'msnoflag' },
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
     curls: { 1: 'cu3', 2: 'cu4' },       // Curling stones: 0 classic (free), 1 granite, 2 gold

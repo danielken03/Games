@@ -1926,4 +1926,5 @@ window.LANG_DICT={
 "Win Klondike in 3 minutes or less":"3 分钟内赢经典纸牌",
 "Win Spider in 10 minutes or less":"10 分钟内赢蜘蛛纸牌",
 "Maroon":"栗色",
+"Win without using a flag":"不插旗获胜",
 };
