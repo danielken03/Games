@@ -845,7 +845,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.16</span></p>
+  <p class="ver">Version <span class="notr">1.0.17</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1046,8 +1046,8 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>avOpen(k,i)?`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`:'').join('')+'</div></div>';
   // name colour first, right under the username (owner's request, Dec 2026); Rainbow is the developer's alone
   const P=Acct.profile,ok=new Set((P&&P.ncok)||Acct.NC_FREE);ok.add(P&&P.nc!=null?P.nc%100:0);
-  let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+Acct.NC.map((v,i)=>ok.has(i)
-      ?`<button class="avx-sw" type="button" role="radio" data-nc="${i}" aria-checked="${avNc===i}" aria-label="${v[0]}" title="${v[0]}" style="background:${v[1]||'linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)'}"></button>`:'').join('')+'</div></div>'
+  let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+Acct.NC.map((v,i)=>ok.has(i)&&i!==7   // Rainbow is in the Developer row (owner's request)
+      ?`<button class="avx-sw" type="button" role="radio" data-nc="${i}" aria-checked="${avNc===i}" aria-label="${v[0]}" title="${v[0]}" style="background:${v[1]}"></button>`:'').join('')+'</div></div>'
     // fonts only show once one is unlocked, like shirts (owner's request)
     +(fontOpen()?`<div class="avx-row" role="radiogroup" aria-label="Name font"><b>Name font</b><div class="avx-opts">`+Acct.NF.map((v,i)=>!nfOpen(i)?'':`<button class="avx-chip" type="button" role="radio" data-nf="${i}" aria-checked="${avNf===i}"><span style="${v[1]}">${v[0]}</span></button>`).join('')+'</div></div>':'')
     +chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
@@ -1057,7 +1057,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
     +(shirtsOpen()?sws('sh',X.SHIRT.map(v=>({n:v[0],col:v[1]})),'Shirt color',v=>v.n):'')
     +sws('bg',X.BG.map(v=>({n:v[0],col:v[1]})),'Background',v=>v.n);
   // the developer account also gets the kenndoesdev logo
-  if(Acct.profile&&Acct.profile.dev)h+=`<div class="avx-row"><b>Developer</b><div class="avx-opts" role="radiogroup" aria-label="Developer"><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_ME}" aria-checked="${avSp===Acct.DEV_ME}">My picture</button><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_AV}" aria-checked="${avSp===Acct.DEV_AV}">kenndoesdev logo</button></div></div>`;
+  if(Acct.profile&&Acct.profile.dev)h+=`<div class="avx-row"><b>Developer</b><div class="avx-opts" role="group" aria-label="Developer"><button class="avx-sw" type="button" role="radio" data-nc="7" aria-checked="${avNc===7}" aria-label="Rainbow" title="Rainbow" style="background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)"></button><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_ME}" aria-checked="${avSp===Acct.DEV_ME}">My picture</button><button class="avx-chip" type="button" role="radio" data-sp="${Acct.DEV_AV}" aria-checked="${avSp===Acct.DEV_AV}">kenndoesdev logo</button></div></div>`;
   // her own picture (Dec 2026, owner's request): only for the account the developer allowed
   if(Acct.profile&&Acct.profile.gf)h+=`<div class="avx-row"><b>Developer's 小公主</b><div class="avx-opts" role="radiogroup" aria-label="Developer's 小公主"><button class="avx-chip" type="button" role="radio" data-sp="${Acct.GF_AV}" aria-checked="${avSp===Acct.GF_AV}">My picture</button></div></div>`;
   $('avrows').innerHTML=h;
