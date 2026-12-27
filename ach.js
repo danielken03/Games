@@ -244,6 +244,7 @@
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50', 6: 'sunormal10', 7: 'sunormal10', 8: 'sunormal10' },
     nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50', 19: 'ckjump3', 20: 'suhard15', 21: 'solklon3', 22: 'solklon3' },
     nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank', 4: 'solspider10', 5: 'msnoflag' },
+    look: { pastel: 'gl16384' },         // Gloop Gloop themes (lookOpen() in gloop/index.html); Original and Midnight are free
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
     curls: { 1: 'cu3', 2: 'cu4' },       // Curling stones: 0 classic (free), 1 granite, 2 gold
@@ -279,6 +280,29 @@
   UNLOCK.bg[41] = 'fffirst';   // Question marks
   UNLOCK.bg[42] = 'chkeepq';   // Chess
   UNLOCK.bg[43] = 'mjpungs';   // Mahjong
+  // What the game looks in UNLOCK are called, for the "?" on the achievements card: { kind: [game, { key: name }] }.
+  // Name colours, fonts, backgrounds and shirts get their names from account.js. tools/check_unlocks.js checks nothing is missing
+  const M = { midnight: 'Midnight board' };
+  const NAMES = {
+    look: ['Gloop Gloop', { pastel: 'Pastel theme' }],
+    dice: ['High Five Dice', { 2: 'Red dice', 3: 'Wood dice', 4: 'Galaxy dice', 5: 'Holographic dice' }],
+    curlc: ['Curling', { 1: 'Orange and purple stones', 2: 'Blue and green stones' }],
+    curls: ['Curling', { 1: 'Granite stones', 2: 'Gold stones' }],
+    felt: ['Pool', { blue: 'Blue table', red: 'Red table', purple: 'Purple table', black: 'Black and gold table' }],
+    cue: ['Pool', { 1: 'Silver cue stick', 2: 'Gold cue stick' }],
+    ball: ['Mini Golf', { 1: 'Purple ball', 2: 'Red ball', 3: 'Green ball', 4: 'Gold ball' }],
+    grass: ['Mini Golf', { 1: 'Gold grass' }],
+    tile: ['WordBox', { 1: 'Blue tiles', 2: 'Wood tiles', 3: 'Green tiles', 4: 'Gold tiles', 5: 'Neon tiles' }],
+    board: ['Wordsea', { midnight: 'Midnight board', ocean: 'Ocean board' }],
+    wtile: ['Wordsea', { 1: 'Gold letter tiles', 2: 'Marble letter tiles' }],
+    eback: ['Ena', { 1: 'Color stripes card back', 2: 'Galaxy card back', 3: 'Gold card back', 4: 'Swirl card back' }],
+    gback: ['Go Fish', { 1: 'Goldfish card back' }],
+    gincard: ['Gin Rummy', { 1: 'Red velvet card back', 2: 'Golden cards' }],
+    manboard: ['Mancala', M], ffframe: ['Face Finder', { 1: 'Gold frames' }], carboard: ['Carrom', M], chboard: ['Chess', M],
+    ccboard: ['Chinese Checkers', M], c4board: ['Four in a Row', M], ckboard: ['Checkers', M],
+    mjset: ['Mahjong', { blue: 'Blue table and tile backs', red: 'Red velvet table and red tile backs' }],
+    suboard: ['Sudoku', { neon: 'Neon board' }], solback: ['Solitaire', { galaxy: 'Galaxy card back' }]
+  };
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {
@@ -293,6 +317,6 @@
     const games = Object.keys(by).filter(g => by[g] > 0);
     return { played: games.reduce((s, g) => s + by[g], 0), unique: games.length, online };
   }
-  const api = { LIST, UNLOCK, counts, byId: id => LIST.find(a => a.id === id) };
+  const api = { LIST, UNLOCK, NAMES, counts, byId: id => LIST.find(a => a.id === id) };
   if (typeof module !== 'undefined' && module.exports) module.exports = api; else root.ACH = api;
 })(this);

@@ -198,6 +198,13 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 /* achievements */
 .achhead{position:sticky;top:0;z-index:2;margin:-22px -22px 0;padding:20px 22px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
 #achwho{margin-top:4px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}#achwho .acct-av{width:28px;height:28px}#achwho .cnt{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
+#dlg-ach .x.q{right:58px;font-size:1.05rem;font-weight:700}
+#dlg-unl{margin-top:24px}#unllist{display:grid;gap:10px}#unllist summary svg{margin-left:auto}
+.unl{width:calc(100% - 32px);margin:0 16px 14px;border-collapse:collapse;font-size:.86rem;line-height:1.35}
+.unl th{padding:0 8px 7px 0;text-align:left;color:var(--faint);font-size:.7rem;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+.unl td{padding:9px 8px 9px 0;border-top:1px solid var(--line2);vertical-align:top;color:var(--muted)}.unl th:first-child{width:37%}.unl tr>:last-child{padding-right:0}.unl td:first-child{color:var(--ink);font-weight:700}
+.unl td:first-child span:not(:last-child)::after{content:', '}.unl td:nth-child(3){font-size:.8rem}.unl .c3{width:26%}.unl:not(:has(.c3)) th:first-child{width:50%}
+@media (max-width:359px){.unl{width:calc(100% - 20px);margin:0 10px 12px;font-size:.8rem}.unl th{font-size:.58rem;letter-spacing:0}.unl th,.unl td{padding-right:6px}.unl td:nth-child(3){font-size:.74rem}}
 #dlg-ach{margin-top:24px}/* stays put when a category opens */
 #achlist{display:grid;gap:10px}
 .achcat{border:1px solid var(--line2);border-radius:16px;background:var(--surface2)}
@@ -847,7 +854,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.46</span></p>
+  <p class="ver">Version <span class="notr">1.0.47</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -893,8 +900,14 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 
 <!-- achievements (Dec 2026): yours or a friend's; the list is in ach.js -->
 <dialog id="dlg-ach" aria-labelledby="t-ach"><div class="dlg">
-  <div class="achhead"><button class="x" type="button" data-close aria-label="Close">×</button><h3 id="t-ach">Achievements</h3><p id="achwho"></p></div>
+  <div class="achhead"><button class="x" type="button" data-close aria-label="Close">×</button><button class="x q" id="unlbtn" type="button" aria-label="What you can unlock">?</button><h3 id="t-ach">Achievements</h3><p id="achwho"></p></div>
   <div id="achlist"></div>
+</div></dialog>
+
+<!-- everything achievements give, opened from the ? on the achievements card; it sits on top, so closing it goes back there -->
+<dialog id="dlg-unl" aria-labelledby="t-unl"><div class="dlg">
+  <div class="achhead"><button class="x" type="button" data-close aria-label="Close">×</button><h3 id="t-unl">Unlockables</h3></div>
+  <div id="unllist"></div>
 </div></dialog>
 
 <!-- once, with the first achievement (Make an account) -->
@@ -1319,6 +1332,19 @@ function openAch(who){const p=who||Acct.profile,got=(p&&p.ach)||{},cats=[...new 
   $('achlist').innerHTML=cats.map(c=>`<details class="achcat"><summary><b>${esc(c)}</b><span class="cnt notr">${achCount(got,c)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><ul class="achs">`+ACH.LIST.filter(a=>a.cat===c).map(a=>`<li${got[a.id]?'':' class="off"'}><img src="/badge.svg" alt="${got[a.id]?'Earned':'Not earned yet'}"><span>${esc(a.name)}</span></li>`).join('')+'</ul></details>').join('');
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   openDialog('dlg-ach');$('dlg-ach').scrollTop=0}
+// the ? on the achievements card: what each achievement gives, one table per kind (owner's request). Built from UNLOCK and NAMES in ach.js
+function openUnl(){const U=ACH.UNLOCK,arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
+  const order=new Map(ACH.LIST.map((a,i)=>[a.id,i])),secs=[];
+  // rows: one per achievement, with everything it gives; [name, achievement id] in, in the achievements' order
+  const rows=l=>{const m=new Map();for(const [n,id] of l)if(order.has(id))m.set(id,(m.get(id)||[]).concat(n));return [...m].sort((a,b)=>order.get(a[0])-order.get(b[0]))};
+  const from=(k,name)=>Object.entries(U[k]).map(([i,id])=>[name(+i),id]);
+  secs.push(['Username colors',rows(from('nc',i=>Acct.NC[i][0]+(Acct.NC_SHINE[i]?' (shiny)':''))),1],['Username fonts',rows(from('nf',i=>Acct.NF[i][0])),1],
+    ['Avatar backgrounds',rows(from('bg',i=>Acct.AVX.BG[i][0])).map(([id,n])=>[id,id==='gl32768'?['16 gloop colors']:n]),1],['Shirt colors',rows(from('sh',i=>Acct.AVX.SHIRT[i][0])),1]);
+  for(const cat of new Set(ACH.LIST.map(a=>a.cat))){const l=[];for(const k in ACH.NAMES)if(ACH.NAMES[k][0]===cat)for(const [i,id] of Object.entries(U[k]))l.push([ACH.NAMES[k][1][i],id]);if(l.length)secs.push([cat,rows(l),0])}
+  $('unllist').innerHTML=secs.map(([t,r,c])=>`<details class="achcat"><summary><b>${esc(t)}</b>${arrow}</summary><table class="unl"><thead><tr><th>Unlock</th><th>Achievement</th>${c?'<th class="c3">Category</th>':''}</tr></thead><tbody>`
+    +r.map(([id,n])=>{const a=ACH.byId(id);return `<tr><td>${n.map(x=>`<span>${esc(x)}</span>`).join('')}</td><td>${esc(a.name)}</td>${c?`<td>${esc(a.cat)}</td>`:''}</tr>`}).join('')+'</tbody></table></details>').join('');
+  $('dlg-unl').showModal();$('dlg-unl').scrollTop=0}
+$('unlbtn').onclick=openUnl;
 $('drawerach').onclick=()=>openAch();$('asach').onclick=()=>openAch();
 Acct.openAch=()=>openAch();
 Acct.achIntro=()=>openDialog('dlg-achnew');
