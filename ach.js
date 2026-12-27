@@ -182,7 +182,12 @@
     { id: 'chrow3', cat: 'Chess', name: 'Win 3 games in a row', need: ['chess:best_row', 3] },
     { id: 'chpromo', cat: 'Chess', name: 'Promote a pawn', need: ['chess:best_promo', 1] },
     { id: 'chnoq', cat: 'Chess', name: 'Checkmate without a queen', need: ['chess:best_noqueen', 1] },
-    { id: 'chkeepq', cat: 'Chess', name: 'Win without losing your queen', need: ['chess:best_keepqueen', 1] }
+    { id: 'chkeepq', cat: 'Chess', name: 'Win without losing your queen', need: ['chess:best_keepqueen', 1] },
+    // Chinese Checkers (feats in chinesecheckers/index.html)
+    { id: 'ccwin5', cat: 'Chinese Checkers', name: 'Win 5 online games', need: ['cc:online:w', 5] },
+    { id: 'cchard', cat: 'Chinese Checkers', name: 'Beat a hard bot', need: ['cc:best_hard', 1] },
+    { id: 'ccjump5', cat: 'Chinese Checkers', name: 'Jump 5 marbles in one move', need: ['cc:best_hops', 5] },
+    { id: 'ccsix', cat: 'Chinese Checkers', name: 'Win a 6 player game', need: ['cc:best_six', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -209,7 +214,8 @@
     manboard: { midnight: 'mahard' },    // Mancala boards; wood is free
     ffframe: { 1: 'ffquick' },           // Face Finder frames: 0 classic (free), 1 gold
     carboard: { midnight: 'caqueen' },   // Carrom boards; wood is free
-    chboard: { midnight: 'chhard' }      // Chess boards; wood is free
+    chboard: { midnight: 'chhard' },     // Chess boards; wood is free
+    ccboard: { midnight: 'ccsix' }       // Chinese Checkers boards; wood is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy

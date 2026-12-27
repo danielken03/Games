@@ -101,6 +101,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 .lobby .count{font-family:var(--display);font-size:1.3rem;font-weight:800;text-align:center;margin:0}
 .lobby .code{font-family:var(--display);font-weight:800;font-size:2.4rem;letter-spacing:.14em;color:var(--accent);text-align:center}
 /* ---------- Chinese Checkers ---------- */
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.boards button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.boards button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}.boards svg{width:100px;height:auto;display:block}
 .hero .marbles{display:flex;justify-content:center;gap:7px;margin:12px 0 0}
 .hero .marbles i{width:14px;height:14px;border-radius:50%;box-shadow:inset -2px -3px 4px rgba(0,0,0,.35),inset 2px 2px 3px rgba(255,255,255,.35)}
 .table .felt{background:radial-gradient(ellipse at 45% 35%,#c08a55,#8a5a30);box-shadow:inset 0 0 0 6px #5c3a1f,0 10px 30px rgba(0,0,0,.4)}
@@ -137,6 +140,7 @@ main.wide{max-width:560px;padding-bottom:10px}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -163,6 +167,10 @@ main.wide{max-width:560px;padding-bottom:10px}
       <div class="table" id="bottable"></div>
       <p class="hint">Tap a bot to change how good it is.</p>
       <button class="btn" id="playbots" type="button">Play</button>
+    </div>
+    <div class="panel" id="boardpanel" hidden>
+      <h2>Board</h2>
+      <div class="boards" id="boardpick" role="radiogroup" aria-label="Board"></div>
     </div>
     <div class="panel">
       <h2>Play online</h2>
@@ -275,11 +283,11 @@ paintRoomSeats();
 // ---------- the rules engine: runs on the host (you, against bots; the first player, online) ----------
 function Engine(seats,emit){
   const n=seats.length;
-  const E={seats,n,board:[],turn:0,over:false,winner:-1,wins:seats.map(()=>0),round:0,last:null,mv:0,lastBy:seats.map(()=>null)};
+  const E={seats,n,board:[],turn:0,over:false,winner:-1,wins:seats.map(()=>0),n0:n,round:0,last:null,mv:0,lastBy:seats.map(()=>null)};
   const live=k=>!seats[k].gone;
   // the next seat still playing that has a move (a seat with no move at all passes)
   function advance(){for(let i=1;i<=n;i++){const k=(E.turn+i)%n;if(live(k)&&CC.allMoves(E.board,k).length){E.turn=k;return}}}
-  E.newRound=()=>{E.round++;E.board=Array.from(CC.newBoard(n));
+  E.newRound=()=>{E.round++;E.n0=seats.filter((s,k)=>live(k)).length;E.board=Array.from(CC.newBoard(n));
     for(let k=0;k<n;k++)if(seats[k].gone)for(const i of CC.CORNERS[CC.homeOf(n,k)])E.board[i]=-1;
     E.over=false;E.winner=-1;E.mv=0;E.lastBy=seats.map(()=>null);E.last={a:'start'};
     E.turn=(E.round-1+n-1)%n;advance();emit()};
@@ -298,7 +306,7 @@ function Engine(seats,emit){
       else{E.last={a:'left',k};if(E.turn===k)advance()}}
     emit()};
   E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,gone:!!s.gone,wins:E.wins[k],home:CC.inTarget(E.board,n,k)})),
-    board:E.board.slice(),turn:E.turn,over:E.over,winner:E.winner,last:E.last,round:E.round,mv:E.mv});
+    board:E.board.slice(),turn:E.turn,over:E.over,winner:E.winner,last:E.last,round:E.round,mv:E.mv,n0:E.n0});
   return E}
 
 // ---------- running a game ----------
@@ -327,33 +335,53 @@ const S=26; // spacing between holes, in board units
 const PX=i=>CC.HOLES[i].x*S,PY=i=>CC.HOLES[i].y*S;
 let built=null,sel=-1,dests=null,animKey=null,pendMove=null;
 const RM=matchMedia('(prefers-reduced-motion: reduce)');
-// the wooden board, holes and tinted corners: built once for each player count and seat
-function buildBoard(n,me){const key=n+':'+me;if(built===key)return;built=key;if(G)G.sig=null;
-  const svg=$('board'),R=8.15*S,rot=-CC.ANGLE[CC.homeOf(n,me)],W=R*.866+8,Hh=R+8;
-  svg.setAttribute('viewBox',`${-W} ${-Hh} ${2*W} ${2*Hh}`);
+// boards: Wood is free, Midnight comes with an achievement (UNLOCK in /ach.js) and only shows once unlocked. Each player sees their own
+const BOARDS={wood:'Wood',midnight:'Midnight'};
+const boardOpen=k=>k==='wood'||!!(window.ACH&&ACH.UNLOCK.ccboard&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.ccboard[k]]);
+let boardSaved='wood';try{boardSaved=localStorage.getItem('cc-board')||'wood'}catch(e){}
+const myBoard=()=>BOARDS[boardSaved]&&boardOpen(boardSaved)?boardSaved:'wood';
+function paintBoards(){const t=myBoard(),have=Object.keys(BOARDS).filter(boardOpen);$('boardpanel').hidden=have.length<2;if(G&&V)render();if(have.length<2)return;
+  $('boardpick').innerHTML=have.map(k=>{const a=boardArt(2,0,k==='midnight','_'+k);return `<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}"><svg viewBox="${a.vb}" aria-hidden="true">${a.defs}${a.art}</g></svg><span>${BOARDS[k]}</span></button>`}).join('')}
+$('boardpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;boardSaved=b.dataset.b;try{localStorage.setItem('cc-board',boardSaved)}catch(x){}paintBoards();const n=$('boardpick').querySelector(`[data-b="${boardSaved}"]`);if(n)n.focus()};
+// the board, holes and tinted corners: built once for each player count, seat and look
+function buildBoard(n,me){const night=myBoard()==='midnight',key=n+':'+me+':'+night;if(built===key)return;built=key;if(G)G.sig=null;
+  const svg=$('board'),a=boardArt(n,me,night,'');svg.setAttribute('viewBox',a.vb);
+  svg.innerHTML=a.defs+a.art+`
+    <g id="trail"></g><g id="marbles"></g><g id="marks"></g>
+    <g id="hits">${CC.HOLES.map((h,i)=>`<circle class="hit" data-i="${i}" cx="${PX(i).toFixed(1)}" cy="${PY(i).toFixed(1)}" r="${S*.5}"/>`).join('')}</g></g>`;
+  for(const c of svg.querySelectorAll('.hit'))c.addEventListener('click',()=>tapHole(+c.dataset.i))}
+// the picture itself, with its last <g> left open; x goes on the end of its ids so two boards on one page don't mix
+function boardArt(n,me,night,x){const R=8.15*S,rot=-CC.ANGLE[CC.homeOf(n,me)],W=R*.866+8,Hh=R+8;
   const hex=[0,1,2,3,4,5].map(k=>{const a=(90+60*k)*Math.PI/180;return (Math.cos(a)*R).toFixed(1)+','+(Math.sin(a)*R).toFixed(1)}).join(' ');
   const grain=Array.from({length:22},(_,i)=>{const y=-R+i*R*2/21+((i*37)%7-3);return `<path d="M${-R} ${y.toFixed(1)}C${-R/2} ${(y+((i*13)%9-4)).toFixed(1)} ${R/2} ${(y-((i*11)%9-4)).toFixed(1)} ${R} ${(y+2).toFixed(1)}" />`}).join('');
-  const grads=MC.map((c,k)=>`<radialGradient id="mg${k}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="1"/></radialGradient>`).join('');
+  const grads=MC.map((c,k)=>`<radialGradient id="mg${k}${x}" cx="35%" cy="30%" r="75%"><stop offset="0" stop-color="#fff" stop-opacity=".85"/><stop offset=".25" stop-color="${c}"/><stop offset="1" stop-color="${c}" stop-opacity="1"/></radialGradient>`).join('');
   // a corner's triangle, a little bigger than its holes
   const tri=c=>{const ids=CC.CORNERS[c],D=CC.DIST[c],tip=ids.find(i=>D[i]===0),base=ids.filter(i=>D[i]===3);
     let a=base[0],b=base[0],far=-1;for(const i of base)for(const j of base){const d=(PX(i)-PX(j))**2+(PY(i)-PY(j))**2;if(d>far){far=d;a=i;b=j}}
     const pts=[tip,a,b],cx=(PX(tip)+PX(a)+PX(b))/3,cy=(PY(tip)+PY(a)+PY(b))/3;
     return pts.map(i=>{const dx=PX(i)-cx,dy=PY(i)-cy,l=Math.hypot(dx,dy),f=(l+S*.95)/l;return (cx+dx*f).toFixed(1)+','+(cy+dy*f).toFixed(1)}).join(' ')};
   const used=CC.LAYOUT[n];
-  svg.innerHTML=`<defs>${grads}<linearGradient id="wood" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd3a1"/><stop offset="1" stop-color="#dcb87d"/></linearGradient>
-    <radialGradient id="hole" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a2412"/><stop offset="1" stop-color="#5a3a1e"/></radialGradient>
-    <clipPath id="hexclip"><polygon points="${hex}"/></clipPath><filter id="sh" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000" flood-opacity=".45"/></filter></defs>
-    <g transform="rotate(${rot})">
+  const defs=`<defs>${grads}<linearGradient id="wood${x}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#ecd3a1"/><stop offset="1" stop-color="#dcb87d"/></linearGradient>
+    <radialGradient id="hole${x}" cx="50%" cy="40%" r="60%"><stop offset="0" stop-color="#3a2412"/><stop offset="1" stop-color="#5a3a1e"/></radialGradient>
+    <clipPath id="hexclip${x}"><polygon points="${hex}"/></clipPath><filter id="sh${x}" x="-50%" y="-50%" width="200%" height="200%"><feDropShadow dx="0" dy="1.6" stdDeviation="1.4" flood-color="#000" flood-opacity=".45"/></filter></defs>`;
+  const corners=used.map(c=>`<polygon points="${tri(c)}" fill="${MC[c]}" fill-opacity="${night?.2:.26}" stroke="${MC[c]}" stroke-opacity="${night?.9:.55}" stroke-width="2" stroke-linejoin="round"/>`).join('');
+  const holes=st=>`<g>${CC.HOLES.map((h,i)=>`<circle cx="${PX(i).toFixed(1)}" cy="${PY(i).toFixed(1)}" r="${S*.24}" ${st}/>`).join('')}</g>`;
+  // Midnight: black, with thin white lines joining the holes
+  let web='';if(night)CC.NB.forEach((nb,i)=>{for(const j of nb)if(j>i)web+=`M${PX(i).toFixed(1)} ${PY(i).toFixed(1)}L${PX(j).toFixed(1)} ${PY(j).toFixed(1)}`});
+  const art=night?`<g transform="rotate(${rot})">
+    <polygon points="${hex}" fill="#000" stroke="#000" stroke-width="10" stroke-linejoin="round"/>
+    <polygon points="${hex}" fill="none" stroke="#e9e9e9" stroke-width="2" stroke-linejoin="round" transform="scale(.98)"/>
+    ${corners}<path d="${web}" stroke="#e9e9e9" stroke-opacity=".38" stroke-width="1.2"/>${holes('fill="#000" stroke="#e9e9e9" stroke-width="1.6"')}`:`<g transform="rotate(${rot})">
     <polygon points="${hex}" fill="#5c3a1f" stroke="#4a2e18" stroke-width="10" stroke-linejoin="round"/>
-    <polygon points="${hex}" fill="url(#wood)" transform="scale(.965)"/>
-    <g fill="none" stroke="#78502a" stroke-opacity=".14" stroke-width="2" clip-path="url(#hexclip)">${grain}</g>
-    ${used.map((c,k)=>`<polygon points="${tri(c)}" fill="${MC[c]}" fill-opacity=".26" stroke="${MC[c]}" stroke-opacity=".55" stroke-width="2" stroke-linejoin="round"/>`).join('')}
-    <g>${CC.HOLES.map((h,i)=>`<circle cx="${PX(i).toFixed(1)}" cy="${PY(i).toFixed(1)}" r="${S*.24}" fill="url(#hole)"/>`).join('')}</g>
-    <g id="trail"></g><g id="marbles"></g><g id="marks"></g>
-    <g id="hits">${CC.HOLES.map((h,i)=>`<circle class="hit" data-i="${i}" cx="${PX(i).toFixed(1)}" cy="${PY(i).toFixed(1)}" r="${S*.5}"/>`).join('')}</g></g>`;
-  for(const c of svg.querySelectorAll('.hit'))c.addEventListener('click',()=>tapHole(+c.dataset.i))}
+    <polygon points="${hex}" fill="url(#wood${x})" transform="scale(.965)"/>
+    <g fill="none" stroke="#78502a" stroke-opacity=".14" stroke-width="2" clip-path="url(#hexclip${x})">${grain}</g>
+    ${corners}${holes(`fill="url(#hole${x})"`)}`;
+  return {vb:`${-W} ${-Hh} ${2*W} ${2*Hh}`,defs,art}}
 function marbleSVG(i,k,n,extra=''){return `<circle class="mb ${extra}" data-i="${i}" cx="${PX(i).toFixed(1)}" cy="${PY(i).toFixed(1)}" r="${S*.4}" fill="url(#mg${CC.homeOf(n,k)})" filter="url(#sh)"/>`}
 function show(pub){V=pub;render()}
+// for achievements
+function reach(k,v){if(!window.Acct||!G)return;const r=G.rep||(G.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('cc',k,v)}
+const hopsOf=p=>p.length===2&&CC.NB[p[0]].includes(p[1])?0:p.length-1;
 function render(){
   if(!G||!V)return;const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over&&!pendMove&&!G.ended;
   buildBoard(n,me);
@@ -372,6 +400,7 @@ function render(){
   let tr='';if(l&&l.a==='move'&&!pendMove){const col=colorOf(n,l.k);tr=`<circle class="from" cx="${PX(l.p[0])}" cy="${PY(l.p[0])}" r="${S*.33}" stroke="${col}"/><polyline class="trail" stroke="${col}" points="${l.p.map(i=>PX(i).toFixed(1)+','+PY(i).toFixed(1)).join(' ')}"/>`}
   $('trail').innerHTML=tr;
   if(l&&l.a==='move'&&animKey!==key&&animKey!=null)hop(l.p);
+  if(l&&l.a==='move'&&l.k===me&&hopsOf(l.p)>=5)reach('hops',hopsOf(l.p));
   animKey=key;
   $('marks').innerHTML=(sel>=0?`<circle class="selring" cx="${PX(sel)}" cy="${PY(sel)}" r="${S*.5}"/>`:'')+(dests?[...dests.keys()].map(i=>`<circle class="dest" cx="${PX(i)}" cy="${PY(i)}" r="${S*.17}"/>`).join(''):'');
   // status
@@ -381,6 +410,7 @@ function render(){
     $('substatus').textContent=l&&l.a==='alone'?'Everyone else left.':'';$('actions').hidden=false;
     $('again').hidden=G.mode==='guest';$('sub').textContent=G.mode==='guest'?'Waiting for the host to start the next round…':'';
     if(G.lastRecorded!==V.round){G.lastRecorded=V.round;if(window.Acct)Acct.record('cc',G.mode==='bots'?'bots':'online',w===me?'w':'l');
+      if(w===me){if(V.seats.some(s=>s.bot==='hard'))reach('hard',1);if(V.n0===6&&!(l&&l.a==='alone'))reach('six',1)}
       if(G.mode!=='bots'&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:w,token:t})}).catch(()=>{})});
       if(w===me){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}}}
   else{st.className='status';$('actions').hidden=true;$('sub').textContent='';const s=V.seats[V.turn];
@@ -500,7 +530,7 @@ setInterval(()=>{if(G&&G.mode==='host'&&G.E)onEngine(true)},4000);
 // ---------- rejoin (see /rejoin.js) ----------
 // The host saves the whole engine with how far into the message log it has read; a guest saves its view.
 const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
-const ENG=['board','turn','over','winner','wins','round','last','mv','lastBy'];
+const ENG=['n0','board','turn','over','winner','wins','round','last','mv','lastBy'];
 function ccSave(){if(!window.Rejoin||!G||G.ended||!G.link||(G.mode!=='host'&&G.mode!=='guest'))return;
   if(G.mode==='host'&&!G.E)return;if(G.mode==='guest'&&!V)return;
   const st={mode:G.mode,me:G.me,tid:G.tid,cur:G.link.cur,lastRecorded:G.lastRecorded};
@@ -512,6 +542,7 @@ function botSaveNow(){if(!window.Rejoin||!Rejoin.botSave||!G||G.mode!=='bots'||!
   const st={seats:G.E.seats,lastRecorded:G.lastRecorded,E:{}};for(const k of ENG)st.E[k]=G.E[k];Rejoin.botSave('cc',JSON.parse(JSON.stringify(st)))}
 setInterval(botSaveNow,2000);addEventListener('pagehide',botSaveNow);document.addEventListener('visibilitychange',()=>{if(document.hidden)botSaveNow()});
 const _onEngine=onEngine;onEngine=function(r){_onEngine(r);ccSave();botSaveNow()};
+paintBoards();if(window.Acct)Acct.on(paintBoards);
 // local tests only
 if(location.hostname==='localhost'&&/[?&]cctest=1/.test(location.search))window.__cc={get G(){return G},get V(){return V},tap:tapHole,emit:()=>onEngine(true)};
 (()=>{if(!window.Rejoin)return;const R=Rejoin.load('cc');

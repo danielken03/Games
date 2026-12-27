@@ -1895,4 +1895,6 @@ window.LANG_DICT={
 "Promote a pawn":"兵升变一次",
 "Checkmate without a queen":"没有后也能将死对手",
 "Win without losing your queen":"不丢后获胜",
+"Jump 5 marbles in one move":"一步连跳 5 颗弹珠",
+"Win a 6 player game":"赢一局 6 人游戏",
 };
