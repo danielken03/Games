@@ -97,7 +97,12 @@ body.rot dialog{position:fixed;inset:auto;left:50%;top:50%;margin:0;transform:tr
 .card .m{position:absolute;left:0;right:0;bottom:calc(var(--ch)*.1);text-align:center;font-family:system-ui,sans-serif;font-size:calc(var(--cw)*.62);line-height:1}
 .card.h{color:var(--red)}.card.s{color:var(--black)}
 .card.down{background-color:#a51f2a;background-image:repeating-linear-gradient(45deg,rgba(255,255,255,.16) 0 1.5px,transparent 1.5px 6px),repeating-linear-gradient(-45deg,rgba(255,255,255,.16) 0 1.5px,transparent 1.5px 6px);box-shadow:0 1px 2px rgba(0,0,0,.45),inset 0 0 0 1px rgba(0,0,0,.35),inset 0 0 0 calc(var(--cw)*.07) #f4efe4;cursor:default}
+.card.down.k-galaxy,.gx .card.down{background:#1a1430 url(/cards/back-galaxy.webp) center/cover}
 .card.down .c,.card.down .m{display:none}
+.backs{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.backs button{display:flex;flex-direction:column;align-items:center;gap:9px;padding:12px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.backs button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.backs .card{--cw:54px;--ch:77px;position:static;transition:none;touch-action:auto;cursor:pointer}
 .card.drag{transition:none;box-shadow:0 10px 24px rgba(0,0,0,.55)}
 .card.flip{animation:flip .26s ease-out}
 @keyframes flip{0%{transform:var(--t) scaleX(1)}50%{transform:var(--t) scaleX(.05)}100%{transform:var(--t) scaleX(1)}}
@@ -125,6 +130,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/times-lb.js"></script>
 </head>
@@ -144,6 +150,10 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <p class="mnote" id="mnote">Build runs of one suit from King to Ace.</p>
       <button class="btn cont" id="contbtn" type="button" hidden>Continue game</button>
       <button class="btn" id="newgame" type="button">New game</button>
+    </div>
+    <div class="panel" id="backpanel" hidden>
+      <h2>Card back</h2>
+      <div class="backs" id="backpick" role="radiogroup" aria-label="Card back"></div>
     </div>
     <div class="panel">
       <h2>Daily streak</h2>
@@ -443,6 +453,16 @@ function saved(){const g=store.get(SAVE);if(!g)return null;
     return {...g,v:2,mode:'spider',S:{p,up:g.S.up},H:[]}}
   return null}
 
+// ---------- card backs: Red is free, Galaxy comes with an achievement (UNLOCK in /ach.js) and only shows once unlocked ----------
+const BACKS={red:'Red',galaxy:'Galaxy'};
+const backOpen=k=>k==='red'||!!(window.ACH&&ACH.UNLOCK.solback&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.solback[k]]);
+let backSaved=store.get('sol-back')||'red';
+function paintBacks(){const t=BACKS[backSaved]&&backOpen(backSaved)?backSaved:'red',have=Object.keys(BACKS).filter(backOpen);
+  table.classList.toggle('gx',t==='galaxy');$('backpanel').hidden=have.length<2;if(have.length<2)return;
+  $('backpick').innerHTML=have.map(k=>`<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}"><span class="card down k-${k}" aria-hidden="true"></span><span>${BACKS[k]}</span></button>`).join('')}
+$('backpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;backSaved=b.dataset.b;store.set('sol-back',backSaved);paintBacks();const n=$('backpick').querySelector(`[data-b="${backSaved}"]`);if(n)n.focus()};
+paintBacks();if(window.Acct)Acct.on(paintBacks);
+
 // ---------- menu, streak and stats ----------
 const dayKey=(d=new Date())=>d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0');
 const yesterday=()=>{const d=new Date();d.setDate(d.getDate()-1);return dayKey(d)};
@@ -542,7 +562,7 @@ function win(){
   won=true;pause();clearInterval(tick);const total=Math.round((acc+pen)*10)/10,m=V.key;$('time').textContent=fmt(total);
   store.del(SAVE);tally(m,'w');
   const best=store.get(bestKey(m)),isBest=!best||total<best;if(isBest)store.set(bestKey(m),total);
-  if(window.Acct)Acct.best(GKEY,m,total,true);
+  if(window.Acct){Acct.best(GKEY,m,total,true);if(hints===HINTS)Acct.best(GKEY,'nohint',1)}   // Restart deal doesn't give hints back
   $('donerank').textContent=window.Acct&&Acct.profile?'Saving to the leaderboard…':'Sign in on the home screen to get on the leaderboard.';
   TimesLB.submit(GKEY,m,total).then(r=>{if(r&&r.rank)$('donerank').textContent=r.best<total?`Your best stays #${r.rank} on the leaderboard.`:`#${r.rank} on the leaderboard!`;else if(window.Acct&&Acct.profile)$('donerank').textContent=''});
   const sk=bumpStreak();$('donestreak').textContent=sk.grew?(sk.st.cur>1?`🔥 ${sk.st.cur}-day streak!`:'🔥 Your daily streak has started!'):`🔥 ${sk.st.cur}-day streak`;

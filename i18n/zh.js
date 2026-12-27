@@ -1919,4 +1919,11 @@ window.LANG_DICT={
 "Beat normal in 10 minutes or less":"10 分钟内通关普通难度",
 "Beat hard in 15 minutes or less":"15 分钟内通关困难难度",
 "Obsidian":"黑曜石色",
+"Win a game of Klondike":"赢一局经典纸牌",
+"Win a game of Spider":"赢一局蜘蛛纸牌",
+"Win without using a hint":"不用提示获胜",
+"Get a 7 day streak":"连续玩 7 天",
+"Win Klondike in 3 minutes or less":"3 分钟内赢经典纸牌",
+"Win Spider in 10 minutes or less":"10 分钟内赢蜘蛛纸牌",
+"Maroon":"栗色",
 };
