@@ -39,7 +39,23 @@ CSS = C.CSS + r'''
 .log{list-style:none;margin:12px auto 0;padding:0;width:min(100%,600px);display:flex;flex-direction:column;gap:4px;font-size:.84rem;color:var(--muted)}
 .log li{display:flex;gap:8px}.log li b{margin-left:auto}.log .y{color:var(--online)}.log .n{color:var(--danger)}
 .substatus b.y{color:var(--online)}.substatus b.n{color:var(--danger)}
-@media (prefers-reduced-motion:reduce){.card .in{transition:none}}
+/* gold frames, from an achievement: a shiny rim on every face. Highlights move outside it so they stay easy to see */
+.gold .fr::after,.gold.pic::after{content:'';position:absolute;inset:0;border-radius:9px;padding:3px;pointer-events:none;background:linear-gradient(115deg,#c98f14 0 38%,#ffe48c 46%,#fffbe2 50%,#ffe48c 54%,#c98f14 62% 100%) 100% 0/300% 100%;
+  -webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask:linear-gradient(#000 0 0) content-box exclude,linear-gradient(#000 0 0);animation:ffgold 4.5s ease-in-out infinite}
+@keyframes ffgold{0%,35%{background-position:100% 0}85%,100%{background-position:0 0}}
+.mine .pic{position:relative}
+.gold.choosing .card .fr,.gold.picking .card:not(.down) .fr{box-shadow:0 0 0 2px #ffd166}
+.gold .card.pick .fr{box-shadow:0 0 0 3px #fff!important}.gold .card.hit .fr{box-shadow:0 0 0 4px var(--online)!important}.gold .card.miss .fr{box-shadow:0 0 0 4px var(--danger)!important}
+.looks{display:flex;gap:10px;justify-content:center}
+.looks button{flex:1;max-width:150px;display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px 4px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;font-size:.85rem;cursor:pointer}
+.looks button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}.looks .card{width:58px;cursor:inherit;display:block}
+@media (prefers-reduced-motion:reduce){.card .in{transition:none}.gold .fr::after,.gold.pic::after{animation:none}}
+'''
+# only what's unlocked shows up (owner's rule), so the panel is hidden for a new player
+FRAME_PANEL = r'''    <div class="panel" id="framepanel" hidden>
+      <h2>Face frames</h2>
+      <div class="looks" id="framepick" role="radiogroup" aria-label="Face frames"></div>
+    </div>
 '''
 GAME_HTML = C.GAME_TOP + r'''    <div class="ffboard" id="ffboard"></div>
     <div class="mine"><div class="pic" id="myface"></div><div><small>Your person</small><b id="myname"></b></div><span class="sp"></span><button class="btn ghost" id="guessbtn" type="button">Make a guess</button></div>
@@ -121,6 +137,19 @@ function face(p){
 // ---------- board ----------
 (function(){let h='';P.forEach((p,i)=>{h+=`<button class="card" type="button" data-i="${i}" aria-label="${p.n}"><div class="in"><div class="fr">${face(p)}<span>${p.n}</span></div><div class="bk">?</div></div></button>`});$('ffboard').innerHTML=h})();
 const cards=[...document.querySelectorAll('#ffboard .card')];
+// frames: only Classic is free, Gold comes with an achievement (UNLOCK in /ach.js). Each player sees their own
+const FRAMES=['Classic','Gold'];
+const frameOpen=i=>i===0||!!(window.ACH&&ACH.UNLOCK.ffframe&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.ffframe[i]]);
+let frameSaved=0;try{frameSaved=+localStorage.getItem('ff-frame')||0}catch(e){}
+const myFrame=()=>FRAMES[frameSaved]&&frameOpen(frameSaved)?frameSaved:0;
+function paintFrames(){const t=myFrame(),have=FRAMES.map((n,i)=>i).filter(frameOpen);$('framepanel').hidden=have.length<2;
+  $('ffboard').classList.toggle('gold',t===1);$('myface').classList.toggle('gold',t===1);
+  $('framepick').innerHTML=have.map(i=>`<button type="button" role="radio" data-f="${i}" aria-checked="${i===t}"><span class="${i?'gold':''}"><span class="card"><span class="fr">${face(P[20])}</span></span></span><span>${FRAMES[i]}</span></button>`).join('')}
+$('framepick').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;frameSaved=+b.dataset.f;try{localStorage.setItem('ff-frame',frameSaved)}catch(x){}paintFrames();const n=$('framepick').querySelector(`[data-f="${frameSaved}"]`);if(n)n.focus()};
+paintFrames();if(window.Acct&&Acct.on)Acct.on(paintFrames);
+// for achievements, when you win: q = questions you asked before a right guess (null when they lost by guessing wrong)
+function reach(k){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if(r[k])return;r[k]=1;Acct.best('ff',k,1)}
+function feats(q){if((g.mode==='bot'?g.oppCand.filter(Boolean).length:g.oppUp)===1)reach('clutch');if(q!=null){if(q<=3)reach('quick');if(q===0)reach('first')}}
 const upList=a=>a.map((u,i)=>u?i:-1).filter(i=>i>=0);
 const opp=()=>g.mode==='bot'?'Bot':g.oppName;
 // every value a category can take, including "none" (bald for hair color, no facial hair, no glasses)
@@ -222,6 +251,7 @@ function makeGuess(i){g.picking=false;
   if(g.mode==='net'){g.waiting=true;g.pendG=i;g.link.send({t:'move',r:g.round,m:{k:'g',id:i,sec:g.secret}});render();return}
   myGuessResult(i,i===g.oppSecret,g.oppSecret)}
 function myGuessResult(i,ok,sec){g.waiting=false;g.pendG=null;if(sec>=0&&sec<24)g.oppSecret=sec;
+  if(ok)feats(Object.keys(g.asked).length);
   reveal(i,ok,sec);
   endRound(ok?'me':'opp',ok?`It was ${P[i].n}!`:`It was ${P[sec]?P[sec].n:'someone else'}, not ${P[i].n}.`)}
 function reveal(i,ok,sec){g.marks=g.marks||[];if(ok){cards[i].classList.add('hit');g.marks.push([i,'hit'])}else{cards[i].classList.add('miss');g.marks.push([i,'miss']);if(P[sec]){cards[sec].classList.add('hit');g.marks.push([sec,'hit'])}}}
@@ -232,6 +262,7 @@ function theirQuestion(c,v){if(!opt(c,v))return;const ans=has(P[g.secret],c,v);
 function theirGuess(i,sec){if(!(i>=0&&i<24))return;const ok=i===g.secret;
   if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{k:'gr',ok,sec:g.secret}});
   if(sec>=0&&sec<24)g.oppSecret=sec;
+  if(!ok)feats(null);
   if(!ok&&P[g.oppSecret]){cards[g.oppSecret].classList.add('hit');g.marks=[[g.oppSecret,'hit']]}
   endRound(ok?'opp':'me',ok?`${opp()} guessed ${P[i].n}. That's your person!`:`${opp()} guessed ${P[i].n}, but yours is ${P[g.secret].n}.`)}
 function theirMove(m){if(!g||g.over||!m)return;
@@ -268,5 +299,7 @@ function botTurn(wait){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=
   if(!qs.length){theirGuess(cand[0],g.oppSecret);return}
   qs.sort((a,b)=>a.d-b.d);const q=L==='hard'?qs[0]:L==='normal'?rnd(qs.slice(0,3)):rnd(qs);
   theirQuestion(q.c,q.v)},wait||3000)}
+// local tests only
+if(location.hostname==='localhost'&&/[?&]fftest/.test(location.search))window.__ff={g:()=>g,P,ask,makeGuess,render};
 '''
 ICON = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="7" y="12" width="22" height="28" rx="4" fill="#ece6da"/><rect x="35" y="12" width="22" height="28" rx="4" fill="#2c2c2c" stroke="#3a3a3a" stroke-width="1.5"/><circle cx="18" cy="25" r="7" fill="#e8b48f"/><path d="M11 24Q11 16 18 16Q25 16 25 24Q22 19 18 19Q14 19 11 24Z" fill="#74461f"/><path d="M9 40Q10 33 18 33Q26 33 27 40Z" fill="#3b82f6"/><text x="46" y="32" text-anchor="middle" font-family="system-ui,sans-serif" font-weight="800" font-size="14" fill="#555">?</text><rect x="7" y="44" width="50" height="9" rx="4.5" fill="#ffd166"/></svg>'''

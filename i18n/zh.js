@@ -1881,4 +1881,9 @@ window.LANG_DICT={
 "Go 5 times in a row":"连续走 5 次",
 "Win with 35 or more stones":"以 35 颗或更多棋子获胜",
 "Bubbles":"泡泡",
+"Win when your opponent has 1 face left":"在对手只剩 1 张脸时获胜",
+"Win after 3 questions or fewer":"只问 3 个或更少问题就获胜",
+"Guess right on your first turn":"第一轮就猜对",
+"Face frames":"人物边框",
+"Question marks":"问号",
 };

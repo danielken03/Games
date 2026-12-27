@@ -154,7 +154,14 @@
     { id: 'mahard', cat: 'Mancala', name: 'Beat a hard bot', need: ['man:bot_hard:w', 1] },
     { id: 'macap10', cat: 'Mancala', name: 'Capture 10 stones in one move', need: ['man:best_cap', 10] },
     { id: 'ma5', cat: 'Mancala', name: 'Go 5 times in a row', need: ['man:best_run', 5] },
-    { id: 'ma35', cat: 'Mancala', name: 'Win with 35 or more stones', need: ['man:best_win', 35] }
+    { id: 'ma35', cat: 'Mancala', name: 'Win with 35 or more stones', need: ['man:best_win', 35] },
+    // Face Finder (tools/ff_parts.py, feats(): questions asked before a right guess, and how many faces the other player had left)
+    { id: 'ff10', cat: 'Face Finder', name: 'Play 10 games', need: [/^ff:(online|bot_\w+):[wld]$/, 10] },
+    { id: 'ffwin5', cat: 'Face Finder', name: 'Win 5 online games', need: ['ff:online:w', 5] },
+    { id: 'ffhard', cat: 'Face Finder', name: 'Beat a hard bot', need: ['ff:bot_hard:w', 1] },
+    { id: 'ffclutch', cat: 'Face Finder', name: 'Win when your opponent has 1 face left', need: ['ff:best_clutch', 1] },
+    { id: 'ffquick', cat: 'Face Finder', name: 'Win after 3 questions or fewer', need: ['ff:best_quick', 1] },
+    { id: 'fffirst', cat: 'Face Finder', name: 'Guess right on your first turn', need: ['ff:best_first', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -178,7 +185,8 @@
     eback: { 1: 'en25', 2: 'enwin10', 3: 'endraw10', 4: 'ensix' },  // Ena card backs: 0 classic (free), 1 color stripes, 2 galaxy, 3 gold, 4 Hue Knew? swirl
     gback: { 1: 'gf7' },                 // Go Fish card backs: 0 red pattern (free), 1 goldfish
     gincard: { 1: 'gihard', 2: 'gibig' }, // Gin Rummy cards: 0 classic (free), 1 red velvet back, 2 golden cards (back and faces)
-    manboard: { midnight: 'mahard' }     // Mancala boards; wood is free
+    manboard: { midnight: 'mahard' },    // Mancala boards; wood is free
+    ffframe: { 1: 'ffquick' }            // Face Finder frames: 0 classic (free), 1 gold
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
@@ -188,6 +196,7 @@
   UNLOCK.bg[38] = 'ennodraw';  // Ena
   UNLOCK.bg[39] = 'giclean';   // Poker chip
   UNLOCK.bg[40] = 'ma35';      // Bubbles
+  UNLOCK.bg[41] = 'fffirst';   // Question marks
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {
