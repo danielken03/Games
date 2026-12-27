@@ -1769,7 +1769,7 @@ window.LANG_DICT={
 "Get a 25 day streak":"连续玩 25 天",
 "Get a 75+/100 score":"单次得分 75+/100",
 "Get a 100/100 score":"单次得分 100/100",
-"Get 200+ score":"得分 200+",
+"Get 200+ total score":"总分 200+",
 "Get 250+ total score":"总分 250+",
 "Neon red":"霓虹红",
 "Neon green":"霓虹绿",

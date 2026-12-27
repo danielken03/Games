@@ -31,7 +31,7 @@
     { id: 'hue25', cat: 'Hue Knew?', name: 'Get a 25 day streak', need: ['hue:best_streak', 25] },
     { id: 'hue75', cat: 'Hue Knew?', name: 'Get a 75+/100 score', need: ['hue:best_one', 75] },
     { id: 'hue100', cat: 'Hue Knew?', name: 'Get a 100/100 score', need: ['hue:best_one', 100] },
-    { id: 'hue200', cat: 'Hue Knew?', name: 'Get 200+ score', need: ['hue:best_total', 200] },
+    { id: 'hue200', cat: 'Hue Knew?', name: 'Get 200+ total score', need: ['hue:best_total', 200] },
     { id: 'hue250', cat: 'Hue Knew?', name: 'Get 250+ total score', need: ['hue:best_total', 250] }
   ];
   // avatar parts that need an achievement: { part: { number in AVX (account.js): achievement id } }
