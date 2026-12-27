@@ -73,7 +73,19 @@
     { id: 'bsscout', cat: 'Sea Battle', name: 'Win a game as scout', need: ['bs:best_won_scout', 1] },
     { id: 'bsgun', cat: 'Sea Battle', name: 'Win a game as gunner', need: ['bs:best_won_raid', 1] },
     { id: 'bswin5', cat: 'Sea Battle', name: 'Win 5 online games', need: ['bs:online:w', 5] },
-    { id: 'bsmiss', cat: 'Sea Battle', name: 'Win a game with less than 40 misses', need: ['bs:best_clean', 61] }
+    { id: 'bsmiss', cat: 'Sea Battle', name: 'Win a game with less than 40 misses', need: ['bs:best_clean', 61] },
+    // Pool (tools/pool_parts.py, feats(): only legal shots, never the break except for pobreak)
+    { id: 'po10', cat: 'Pool', name: 'Play 10 games', need: [/^pool:(online|bot_\w+):[wld]$/, 10] },
+    { id: 'po25', cat: 'Pool', name: 'Play 25 games', need: [/^pool:(online|bot_\w+):[wld]$/, 25] },
+    { id: 'powin5', cat: 'Pool', name: 'Win 5 online games', need: ['pool:online:w', 5] },
+    { id: 'pohard', cat: 'Pool', name: 'Beat a hard bot', need: ['pool:bot_hard:w', 1] },
+    { id: 'pobreak', cat: 'Pool', name: 'Pocket a ball on the break', need: ['pool:best_break', 1] },
+    { id: 'pocombo', cat: 'Pool', name: 'Make a combo shot', need: ['pool:best_combo', 1] },
+    { id: 'pobank', cat: 'Pool', name: 'Make a bank shot', need: ['pool:best_bank', 1] },
+    { id: 'po2', cat: 'Pool', name: 'Pocket 2 balls in one shot', need: ['pool:best_shot', 2] },
+    { id: 'po4', cat: 'Pool', name: 'Pocket 4 balls in one turn', need: ['pool:best_turn', 4] },
+    { id: 'poclean', cat: 'Pool', name: 'Win without a foul', need: ['pool:best_clean', 1] },
+    { id: 'porun', cat: 'Pool', name: 'Run the table', need: ['pool:best_run', 1] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -82,14 +94,17 @@
   const UNLOCK = {
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
-    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton' },
-    nf: { 1: 'hue25', 2: 'glwin25' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun' },
+    nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank' },
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
-    curls: { 1: 'cu3', 2: 'cu4' }        // Curling stones: 0 classic (free), 1 granite, 2 gold
+    curls: { 1: 'cu3', 2: 'cu4' },       // Curling stones: 0 classic (free), 1 granite, 2 gold
+    felt: { blue: 'po25', red: 'po2', purple: 'po2', black: 'po4' },   // Pool tables; green is free
+    cue: { 1: 'pocombo', 2: 'porun' }    // Pool cues: 0 wood (free), 1 silver, 2 gold
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
+  UNLOCK.bg[35] = 'poclean';   // Green felt
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {

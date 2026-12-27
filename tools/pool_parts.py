@@ -27,18 +27,22 @@ main{max-width:520px}
 .pl.r .grp{justify-content:flex-end}
 .grp i{width:9px;height:9px;border-radius:50%;display:block}
 .grp i.st{background-image:linear-gradient(#fff 0 28%,transparent 28% 72%,#fff 72%)!important}
-.feltpick{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.feltpick{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:10px}
+#cuepick{grid-template-columns:minmax(0,1fr)}
+#cuepick .felt{flex-direction:row;gap:12px}#cuepick svg{flex:1;width:0;height:16px;min-width:0}#cuepick b{min-width:4em;text-align:left;font-weight:700}
 .felt{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);font-weight:700;color:var(--muted)}
 .felt span{width:100%;height:34px;border-radius:8px;border:5px solid #4a2c17}
 .felt[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
 '''
 
-FELT_PANEL = r'''    <div class="panel">
+# only what's unlocked shows up (owner's rule), so both panels are hidden for a new player
+FELT_PANEL = r'''    <div class="panel" id="feltpanel" hidden>
       <h2>Table</h2>
-      <div class="feltpick" role="radiogroup" aria-label="Table color">
-        <button class="felt" type="button" role="radio" id="feltgreen" aria-checked="true"><span style="background:#1f7a4a"></span>Green</button>
-        <button class="felt" type="button" role="radio" id="feltblue" aria-checked="false"><span style="background:#1f5f9e"></span>Blue</button>
-      </div>
+      <div class="feltpick" id="feltpick" role="radiogroup" aria-label="Table color"></div>
+    </div>
+    <div class="panel" id="cuepanel" hidden>
+      <h2>Cue stick</h2>
+      <div class="feltpick" id="cuepick" role="radiogroup" aria-label="Cue stick"></div>
     </div>
 '''
 
@@ -103,7 +107,7 @@ function simulate(balls,angle,power,rec,spin){
   const sp=power*MAXV;cue.vx=Math.cos(angle)*sp;cue.vy=Math.sin(angle)*sp;
   // spin on the cue ball: f is top (+) or bottom (-), s is right (+) or left (-). It wears off as the ball rolls.
   let sf=spin?Math.max(-1,Math.min(1,+spin.y||0)):0,ss=spin?Math.max(-1,Math.min(1,+spin.x||0)):0,cueHit=false;
-  const ev={first:null,potted:[],rail:false,railAfter:false,touched:false},frames=[];const dt=1/240;let t=0;
+  const ev={first:null,potted:[],combo:[],bank:[],rail:false,railAfter:false,touched:false},frames=[];const dt=1/240;let t=0;
   for(let step=0;step<240*25;step++){t+=dt;let moving=false;
     for(const b of bs){if(!b.in)continue;const v=Math.hypot(b.vx,b.vy);if(v<.5){b.vx=b.vy=0;continue}moving=true;
       const nv=Math.max(0,v-(FRICTION+DRAG*v*v)*dt);
@@ -114,7 +118,7 @@ function simulate(balls,angle,power,rec,spin){
     for(let i=0;i<bs.length;i++){const a=bs[i];if(!a.in)continue;for(let j=i+1;j<bs.length;j++){const c=bs[j];if(!c.in)continue;
       const dx=c.x-a.x,dy=c.y-a.y,d2=dx*dx+dy*dy;if(d2>=4*R*R||d2===0)continue;const d=Math.sqrt(d2),nx=dx/d,ny=dy/d;
       const rv=(a.vx-c.vx)*nx+(a.vy-c.vy)*ny;const ov=2*R-d;a.x-=nx*ov/2;a.y-=ny*ov/2;c.x+=nx*ov/2;c.y+=ny*ov/2;
-      if(rv>0){const cb=a.id===0?a:c.id===0?c:null,pre=cb&&!cueHit?[cb.vx,cb.vy]:null;
+      if(rv>0){a.by=c.id;c.by=a.id;a.cu=a.cu||c.id===0;c.cu=c.cu||a.id===0;a.wall=c.wall=null;const cb=a.id===0?a:c.id===0?c:null,pre=cb&&!cueHit?[cb.vx,cb.vy]:null;
         const jn=rv*(1+BALL_E)/2;a.vx-=jn*nx;a.vy-=jn*ny;c.vx+=jn*nx;c.vy+=jn*ny;
         // follow or draw: on its first hit, the cue ball's spin pushes it on along (or back from) the way it was going
         if(pre){cueHit=true;if(sf){cb.vx+=pre[0]*.6*sf;cb.vy+=pre[1]*.6*sf;sf=0}}
@@ -126,14 +130,16 @@ function simulate(balls,angle,power,rec,spin){
         // which side of the cushion is the table: push the ball back toward the inside
         const inside=y1===y2?(y1===0?1:-1):(x1===0?1:-1);const nx=y1===y2?0:inside,ny=y1===y2?inside:0;
         const dist=(b.x-px)*nx+(b.y-py)*ny;if(dist<R&&dist>-R){const vn=b.vx*nx+b.vy*ny;b.x+=(R-dist)*nx;b.y+=(R-dist)*ny;
-          if(vn<0){const dx0=b.vx,dy0=b.vy;b.vx-=(1+RAIL_E)*vn*nx;b.vy-=(1+RAIL_E)*vn*ny;b.vx*=.97;b.vy*=.97;ev.rail=true;if(ev.first!=null)ev.railAfter=true;
+          if(vn<0){const dx0=b.vx,dy0=b.vy;b.vx-=(1+RAIL_E)*vn*nx;b.vy-=(1+RAIL_E)*vn*ny;b.vx*=.97;b.vy*=.97;ev.rail=true;if(-vn>.25*Math.hypot(dx0,dy0))(b.wall=b.wall||[]).push([b.x,b.y]);if(ev.first!=null)ev.railAfter=true;
             // side spin bends the bounce: push along the cushion toward the side of the ball that was struck
             if(b.id===0&&ss){const sp0=Math.hypot(dx0,dy0)||1;let rx=-dy0/sp0,ry=dx0/sp0;const rn=rx*nx+ry*ny;rx-=rn*nx;ry-=rn*ny;const rl=Math.hypot(rx,ry);
               if(rl>.05){b.vx+=rx/rl*ss*-vn*.55;b.vy+=ry/rl*ss*-vn*.55}else{b.vx+=-ny*ss*-vn*.55;b.vy+=nx*ss*-vn*.55}ss*=.4}}}}
       for(const [jx,jy] of JAWS){const dx=b.x-jx,dy=b.y-jy,d=Math.hypot(dx,dy);if(d<R+JR&&d>0){const nx=dx/d,ny=dy/d,vn=b.vx*nx+b.vy*ny;b.x=jx+nx*(R+JR);b.y=jy+ny*(R+JR);
           if(vn<0){b.vx-=(1+RAIL_E)*vn*nx;b.vy-=(1+RAIL_E)*vn*ny;ev.rail=true;if(ev.first!=null)ev.railAfter=true}}}
       // into a pocket?
-      for(const [px,py,pr] of POCKETS)if(Math.hypot(b.x-px,b.y-py)<pr){b.in=false;b.vx=b.vy=0;b.pocket=[px,py];ev.potted.push(b.id);if(ev.first!=null)ev.railAfter=true;break}
+      for(const [px,py,pr] of POCKETS)if(Math.hypot(b.x-px,b.y-py)<pr){b.in=false;b.vx=b.vy=0;b.pocket=[px,py];ev.potted.push(b.id);
+        // combo: sent in by another ball, never touched by the cue ball. Bank: bounced off a wall on its way in (a rattle beside the pocket, or sliding along a cushion, doesn't count)
+        if(b.id&&b.by>0&&!b.cu)ev.combo.push(b.id);if(b.id&&b.wall&&b.wall.some(w=>Math.hypot(w[0]-px,w[1]-py)>110))ev.bank.push(b.id);if(ev.first!=null)ev.railAfter=true;break}
       if(b.in&&(b.x<-30||b.x>TW+30||b.y<-30||b.y>TH+30)){b.in=false;b.vx=b.vy=0;ev.potted.push(b.id)}}
     if(rec&&step%4===0)frames.push(bs.map(b=>[b.x,b.y,b.in?1:0,...b.q]));
     if(!moving&&step>4)break}
@@ -142,28 +148,51 @@ function simulate(balls,angle,power,rec,spin){
 
 // ----- drawing: a canvas with the table, pre-drawn, and balls shaded pixel by pixel so they visibly roll -----
 const cv=$('table'),ctx=cv.getContext('2d');let S=1,dpr=1,bgCanvas=null;
-let felt='green';try{felt=localStorage.getItem('pool-felt')||'green'}catch(e){}
-function paintFelt(){for(const k of ['green','blue'])$('felt'+k).setAttribute('aria-checked',felt===k?'true':'false')}
-for(const k of ['green','blue'])$('felt'+k).onclick=()=>{felt=k;try{localStorage.setItem('pool-felt',k)}catch(e){}paintFelt();bgCanvas=null};
-paintFelt();
+// tables: f = cloth (middle, edge), c = cushions. Only green is free; the rest come with achievements (UNLOCK in /ach.js). Each player sees their own.
+const FELTS={green:{n:'Green',f:['#238553','#196340'],c:'#1b6c43'},blue:{n:'Blue',f:['#2369ab','#1a4f84'],c:'#1b5793'},red:{n:'Red',f:['#a92c38','#751a24'],c:'#821e29'},
+  purple:{n:'Purple',f:['#5f3a9e','#40256f'],c:'#4a2c80'},black:{n:'Black and gold',f:['#3b3b40','#232327'],c:'#2b2b30',gold:1}};
+// cues: tip end to butt end, as [where, colour]. Your opponent sees yours.
+const CUES=[{n:'Wood',g:[[0,'#f3efe6'],[.03,'#f3efe6'],[.035,'#d9b07a'],[.7,'#c9995f'],[.72,'#3a2414'],[1,'#2a190d']]},
+  {n:'Silver',g:[[0,'#f3efe6'],[.03,'#f3efe6'],[.035,'#c3ccd5'],[.2,'#8995a1'],[.42,'#c9d2da'],[.6,'#8995a1'],[.68,'#d5dce3'],[.7,'#5b6670'],[.72,'#2f363d'],[.93,'#454e57'],[.94,'#e6ebf0'],[1,'#a9b3bd']],shine:.7},
+  {n:'Gold',g:[[0,'#f3efe6'],[.03,'#f3efe6'],[.035,'#ffe488'],[.35,'#e2a925'],[.68,'#ffdf7d'],[.7,'#8a5a0c'],[.72,'#241a08'],[.93,'#3a2b0d'],[.94,'#ffe28a'],[1,'#c98f1b']],shine:.75,glint:1}];
+const hasIt=(kind,k)=>k==='green'||k===0||!!(ACHU(kind)&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACHU(kind)[k]]);
+const ACHU=kind=>window.ACH&&ACH.UNLOCK[kind];
+let feltSaved='green',cueSaved=0;try{feltSaved=localStorage.getItem('pool-felt')||'green';cueSaved=+localStorage.getItem('pool-cue')||0}catch(e){}
+const myFelt=()=>FELTS[feltSaved]&&hasIt('felt',feltSaved)?feltSaved:'green',myCue=()=>CUES[cueSaved]&&hasIt('cue',cueSaved)?cueSaved:0;
+let felt=myFelt();
+const cueArt=(c,i)=>`<svg viewBox="0 0 330 16" preserveAspectRatio="none" aria-hidden="true"><defs><linearGradient id="cg${i}">${c.g.map(([o,k])=>`<stop offset="${o}" stop-color="${k}"/>`).join('')}</linearGradient></defs><path d="M4 6.500L328 4a4 4 0 0 1 0 8L4 9.500a1.500 1.500 0 0 1 0-3z" fill="url(#cg${i})"/>${c.shine?`<path d="M12 7L322 5.800" stroke="#fff" stroke-width="1.300" opacity="${c.shine}"/>`:''}</svg>`;
+function paintLooks(){const f=myFelt(),c=myCue();if(f!==felt){felt=f;bgCanvas=null}
+  const fs=Object.keys(FELTS).filter(k=>hasIt('felt',k)),cs=CUES.map((x,i)=>i).filter(i=>hasIt('cue',i));$('feltpanel').hidden=fs.length<2;$('cuepanel').hidden=cs.length<2;
+  $('feltpick').innerHTML=fs.map(k=>`<button class="felt" type="button" role="radio" data-f="${k}" aria-checked="${k===f}"><span style="background:${FELTS[k].f[0]}${FELTS[k].gold?';border-color:#d9a62e':''}"></span><b>${FELTS[k].n}</b></button>`).join('');
+  $('cuepick').innerHTML=cs.map(i=>`<button class="felt" type="button" role="radio" data-c="${i}" aria-checked="${i===c}"><b>${CUES[i].n}</b>${cueArt(CUES[i],i)}</button>`).join('')}
+$('feltpick').onclick=e=>{const b=e.target.closest('[data-f]');if(!b)return;feltSaved=b.dataset.f;try{localStorage.setItem('pool-felt',feltSaved)}catch(x){}paintLooks();const n=$('feltpick').querySelector(`[data-f="${feltSaved}"]`);if(n)n.focus()};
+$('cuepick').onclick=e=>{const b=e.target.closest('[data-c]');if(!b)return;cueSaved=+b.dataset.c;try{localStorage.setItem('pool-cue',cueSaved)}catch(x){}paintLooks();const n=$('cuepick').querySelector(`[data-c="${cueSaved}"]`);if(n)n.focus()};
+// the other player's cue: {t:'look',c}, sent once when a match starts
+function lookIn(m){if(g&&g.mode==='net'&&CUES[m.c]){(g.look=g.look||{})[g.seat==='a'?'B':'A']=m.c;if(g.balls)render()}}
+paintLooks();if(window.Acct&&Acct.on)Acct.on(()=>{const f=felt;paintLooks();if(g&&f!==felt)render()});
 function sizeTable(){const wrap=$('poolwrap');const availW=Math.min(innerWidth-32,520)-56,availH=Math.max(360,innerHeight-250);
   const W=(TW+2*RAIL),H=(TH+2*RAIL);S=Math.min(availW/W,availH/H);dpr=Math.min(3,window.devicePixelRatio||1);
   cv.style.width=W*S+'px';cv.style.height=H*S+'px';cv.width=Math.round(W*S*dpr);cv.height=Math.round(H*S*dpr);$('side').style.height=H*S+'px';bgCanvas=null;ballCache={}}
 addEventListener('resize',()=>{if(g)sizeTable()});
 const tx=x=>(x+RAIL)*S*dpr,ty=y=>(y+RAIL)*S*dpr;
 function drawBg(){const c=document.createElement('canvas');c.width=cv.width;c.height=cv.height;const x=c.getContext('2d'),k=S*dpr;
-  x.fillStyle='#3d2414';x.beginPath();x.roundRect(0,0,c.width,c.height,18*dpr);x.fill();
-  const gr=x.createLinearGradient(0,0,c.width,0);gr.addColorStop(0,'#5a3820');gr.addColorStop(.5,'#6e4628');gr.addColorStop(1,'#5a3820');x.fillStyle=gr;x.beginPath();x.roundRect(4*dpr,4*dpr,c.width-8*dpr,c.height-8*dpr,15*dpr);x.fill();
-  const fc=felt==='blue'?['#2369ab','#1a4f84']:['#238553','#196340'];const fg=x.createRadialGradient(tx(TW/2),ty(TH/2),10,tx(TW/2),ty(TH/2),TH*k*.7);fg.addColorStop(0,fc[0]);fg.addColorStop(1,fc[1]);
+  const F=FELTS[felt],wood=F.gold?['#0d0d0f','#17171a','#26262b']:['#3d2414','#5a3820','#6e4628'];
+  x.fillStyle=wood[0];x.beginPath();x.roundRect(0,0,c.width,c.height,18*dpr);x.fill();
+  const gr=x.createLinearGradient(0,0,c.width,0);gr.addColorStop(0,wood[1]);gr.addColorStop(.5,wood[2]);gr.addColorStop(1,wood[1]);x.fillStyle=gr;x.beginPath();x.roundRect(4*dpr,4*dpr,c.width-8*dpr,c.height-8*dpr,15*dpr);x.fill();
+  const fc=F.f;const fg=x.createRadialGradient(tx(TW/2),ty(TH/2),10,tx(TW/2),ty(TH/2),TH*k*.7);fg.addColorStop(0,fc[0]);fg.addColorStop(1,fc[1]);
   x.fillStyle=fg;x.fillRect(tx(-14),ty(-14),(TW+28)*k,(TH+28)*k);
   // cushions
-  x.fillStyle=felt==='blue'?'#1b5793':'#1b6c43';
+  x.fillStyle=F.c;
   for(const [x1,y1,x2,y2] of SEGS){x.beginPath();if(y1===y2){const d=y1===0?-14:14;x.moveTo(tx(x1-6),ty(y1+d));x.lineTo(tx(x2+6),ty(y1+d));x.lineTo(tx(x2-4),ty(y1));x.lineTo(tx(x1+4),ty(y1))}
     else{const d=x1===0?-14:14;x.moveTo(tx(x1+d),ty(y1-6));x.lineTo(tx(x1+d),ty(y2+6));x.lineTo(tx(x1),ty(y2-4));x.lineTo(tx(x1),ty(y1+4))}x.fill()}
+  // the black table's gold trim: around the outside, along the cushions, and a ring round each pocket
+  if(F.gold){const gg=x.createLinearGradient(0,0,c.width,c.height);for(const [o,q] of [[0,'#ffe38c'],[.3,'#c98f1b'],[.55,'#ffdf7d'],[.8,'#b27a12'],[1,'#ffe38c']])gg.addColorStop(o,q);x.strokeStyle=gg;
+    x.lineWidth=2.5*k;x.beginPath();x.roundRect(3*k,3*k,c.width-6*k,c.height-6*k,15*dpr);x.stroke();x.lineWidth=2.5*k;x.strokeRect(tx(-15),ty(-15),(TW+30)*k,(TH+30)*k);
+    for(const [px,py,pr] of POCKETS){x.lineWidth=4*k;x.beginPath();x.arc(tx(px),ty(py),pr*k*1.05+1.5*k,0,7);x.stroke()}}
   // pockets
   for(const [px,py,pr] of POCKETS){x.fillStyle='#0b0b0b';x.beginPath();x.arc(tx(px),ty(py),pr*k*1.05,0,7);x.fill()}
   // diamonds on the rails and the head string
-  x.fillStyle='#e9dcc2';const dm=(px,py)=>{x.beginPath();x.arc(tx(px),ty(py),2.6*k,0,7);x.fill()};
+  x.fillStyle=F.gold?'#ffd977':'#e9dcc2';const dm=(px,py)=>{x.beginPath();x.arc(tx(px),ty(py),2.6*k,0,7);x.fill()};
   for(let i=1;i<4;i++){dm(-27,i*TH/8);dm(-27,TH-i*TH/8);dm(TW+27,i*TH/8);dm(TW+27,TH-i*TH/8);dm(i*TW/4,-27);dm(i*TW/4,TH+27)}
   x.strokeStyle='rgba(255,255,255,.12)';x.lineWidth=1.5*dpr;x.beginPath();x.moveTo(tx(0),ty(TH*.75));x.lineTo(tx(TW),ty(TH*.75));x.stroke();
   x.fillStyle='rgba(255,255,255,.25)';x.beginPath();x.arc(tx(TW/2),ty(TH*.25),2.5*k,0,7);x.fill();
@@ -214,9 +243,16 @@ function render(){
   if(show&&cue.in){const back=12+pull*90,len=330,ca=Math.cos(ang),sa=Math.sin(ang);
     const x1=cue.x-ca*(R+back),y1=cue.y-sa*(R+back),x2=x1-ca*len,y2=y1-sa*len;
     ctx.lineCap='round';ctx.strokeStyle='rgba(0,0,0,.35)';ctx.lineWidth=9*k;ctx.beginPath();ctx.moveTo(tx(x1)+3*dpr,ty(y1)+4*dpr);ctx.lineTo(tx(x2)+3*dpr,ty(y2)+4*dpr);ctx.stroke();
-    const grd=ctx.createLinearGradient(tx(x1),ty(y1),tx(x2),ty(y2));grd.addColorStop(0,'#f3efe6');grd.addColorStop(.03,'#f3efe6');grd.addColorStop(.035,'#d9b07a');grd.addColorStop(.7,'#c9995f');grd.addColorStop(.72,'#3a2414');grd.addColorStop(1,'#2a190d');
-    ctx.strokeStyle=grd;ctx.lineWidth=7*k;ctx.beginPath();ctx.moveTo(tx(x1),ty(y1));ctx.lineTo(tx(x2),ty(y2));ctx.stroke()}
+    const grd=ctx.createLinearGradient(tx(x1),ty(y1),tx(x2),ty(y2));const C=CUES[g.look&&g.look[g.turn]||0]||CUES[0];for(const [o,q] of C.g)grd.addColorStop(o,q);
+    ctx.strokeStyle=grd;ctx.lineWidth=7*k;ctx.beginPath();ctx.moveTo(tx(x1),ty(y1));ctx.lineTo(tx(x2),ty(y2));ctx.stroke();
+    if(C.shine){// polished metal: a bright line along the top edge, and on gold a glint that runs along it
+      const at=q=>[tx(x1-ca*len*q-sa*1.5),ty(y1-sa*len*q+ca*1.5)];ctx.lineCap='butt';ctx.strokeStyle=`rgba(255,255,255,${C.shine})`;ctx.lineWidth=1.5*k;ctx.beginPath();ctx.moveTo(...at(.04));ctx.lineTo(...at(.99));ctx.stroke();
+      if(C.glint&&!calm){const q=(performance.now()/2600)%1.35;if(q<1){const g2=ctx.createLinearGradient(tx(x1),ty(y1),tx(x2),ty(y2)),st=v=>Math.max(0,Math.min(1,v));g2.addColorStop(st(q-.09),'rgba(255,255,255,0)');g2.addColorStop(st(q),'rgba(255,255,255,.95)');g2.addColorStop(st(q+.09),'rgba(255,255,255,0)');
+        ctx.strokeStyle=g2;ctx.lineWidth=7*k;ctx.beginPath();ctx.moveTo(tx(x1),ty(y1));ctx.lineTo(tx(x2),ty(y2));ctx.stroke()}}}}
   ctx.globalAlpha=1}
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+// keeps the glint moving while a gold cue is waiting to shoot
+setInterval(()=>{if(!calm&&!document.hidden&&g&&!g.over&&!g.busy&&g.look&&(CUES[g.look[g.turn]]||{}).glint)render()},50);
 // ---------- online: see your opponent line up their shot ----------
 // Your aim rides along in the relay's heartbeat value ("snap"), which the other side already reads on every poll,
 // so it costs one small database write per poll, and only while your cue is moving.
@@ -261,7 +297,8 @@ const otherP=p=>p==='A'?'B':'A';
 function newRound(){
   g.me=g.mode==='bot'||g.seat==='a'?'A':'B';
   const seed=g.mode==='net'?[...(g.link.mid+':'+g.round)].reduce((h,c)=>Math.imul(h^c.charCodeAt(0),16777619)>>>0,2166136261):null;
-  Object.assign(g,{balls:rack(seed),turn:g.round%2===1?'A':'B',groups:{A:null,B:null},bih:true,kitchen:true,isBreak:true,over:false,busy:false,myRe:false,oppRe:false,angle:-Math.PI/2,pull:0,seq:0,aimK:0,ghost:null});
+  Object.assign(g,{balls:rack(seed),turn:g.round%2===1?'A':'B',groups:{A:null,B:null},bih:true,kitchen:true,isBreak:true,over:false,busy:false,myRe:false,oppRe:false,angle:-Math.PI/2,pull:0,seq:0,aimK:0,ghost:null,run:null,fouls:{A:0,B:0}});
+  g.look=g.look||{};if(g.look[g.me]==null){g.look[g.me]=myCue();if(g.mode==='net')g.link.send({t:'look',c:g.look[g.me]})}
   $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('substatus').textContent='';
   $('mkme').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';$('mkopp').innerHTML='<circle cx="50" cy="50" r="40" fill="#f7f4ec"/>';
   sizeTable();startTurn()}
@@ -296,6 +333,7 @@ function judge(p,ev,wasCleared){
   else if(grp&&wasCleared&&ev.first!==8){foul=true;why='You had to hit the 8 first.'}
   else if(!grp&&ev.first===8&&!g.isBreak){foul=true;why='Hit the 8 first.'}
   else if(!pot.length&&!ev.railAfter){foul=true;why='No ball reached a cushion.'}
+  ev.foul=foul;
   if(eight){
     if(g.isBreak){const e=g.balls.find(b=>b.id===8);e.in=true;e.x=TW/2;e.y=TH*.25;e.q=randQ();g.note='The 8 went down on the break and was put back.'}
     else{const win=wasCleared&&!foul;return {end:win?p:otherP(p),why:win?'Potted the 8!':(scratch?'Scratched on the 8.':!wasCleared?'Potted the 8 too early.':'Fouled while potting the 8.')}}}
@@ -304,6 +342,22 @@ function judge(p,ev,wasCleared){
   const mineDown=pot.some(id=>id!==0&&id!==8&&(g.groups[p]?groupOf(id)===g.groups[p]:true));
   if(foul){g.note=(why+' '+(otherP(p)===g.me?'Ball in hand for you.':'Ball in hand for '+(g.mode==='bot'?'the bot':g.oppName)+'.')).trim();return {next:otherP(p),bih:true}}
   return {next:mineDown?p:otherP(p),bih:false}}
+// for achievements. Fouls never count. The break only counts for its own achievement and toward the balls made in a turn.
+function reach(k,v){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('pool',k,v)}
+function feats(p,ev,r,brk){
+  if(ev.foul){g.fouls=g.fouls||{A:0,B:0};g.fouls[p]++}
+  const won=r.end===p,own=ev.foul?[]:ev.potted.filter(id=>id===8?won:id>0&&(!g.groups[p]||groupOf(id)===g.groups[p]));
+  const run=g.run&&g.run.p===p?g.run:{p,ids:[]};
+  if(!ev.foul)run.ids.push(...ev.potted.filter(id=>id===8?won:id>0));
+  // the balls made this turn that are this player's (all of them until the groups are decided)
+  const made=run.ids.filter(id=>id===8||!g.groups[p]||groupOf(id)===g.groups[p]).length;
+  g.run=!r.end&&r.next===p?run:null;
+  if(p!==g.me)return;
+  if(brk){if(own.length)reach('break',1)}
+  else{const o=new Set(own);if((ev.combo||[]).some(id=>o.has(id)))reach('combo',1);if((ev.bank||[]).some(id=>o.has(id)))reach('bank',1);if(own.length>1)reach('shot',own.length)}
+  if(made>=4)reach('turn',made);
+  if(r.end===g.me&&!(g.fouls&&g.fouls[g.me]))reach('clean',1);
+  if(won&&made>=8)reach('run',1)}
 // play a shot: run it, animate it, then apply the rules
 function shoot(p,shot,final){
   if(g.busy)return;g.busy=true;g.aimK=(g.aimK||0)+1;g.ghost=null;const onEight=cleared(p),cue=g.balls.find(b=>b.id===0);if(shot.cx!=null){cue.x=shot.cx;cue.y=shot.cy}
@@ -312,7 +366,7 @@ function shoot(p,shot,final){
     // online, the shooter's result is the one that counts (the two screens can differ by a hair)
     const out=final||res;g.balls=cloneBalls(out.balls);const ev=out.ev;
     for(const id of ev.potted)if(id!==0)blip(300+id*30,.1,'sine',.06);
-    const r=judge(p,ev,onEight);g.isBreak=false;g.kitchen=false;g.busy=false;
+    const r=judge(p,ev,onEight);feats(p,ev,r,g.isBreak);g.isBreak=false;g.kitchen=false;g.busy=false;
     if(r.end){render();endRound(r.end,r.why);paintStatus();return}
     g.turn=r.next;g.bih=r.bih;g.pull=0;startTurn()};
   requestAnimationFrame(tick);return res}
@@ -420,6 +474,8 @@ function botTurn(){clearTimeout(botTimer);const gg=g;botTimer=setTimeout(()=>{if
   let k=0;const from=g.angle,to=s.a,steps=24;const turn=()=>{if(g!==gg)return;k++;g.angle=from+(((to-from+Math.PI*3)%(Math.PI*2))-Math.PI)*Math.min(1,k/steps);g.pull=k>steps?Math.min(s.p,(k-steps)/14*s.p):0;
     render();if(k<steps+16){setTimeout(turn,30);return}g.botAim=false;g.pull=0;g.angle=to;shoot(p,{a:to,p:s.p})};
   g.botAim=true;turn()},700)}
+// local tests only
+if(location.hostname==='localhost'&&/[?&]pooltest/.test(location.search))window.__pool={g:()=>g,simulate,shoot,render,myShot,startTurn};
 '''
 
 ICON = '''<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="14" y="6" width="36" height="52" rx="6" fill="#5a3820"/><rect x="18" y="10" width="28" height="44" rx="2" fill="#238553"/><g fill="#0b0b0b"><circle cx="18" cy="10" r="3"/><circle cx="46" cy="10" r="3"/><circle cx="18" cy="54" r="3"/><circle cx="46" cy="54" r="3"/><circle cx="17" cy="32" r="2.6"/><circle cx="47" cy="32" r="2.6"/></g><circle cx="32" cy="22" r="5" fill="#1b1b1b"/><circle cx="32" cy="21" r="2" fill="#fff"/><circle cx="26" cy="27" r="4.6" fill="#f5c542"/><circle cx="38" cy="27" r="4.6" fill="#e5484d"/><circle cx="32" cy="44" r="4.6" fill="#f7f4ec"/></svg>'''
