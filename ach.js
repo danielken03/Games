@@ -107,7 +107,19 @@
     { id: 'wb9', cat: 'WordBox', name: 'Get a 9 letter long word', need: ['wb:best_len', 9] },
     { id: 'wbrare', cat: 'WordBox', name: 'Make a word with Q, Z, X, or J', need: ['wb:best_rare', 1] },
     { id: 'wbs25', cat: 'WordBox', name: 'Score 25 points in one game', need: [/^wb:best_(p4|p5|total)$/, 25, 'max'] },
-    { id: 'wbs50', cat: 'WordBox', name: 'Score 50 points in one game', need: [/^wb:best_(p4|p5|total)$/, 50, 'max'] }
+    { id: 'wbs50', cat: 'WordBox', name: 'Score 50 points in one game', need: [/^wb:best_(p4|p5|total)$/, 50, 'max'] },
+    // Wordsea (wordsea/index.html, feats(): from your own moves in the move list, and your final score). ws300 is waiting for a new hairstyle
+    { id: 'ws10', cat: 'Wordsea', name: 'Play 10 games', need: [/^ws:(online|bot_\w+):[wld]$/, 10] },
+    { id: 'ws25', cat: 'Wordsea', name: 'Play 25 games', need: [/^ws:(online|bot_\w+):[wld]$/, 25] },
+    { id: 'wswin5', cat: 'Wordsea', name: 'Win 5 online games', need: ['ws:online:w', 5] },
+    { id: 'wswin10', cat: 'Wordsea', name: 'Win 10 online games', need: ['ws:online:w', 10] },
+    { id: 'wshard', cat: 'Wordsea', name: 'Beat a hard bot', need: ['ws:bot_hard:w', 1] },
+    { id: 'ws7', cat: 'Wordsea', name: 'Use all 7 tiles in one word', need: ['ws:best_seven', 1] },
+    { id: 'wsrare', cat: 'Wordsea', name: 'Make a word with Q, Z, X, or J', need: ['ws:best_rare', 1] },
+    { id: 'ws3', cat: 'Wordsea', name: 'Make 3 words in one turn', need: ['ws:best_words', 3] },
+    { id: 'wst30', cat: 'Wordsea', name: 'Score 30 points in one turn', need: ['ws:best_move', 30] },
+    { id: 'wst50', cat: 'Wordsea', name: 'Score 50 points in one turn', need: ['ws:best_move', 50] },
+    { id: 'ws300', cat: 'Wordsea', name: 'Score 300 points in one game', need: ['ws:best_total', 300] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -125,12 +137,15 @@
     cue: { 1: 'pocombo', 2: 'porun' },   // Pool cues: 0 wood (free), 1 silver, 2 gold
     ball: { 1: 'gowin10', 2: 'go9', 3: 'go9', 4: 'gowin25' },   // Mini Golf balls: 0 white (free), 1 purple, 2 red, 3 green, 4 gold
     grass: { 1: 'go18' },                // Mini Golf grass: 0 green (free), 1 gold
-    tile: { 1: 'wb25', 2: 'wbwin10', 3: 'wbw25', 4: 'wb9', 5: 'wbs50' }   // WordBox tiles: 0 classic (free), 1 blue, 2 wood, 3 green, 4 gold, 5 black with neon letters
+    tile: { 1: 'wb25', 2: 'wbwin10', 3: 'wbw25', 4: 'wb9', 5: 'wbs50' },  // WordBox tiles: 0 classic (free), 1 blue, 2 wood, 3 green, 4 gold, 5 black with neon letters
+    board: { midnight: 'ws25', ocean: 'wswin10' },   // Wordsea boards; wood is free
+    wtile: { 1: 'wshard', 2: 'wst50' }   // Wordsea letter tiles: 0 classic (free), 1 gold, 2 marble
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
   UNLOCK.bg[35] = 'poclean';   // Green felt
   UNLOCK.bg[36] = 'go18';      // Grass
+  UNLOCK.bg[37] = 'ws7';       // Wave
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {

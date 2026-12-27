@@ -1845,4 +1845,10 @@ window.LANG_DICT={
 "Neon":"霓虹",
 "Ruby":"红宝石",
 "Letter tiles":"字母块",
+"Use all 7 tiles in one word":"一个单词用完 7 个字母块",
+"Make 3 words in one turn":"一轮拼出 3 个单词",
+"Score 30 points in one turn":"一轮得 30 分",
+"Score 50 points in one turn":"一轮得 50 分",
+"Score 300 points in one game":"一局得 300 分",
+"Wave":"海浪",
 };

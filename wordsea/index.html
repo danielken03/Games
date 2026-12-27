@@ -117,6 +117,10 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .wsb.midnight{--frame:#000;--frame2:#2c2c2c;--field:#000;--grid:#e9e9e9;
   --p3w:#000;--p2w:#000;--p3l:#000;--p2l:#000;--star:#000;
   --l3w:#ff6b6b;--l2w:#ff9fb4;--l3l:#4a8cff;--l2l:#7fd3ff;--new:#ffffff}
+.wsb.ocean{--frame:#12385c;--frame2:#0b2742;--field:#9ad6e8;--grid:#62aecb;
+  --p3w:#e2604f;--p2w:#f7ab9b;--p3l:#155a9c;--p2l:#5aa7d8;--star:#f7ab9b;
+  --l3w:#fff;--l2w:#6b231a;--l3l:#fff;--l2l:#0a2c4a;--new:#ff8a3d}
+.theme[hidden]{display:none}.themes.tpick{grid-template-columns:repeat(auto-fit,minmax(90px,1fr))}.tpick .rt{width:40px;cursor:inherit}
 .zw{position:relative;overflow:hidden}
 .grid{display:grid;grid-template-columns:repeat(15,1fr);gap:1px;background:var(--grid);border:1px solid var(--grid);transform-origin:0 0}
 .grid.anim{transition:transform .25s ease}
@@ -169,6 +173,17 @@ main.wide{max-width:600px;padding:0 10px 16px}
 .hist li{font-size:.85rem;color:var(--muted);padding:6px 0;border-top:1px solid var(--line);line-height:1.4}
 .hist li:first-child{border-top:0}
 .hist li .n{display:inline-block;min-width:1.8em;color:var(--faint);font-size:.75rem;font-weight:700}
+/* letter tiles from achievements (everyone at the table sees them): k1 gold, k2 marble. On Midnight, a rim keeps the owner's color */
+.tile.k1,.rt.k1{--te:#a87108;--ti:#4a2f00;background:linear-gradient(145deg,#ffe99a,#f5c030 45%,#d99a14);overflow:hidden}
+.tile.k1{--new:#1f8fff}
+.tile.k1::after,.rt.k1::after{content:"";position:absolute;inset:-20% auto -20% 0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-160%) skewX(-18deg);animation:tshine 4.2s ease-in-out infinite;pointer-events:none}
+@keyframes tshine{0%,55%{transform:translateX(-160%) skewX(-18deg)}85%,100%{transform:translateX(330%) skewX(-18deg)}}
+@media (prefers-reduced-motion:reduce){.tile.k1::after,.rt.k1::after{animation:none}}
+.tile.k2,.rt.k2{--te:#b3b6bb;--ti:#1d2126;background:#eceded url(/wordsea/marble.webp) 0 0/400% 400%}
+.sq:nth-child(3n+2) .k2,.rt.k2:nth-child(3n+2){background-position:38% 72%}.sq:nth-child(3n) .k2,.rt.k2:nth-child(3n){background-position:84% 26%}.sq:nth-child(4n+1) .k2,.rt.k2:nth-child(4n+1){background-position:62% 8%}.sq:nth-child(7n+3) .k2{background-position:12% 48%}
+.wsb.midnight .tile.k1,.wsb.midnight .tile.k2{--ti:#241700}
+.wsb.midnight .tile.k1:not(.pend):not(.bad),.wsb.midnight .tile.k2:not(.pend):not(.bad){box-shadow:inset 0 0 0 1.5px var(--tc),inset 0 -3px 0 var(--tc)}
+.wsb.midnight .tile.k1.new,.wsb.midnight .tile.k2.new{--new:#fff;box-shadow:inset 0 0 0 1.5px var(--tc),inset 0 -3px 0 var(--tc),0 0 0 2px var(--new)}
 .substatus.err{color:var(--danger)}.substatus.ok{color:var(--online)}
 .bagline{display:flex;justify-content:space-between;align-items:center;font-size:.78rem;color:var(--faint);font-weight:700;margin:6px 2px 0}
 /* rack */
@@ -206,6 +221,7 @@ main.wide{max-width:600px;padding:0 10px 16px}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -247,12 +263,17 @@ main.wide{max-width:600px;padding:0 10px 16px}
       </div>
       <p class="note" id="note" aria-live="polite"></p>
     </div>
-    <div class="panel">
+    <div class="panel" id="boardpanel" hidden>
       <h2>Board</h2>
       <div class="themes" role="radiogroup" aria-label="Board style">
         <button class="theme" type="button" role="radio" id="thwood" aria-checked="true"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#6b4426"/><rect x="5" y="5" width="110" height="50" fill="#e2c79c"/><g stroke="#c4a373" stroke-width=".8"><path d="M5 17.5h110M5 30h110M5 42.5h110M17.5 5v50M30 5v50M42.5 5v50M55 5v50M67.5 5v50M80 5v50M92.5 5v50M105 5v50"/></g><rect x="5.4" y="5.4" width="11.7" height="11.7" fill="#b5443a"/><rect x="92.9" y="42.9" width="11.7" height="11.7" fill="#3f6fa8"/><g font-family="Arial,sans-serif" font-weight="900" font-size="8" text-anchor="middle" fill="#2b2b2b"><rect x="43.5" y="31" width="10.5" height="10.5" rx="2" fill="#f4efe4"/><text x="48.75" y="39.2">S</text><rect x="56" y="31" width="10.5" height="10.5" rx="2" fill="#f4efe4"/><text x="61.25" y="39.2">E</text><rect x="68.5" y="31" width="10.5" height="10.5" rx="2" fill="#f4efe4"/><text x="73.75" y="39.2">A</text></g></svg>Wood</button>
-        <button class="theme" type="button" role="radio" id="thmidnight" aria-checked="false"><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#000"/><g stroke="#e9e9e9" stroke-width=".6"><path d="M5 5h110v50H5zM5 17.5h110M5 30h110M5 42.5h110M17.5 5v50M30 5v50M42.5 5v50M55 5v50M67.5 5v50M80 5v50M92.5 5v50M105 5v50" fill="none"/></g><g font-family="Arial,sans-serif" font-weight="900" font-size="8" text-anchor="middle" fill="#0b0b0b"><rect x="43.5" y="31" width="10.5" height="10.5" rx="2" fill="#2bb7c9"/><text x="48.75" y="39.2">S</text><rect x="56" y="31" width="10.5" height="10.5" rx="2" fill="#2bb7c9"/><text x="61.25" y="39.2">E</text><rect x="56" y="18.5" width="10.5" height="10.5" rx="2" fill="#e5484d"/><text x="61.25" y="26.7">W</text></g><text x="11.25" y="13.2" font-family="Arial,sans-serif" font-weight="900" font-size="5.5" text-anchor="middle" fill="#ff6b6b">3W</text></svg>Midnight</button>
+        <button class="theme" type="button" role="radio" id="thmidnight" aria-checked="false" hidden><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#000"/><g stroke="#e9e9e9" stroke-width=".6"><path d="M5 5h110v50H5zM5 17.5h110M5 30h110M5 42.5h110M17.5 5v50M30 5v50M42.5 5v50M55 5v50M67.5 5v50M80 5v50M92.5 5v50M105 5v50" fill="none"/></g><g font-family="Arial,sans-serif" font-weight="900" font-size="8" text-anchor="middle" fill="#0b0b0b"><rect x="43.5" y="31" width="10.5" height="10.5" rx="2" fill="#2bb7c9"/><text x="48.75" y="39.2">S</text><rect x="56" y="31" width="10.5" height="10.5" rx="2" fill="#2bb7c9"/><text x="61.25" y="39.2">E</text><rect x="56" y="18.5" width="10.5" height="10.5" rx="2" fill="#e5484d"/><text x="61.25" y="26.7">W</text></g><text x="11.25" y="13.2" font-family="Arial,sans-serif" font-weight="900" font-size="5.5" text-anchor="middle" fill="#ff6b6b">3W</text></svg>Midnight</button>
+        <button class="theme" type="button" role="radio" id="thocean" aria-checked="false" hidden><svg viewBox="0 0 120 60" aria-hidden="true"><rect width="120" height="60" fill="#12385c"/><rect x="5" y="5" width="110" height="50" fill="#9ad6e8"/><g stroke="#62aecb" stroke-width=".8"><path d="M5 17.5h110M5 30h110M5 42.5h110M17.5 5v50M30 5v50M42.5 5v50M55 5v50M67.5 5v50M80 5v50M92.5 5v50M105 5v50"/></g><rect x="5.4" y="5.4" width="11.7" height="11.7" fill="#e2604f"/><rect x="92.9" y="42.9" width="11.7" height="11.7" fill="#155a9c"/><g font-family="Arial,sans-serif" font-weight="900" font-size="8" text-anchor="middle" fill="#2b2b2b"><rect x="43.5" y="31" width="10.5" height="10.5" rx="2" fill="#f4efe4"/><text x="48.75" y="39.2">S</text><rect x="56" y="31" width="10.5" height="10.5" rx="2" fill="#f4efe4"/><text x="61.25" y="39.2">E</text><rect x="68.5" y="31" width="10.5" height="10.5" rx="2" fill="#f4efe4"/><text x="73.75" y="39.2">A</text></g></svg>Ocean</button>
       </div>
+    </div>
+    <div class="panel" id="tilepanel" hidden>
+      <h2>Letter tiles</h2>
+      <div class="themes tpick" id="tilepick" role="radiogroup" aria-label="Letter tiles"></div>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
@@ -470,7 +491,7 @@ function Engine(seats,emit){
       else{if(E.turn===k)nextTurn();E.last={k,a:'left'}}
       logMove()}
     emit()};
-  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,bot:s.bot||null,score:E.scores[k],count:E.racks[k].length,gone:!!s.gone})),
+  E.pub=()=>({seats:seats.map((s,k)=>({name:s.name,av:s.av,nc:s.nc,tl:s.tl||0,bot:s.bot||null,score:E.scores[k],count:E.racks[k].length,gone:!!s.gone})),
     board:E.board.map(c=>c?[c.l,c.b,c.o]:0),turn:E.turn,bag:E.bag.length,over:E.over,winner:E.winner,adj:E.adj,last:E.last,hist:E.hist||[],round:E.round});
   E.handOf=k=>({rack:E.racks[k].slice()});
   return E}
@@ -569,7 +590,7 @@ for(const b of $('botlvl').querySelectorAll('button'))b.onclick=()=>{botLvl=b.da
 paintBotLvl();
 async function startBot(){
   saveName();const p=window.Acct&&Acct.profile;
-  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null},{name:LV[botLvl]+' bot',bot:botLvl}];
+  const seats=[{name:myName,av:p?p.av:null,nc:p?p.nc:null,tl:myTiles()},{name:LV[botLvl]+' bot',bot:botLvl}];
   G={mode:'bots',me:0,lvl:botLvl};showGame();$('status').textContent='Loading words…';
   try{await dictReady;await loadLevels()}catch(e){$('status').textContent='Could not load the word list. Check your connection.';return}
   if(!G||G.mode!=='bots')return;
@@ -591,16 +612,29 @@ let V=null,H={rack:[]};
 let rackOrder=[];          // [{id,l}] my tiles in the order I've arranged them
 const pend=new Map();      // square -> {id,l (the letter shown),b}
 let sel=null,swapMode=false,swapSel=new Set(),errMsg='',errT=0,tid=1;
-let theme=store.get('ws-theme')==='midnight'?'midnight':'wood';
-function paintTheme(){$('wsb').classList.toggle('midnight',theme==='midnight');$('rack').classList.toggle('mid',theme==='midnight');
-  for(const k of ['wood','midnight'])$('th'+k).setAttribute('aria-checked',theme===k?'true':'false')}
-for(const k of ['wood','midnight'])$('th'+k).onclick=()=>{theme=k;store.set('ws-theme',k);paintTheme();render()};
+// boards and letter tiles: only Wood and Classic are free; the rest come with achievements (UNLOCK in /ach.js), and only unlocked ones are shown
+const THEMES=['wood','midnight','ocean'],TLOOK=['Classic','Gold','Marble'];
+const hasIt=(kind,k)=>k==='wood'||k===0||!!(window.ACH&&ACH.UNLOCK[kind]&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK[kind][k]]);
+let themeSaved=store.get('ws-theme')||'wood',tileSaved=+store.get('ws-tiles')||0,theme='wood';
+const myTheme=()=>THEMES.includes(themeSaved)&&hasIt('board',themeSaved)?themeSaved:'wood',myTiles=()=>TLOOK[tileSaved]&&hasIt('wtile',tileSaved)?tileSaved:0;
+// a player's tiles: each seat carries its look (tl) with the table, so everyone sees everyone's
+const lookOf=k=>{const n=V&&V.seats&&V.seats[k]?+V.seats[k].tl||0:0;return n===1||n===2?' k'+n:''};
+function paintTheme(){theme=myTheme();$('wsb').classList.toggle('midnight',theme==='midnight');$('wsb').classList.toggle('ocean',theme==='ocean');$('rack').classList.toggle('mid',theme==='midnight');
+  let n=0;for(const k of THEMES){const b=$('th'+k);b.hidden=!hasIt('board',k);if(!b.hidden)n++;b.setAttribute('aria-checked',theme===k?'true':'false')}$('boardpanel').hidden=n<2;
+  const t=myTiles(),have=TLOOK.map((x,i)=>i).filter(i=>hasIt('wtile',i));$('tilepanel').hidden=have.length<2;
+  $('tilepick').innerHTML=have.map(i=>`<button class="theme" type="button" role="radio" data-i="${i}" aria-checked="${i===t}"><span class="rt${i?' k'+i:''}"><b>S</b><i>1</i></span>${TLOOK[i]}</button>`).join('')}
+for(const k of THEMES)$('th'+k).onclick=()=>{themeSaved=k;store.set('ws-theme',k);paintTheme();render()};
+$('tilepick').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;tileSaved=+b.dataset.i;store.set('ws-tiles',tileSaved);paintTheme();const n=$('tilepick').querySelector(`[data-i="${tileSaved}"]`);if(n)n.focus()};
 paintTheme();
+// for achievements: your own moves (they're all in the move list) and your final score
+function reach(k,v){if(!window.Acct||!G)return;const r=G.rep||(G.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('ws',k,v)}
+function feats(){if(!G||!V)return;for(const l of V.hist||[])if(l.k===G.me&&l.a==='play'){if(l.score>=30)reach('move',l.score);if(l.bingo)reach('seven',1);if(l.words.length>2)reach('words',l.words.length);if(l.words.some(w=>/[QZXJ]/.test(w)))reach('rare',1)}
+  if(V.over&&V.seats[G.me]&&V.seats[G.me].score>=300)reach('total',V.seats[G.me].score)}
 // the grid's squares are made once
 $('grid').innerHTML=Array.from({length:225},(_,i)=>`<div class="sq ${PREM[i]}" data-i="${i}">${PREM[i]?`<span class="lbl">${LBL[PREM[i]]}</span>`:''}</div>`).join('');
 const SQ=[...$('grid').children];
 function tileHTML(l,b,cls){return `<span class="tile ${cls}${b?' blank':''}"><b>${l}</b>${b?'':`<i>${VAL[l]}</i>`}</span>`}
-function myColor(){return 'o'+(G?Math.max(0,G.me)%4:0)}
+function myColor(){return 'o'+(G?Math.max(0,G.me)%4:0)+(G?lookOf(G.me):'')}
 function show(pub,hand){V=pub;if(hand)H=hand;reconcile();render()}
 // keep my arrangement when the rack changes, and drop placed tiles that are no longer mine or whose square was taken
 function reconcile(){
@@ -616,7 +650,7 @@ function pendTiles(){return [...pend].map(([i,t])=>({i,l:t.l,b:t.b}))}
 let renderLater=false;
 function render(){
   if(drag){renderLater=true;return}
-  if(!G||!V)return;const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over;
+  if(!G||!V)return;feats();const me=G.me,n=V.seats.length,myTurn=V.turn===me&&!V.over;
   // scores
   $('scores').innerHTML=V.seats.map((s,k)=>{const av=s.av!=null&&window.Acct?Acct.avatar(s.av,30):esc((s.bot?s.bot[0]:s.name[0]||'?').toUpperCase());
     const sw=theme==='midnight'?`style="border-color:${['#2bb7c9','#e5484d','#f5c542','#2fbf71'][k%4]}"`:'';
@@ -627,7 +661,7 @@ function render(){
   const prev=evalPreview();
   const bad=new Set();if(prev&&prev.bad)for(const [i] of pend)bad.add(i);
   for(let i=0;i<225;i++){const c=V.board[i],sq=SQ[i],p=pend.get(i);
-    const html=c?tileHTML(c[0],c[1],'o'+(c[2]%4)+(last&&last.has(i)?' new':'')):p?tileHTML(p.l,p.b,myColor()+(bad.has(i)?' bad':' pend')):(PREM[i]?`<span class="lbl">${LBL[PREM[i]]}</span>`:'');
+    const html=c?tileHTML(c[0],c[1],'o'+(c[2]%4)+lookOf(c[2])+(last&&last.has(i)?' new':'')):p?tileHTML(p.l,p.b,myColor()+(bad.has(i)?' bad':' pend')):(PREM[i]?`<span class="lbl">${LBL[PREM[i]]}</span>`:'');
     if(sq._h!==html){sq.innerHTML=html;sq._h=html}}
   // rack
   $('rack').innerHTML=rackOrder.filter(t=>![...pend.values()].some(x=>x.id===t.id)).map(t=>`<button class="rt ${myColor()}${t.id===sel?' sel':''}${swapSel.has(t.id)?' mark':''}" type="button" data-id="${t.id}"><b>${t.l==='?'?'':t.l}</b>${t.l==='?'?'':`<i>${VAL[t.l]}</i>`}</button>`).join('');
@@ -912,14 +946,16 @@ function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false
   t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer);clearInterval(t.fast)};
   return t}
 async function beginOnline(j){
-  G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();
+  G={mode:j.host?'host':'guest',me:j.seat,tid:j.tid};G.link=netLink(j.tid);showGame();if(!j.host&&myTiles())G.link.send({to:0,m:{t:'look',tl:myTiles()}});
   if(window.Rejoin)Rejoin.track({game:'ws',page:location.pathname,title:'Wordsea',mid:j.tid,pid:PID,seat:j.seat,oppName:(j.players.find((p,k)=>k!==j.seat)||{}).name||'your friends',myName,grace:GRACE});
   $('status').textContent=j.host?'Loading words…':'Dealing…';
   if(j.host){const gg=G;try{await dictReady}catch(e){$('status').textContent='Could not load the word list.';return}if(G!==gg)return;
-    const seats=j.players.map(p=>({name:p.name,av:p.av,nc:p.nc}));
+    const seats=j.players.map((p,k)=>({name:p.name,av:p.av,nc:p.nc,tl:k===j.seat?myTiles():(G.looks||{})[k]||0}));
     G.E=Engine(seats,()=>onEngine());G.E.newRound()}}
 function onNet(e){if(!G)return;const m=e.m||{};
   if(G.mode==='host'){
+    // a player's letter tiles; it can arrive while the word list is still loading
+    if(m.t==='look'){const tl=m.tl===1||m.tl===2?m.tl:0;(G.looks=G.looks||{})[e.from]=tl;if(G.E&&G.E.seats[e.from]){G.E.seats[e.from].tl=tl;onEngine(true)}return}
     if(!G.E)return;
     if(m.t==='act'&&e.from>0&&G.E.seats[e.from]&&!G.E.seats[e.from].gone){const r=G.E.act(e.from,m.a);if(r&&r.err)G.link.send({to:e.from,m:{t:'err',e:r.err}})}
     else if(m.t==='left'&&e.from>0)G.E.drop(e.from);
@@ -970,7 +1006,7 @@ const _onEngine=onEngine;onEngine=function(r){_onEngine(r);wsSave();botSaveNow()
 // ---------- how to play ----------
 $('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
 $('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
-if(window.Acct)Acct.on(()=>{if(G&&V)render()});
+if(window.Acct)Acct.on(()=>{paintTheme();if(G&&V)render()});
 // test hook (local only)
 if(/[?&]wstest=1/.test(location.search))window.__ws={refresh:()=>onEngine(true),evaluate,genMoves,botChoose,Engine,dictReady,isWord,get G(){return G},get V(){return V},get H(){return H},get Z(){return Z},defineWords,tierOf,loadLevels,PREM,BAG};
 })();
