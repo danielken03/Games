@@ -198,7 +198,14 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 /* achievements */
 .achhead{position:sticky;top:0;z-index:2;margin:-22px -22px 0;padding:20px 22px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
 #achwho{margin-top:4px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}#achwho .acct-av{width:28px;height:28px}#achwho .cnt{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-#achlist{display:grid;gap:26px}#achlist h4{margin:0 0 12px;font-family:var(--display);font-size:1.15rem}
+#dlg-ach{margin-top:24px}/* stays put when a category opens */
+#achlist{display:grid;gap:10px}
+.achcat{border:1px solid var(--line2);border-radius:16px;background:var(--surface2)}
+.achcat summary{display:flex;align-items:center;gap:12px;padding:14px 16px;cursor:pointer;list-style:none;border-radius:16px;-webkit-tap-highlight-color:transparent}
+.achcat summary::-webkit-details-marker{display:none}.achcat summary:focus-visible{outline:3px solid var(--accent);outline-offset:-3px}
+.achcat summary b{font-family:var(--display);font-size:1.15rem}.achcat .cnt{margin-left:auto;color:var(--muted);font-weight:600;font-variant-numeric:tabular-nums}
+.achcat summary svg{width:20px;height:20px;flex:none;color:var(--muted);transition:transform .2s}.achcat[open] summary svg{transform:rotate(180deg)}
+.achcat .achs{padding:8px 12px 18px!important}
 .achs{list-style:none!important;margin:0!important;padding:0!important;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:18px 10px}
 .achs li{display:flex;flex-direction:column;align-items:center;gap:7px;text-align:center;font-size:.85rem;font-weight:600;line-height:1.25;color:var(--ink)}
 .achs img{width:72px;height:72px}.achs li.off{color:var(--muted)}.achs li.off img{filter:grayscale(1);opacity:.32}
@@ -840,7 +847,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.2.1</span></p>
+  <p class="ver">Version <span class="notr">1.2.2</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1307,11 +1314,11 @@ function paintStats(S,E,N,el,playedOnly){S=S||Acct.stats||{};E=E||Acct.elo||{};N
     out.push(`<p style="font-size:.85rem">${esc(tr('Not played yet: {0}')).replace('{0}','<span class="notr">'+esc(unplayed.map(tr).join(zh?'、':', '))+'</span>')}</p>`)}
   el.innerHTML=out.join('')}
 // ---------- achievements ----------
-// who: a friend {name, av, nc, ach}, or nothing for your own. Just the category and the names (owner's request); not earned yet = grey
-const achCount=a=>ACH.LIST.filter(x=>(a||{})[x.id]).length+' / '+ACH.LIST.length;
+// who: a friend {name, av, nc, ach}, or nothing for your own. Each category is a drop-down, closed at first (owner's request). Just the category and the names (owner's request); not earned yet = grey
+const achCount=(a,c)=>{const L=ACH.LIST.filter(x=>!c||x.cat===c);return L.filter(x=>(a||{})[x.id]).length+'/'+L.length};
 function openAch(who){const p=who||Acct.profile,got=(p&&p.ach)||{},cats=[...new Set(ACH.LIST.map(a=>a.cat))];
   $('achwho').innerHTML=p?`${Acct.avatar(p.av,28)}<span class="notr" style="${Acct.nameCss(p)}">${esc(p.name)}</span><span class="cnt notr">${achCount(got)}</span>`:'<span>Sign in to earn achievements.</span>';
-  $('achlist').innerHTML=cats.map(c=>`<section><h4>${esc(c)}</h4><ul class="achs">`+ACH.LIST.filter(a=>a.cat===c).map(a=>`<li${got[a.id]?'':' class="off"'}><img src="/badge.svg" alt="${got[a.id]?'Earned':'Not earned yet'}"><span>${esc(a.name)}</span></li>`).join('')+'</ul></section>').join('');
+  $('achlist').innerHTML=cats.map(c=>`<details class="achcat"><summary><b>${esc(c)}</b><span class="cnt notr">${achCount(got,c)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><ul class="achs">`+ACH.LIST.filter(a=>a.cat===c).map(a=>`<li${got[a.id]?'':' class="off"'}><img src="/badge.svg" alt="${got[a.id]?'Earned':'Not earned yet'}"><span>${esc(a.name)}</span></li>`).join('')+'</ul></details>').join('');
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   openDialog('dlg-ach');$('dlg-ach').scrollTop=0}
 $('drawerach').onclick=()=>openAch();$('asach').onclick=()=>openAch();
