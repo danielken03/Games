@@ -3,7 +3,7 @@
 // To add one: a line in LIST. Its name also needs a line in i18n/zh.js. What it unlocks goes in UNLOCK below. An id is saved on accounts, so never change or reuse one.
 //   need: [count, at least]  counts: played, unique, online (from account stats), friends, best, push,
 //         or a field of the account's stats, like 'hue:best_streak',
-//         or a pattern: all the fields that match it, added up
+//         or a pattern: all the fields that match it, added up (or the highest, with 'max' at the end)
 //   once: true               something that happens once; the server or page reports it
 (function (root) {
   const LIST = [
@@ -43,7 +43,16 @@
     { id: 'gl8192', cat: 'Gloop Gloop', name: 'Get an 8192 gloop', need: ['gloop:best_gloop', 8192] },
     { id: 'gl16384', cat: 'Gloop Gloop', name: 'Get a 16384 gloop', need: ['gloop:best_gloop', 16384] },
     { id: 'gl32768', cat: 'Gloop Gloop', name: 'Get a 32768 gloop', need: ['gloop:best_gloop', 32768] },
-    { id: 'glh5000', cat: 'Gloop Gloop', name: 'Get a 5000+ gloop in Hard difficulty', need: ['gloop:best_hard_gloop', 5000] }
+    { id: 'glh5000', cat: 'Gloop Gloop', name: 'Get a 5000+ gloop in Hard difficulty', need: ['gloop:best_hard_gloop', 5000] },
+    // High Five Dice (highfive/index.html, report(): five = rolled five of a kind, left = 63+ in Ones to Sixes, right = the High Five bonus)
+    { id: 'hf5', cat: 'High Five Dice', name: 'Play 5 games', need: [/^hf:(solo:p|online:[wld])$/, 5] },
+    { id: 'hf10', cat: 'High Five Dice', name: 'Play 10 games', need: [/^hf:(solo:p|online:[wld])$/, 10] },
+    { id: 'hf25', cat: 'High Five Dice', name: 'Play 25 games', need: [/^hf:(solo:p|online:[wld])$/, 25] },
+    { id: 'hfwin', cat: 'High Five Dice', name: 'Win a game online', need: ['hf:online:w', 1] },
+    { id: 'hffive', cat: 'High Five Dice', name: 'Get a Five in a Row', need: ['hf:best_five', 1] },
+    { id: 'hfleft', cat: 'High Five Dice', name: 'Get a left column bonus', need: ['hf:best_left', 63] },
+    { id: 'hfright', cat: 'High Five Dice', name: 'Get a right column bonus', need: ['hf:best_right', 100] },
+    { id: 'hf250', cat: 'High Five Dice', name: 'Get a score of 250+ in any game', need: [/^hf:best_(normal|plus)$/, 250, 'max'] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -53,7 +62,8 @@
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
     nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000' },
-    nf: { 1: 'hue25', 2: 'glwin25' }
+    nf: { 1: 'hue25', 2: 'glwin25' },
+    dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' }   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.

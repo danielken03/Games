@@ -1786,4 +1786,11 @@ window.LANG_DICT={
 "Bronze":"古铜色",
 "Pastel":"粉彩",
 "Gloop {0}":"Gloop {0}",
+"Play 5 games":"玩 5 局游戏",
+"Win a game online":"赢一局在线游戏",
+"Get a Five in a Row":"掷出五个相同",
+"Get a left column bonus":"获得左列奖励分",
+"Get a right column bonus":"获得右列奖励分",
+"Get a score of 250+ in any game":"任意一局得分 250+",
+"Holographic dice":"全息骰子",
 };

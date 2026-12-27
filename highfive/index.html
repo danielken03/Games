@@ -118,7 +118,7 @@ div.cell{border:1px dashed var(--line2);font-weight:500}
 .status{text-align:center;font-family:var(--display);font-weight:800;font-size:1.25rem;margin:10px 0 0;min-height:1.3em}
 .status.win{color:var(--online)}.status.lose{color:var(--danger)}
 /* menu extras */
-.sets{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+.sets{display:grid;grid-template-columns:repeat(5,1fr);gap:6px}
 .sets button{border:0;background:none;padding:6px;border-radius:14px;outline-offset:0}
 .sets button[aria-checked="true"]{box-shadow:0 0 0 3px var(--accent)}
 .sets i{display:block;aspect-ratio:1;border-radius:14%;background:center/600% 100% no-repeat}
@@ -154,6 +154,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -187,13 +188,14 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <button class="btn ghost" id="lbbtn" type="button">Leaderboard</button>
       <p class="hint" id="bestline" hidden></p>
     </div>
-    <div class="panel">
+    <div class="panel" id="dicepanel" hidden>
       <h2>Dice</h2>
       <div class="sets" id="sets" role="radiogroup" aria-label="Dice">
         <button type="button" role="radio" aria-label="White dice"><i></i></button>
         <button type="button" role="radio" aria-label="Red dice"><i></i></button>
         <button type="button" role="radio" aria-label="Wood dice"><i></i></button>
         <button type="button" role="radio" aria-label="Galaxy dice"><i></i></button>
+        <button type="button" role="radio" aria-label="Holographic dice"><i></i></button>
       </div>
     </div>
     <div class="panel">
@@ -308,16 +310,22 @@ for(const k in MODEN)$('mode'+k).onclick=()=>{kind=k;LS.set('hf-mode',k);paintMo
 paintMode();if(window.Acct&&Acct.on)Acct.on(paintMode);
 $('lbbtn').onclick=()=>TimesLB.open('hf',kind);
 
-// ---------- dice looks: the four sets from the Android app (dice1.webp to dice4.webp, faces 1 to 6 side by side) ----------
-let look=+LS.get('hf-dice');if(!(look>=1&&look<=4))look=1;
+// ---------- dice looks: the four sets from the Android app and the holographic one (dice1.webp to dice5.webp, faces 1 to 6
+// side by side). Only white is free; the rest come with achievements (UNLOCK.dice in /ach.js) and aren't shown until then ----------
+const SETS=5;let look=+LS.get('hf-dice');if(!(look>=1&&look<=SETS))look=1;
+const hasSet=n=>n===1||!!(window.ACH&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.dice[n]]);
+const myLook=()=>hasSet(look)?look:1;
 const setBtns=[...$('sets').children];
 const face=v=>(v-1)*20+'% 0';
 setBtns.forEach((b,i)=>{b.firstChild.style.backgroundImage=`url(/highfive/dice${i+1}.webp)`;b.firstChild.style.backgroundPosition=face(5);
   b.onclick=()=>{look=i+1;LS.set('hf-dice',look);paintLook()}});
 $('dice').innerHTML='<button type="button" class="die"></button>'.repeat(5);
 const dieEls=[...$('dice').children];
-function paintLook(){setBtns.forEach((b,i)=>b.setAttribute('aria-checked',i+1===look?'true':'false'));for(const d of dieEls)d.style.backgroundImage=`url(/highfive/dice${look}.webp)`}
-paintLook();
+let shownSet=0;
+function showSet(n){if(n===shownSet)return;shownSet=n;for(const d of dieEls)d.style.backgroundImage=`url(/highfive/dice${n}.webp)`}
+function paintLook(){const m=myLook();setBtns.forEach((b,i)=>{b.hidden=!hasSet(i+1);b.setAttribute('aria-checked',i+1===m?'true':'false')});$('dicepanel').hidden=!setBtns.some((b,i)=>i&&!b.hidden);if(!g)showSet(m)}
+// whose dice are on the table: online, everyone sees the set of the player who is rolling
+const setOf=k=>g.mode!=='net'||k===g.me?myLook():(g.seats[k]&&g.seats[k].look)||1;
 
 // ---------- private room size: 2 to 4 seats ----------
 let roomSeats=4;try{roomSeats=+localStorage.getItem('hf-roomseats')||4}catch(e){}if(!(roomSeats>=2&&roomSeats<=4))roomSeats=4;
@@ -361,6 +369,7 @@ const open=c=>c.s.filter(v=>v===null).length;
 // Online, nobody's page is in charge: every page applies the same messages in the order the server's log has
 // them, your own included (your roll starts spinning at once and settles when it comes back).
 let g=null;
+paintLook();if(window.Acct&&Acct.on)Acct.on(paintLook);
 const TURN=(location.hostname==='localhost'&&+LS.get('hf-test-turn'))||60000;
 let V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};   // what's on screen
 const live=k=>g.seats[k]&&!g.seats[k].gone;
@@ -382,6 +391,11 @@ function toMenu(){V.anim=null;$('game').hidden=true;$('lobby').hidden=true;$('me
 function applyRoll(d,held){const T=g.T,c=g.cards[T.seat];
   T.dice=T.dice.map((v,i)=>held[i]?v:d[i]);T.r++;if(T.u<3)T.u++;else c.x--;
   if(!T.five&&isFive(T.dice)&&c.s[FIVE]===50){c.b+=100;T.five=T.r}}
+// for achievements: a five of a kind, the left column's bonus (63 or more) and the right column's (100 each)
+function report(c,five){if(!window.Acct)return;const r=g.rep||(g.rep={}),up=c.s.slice(0,6).reduce((a,v)=>a+(v||0),0);
+  if(five&&!r.f){r.f=1;Acct.best('hf','five',1)}
+  if(up>=63&&!r.l){r.l=1;Acct.best('hf','left',up)}
+  if(c.b>=100&&r.b!==c.b){r.b=c.b;Acct.best('hf','right',c.b)}}
 // the turn's score goes on the card. High Five +: free rolls not used are saved.
 function applyScore(i){const T=g.T,c=g.cards[T.seat],v=value(T.dice,i,c);c.s[i]=v;if(g.kind==='plus'&&T.r&&T.u<3)c.x+=3-T.u;return v}
 
@@ -396,13 +410,14 @@ function step(a){if(V.anim!==a||!g||!g.T){clearInterval(V.timer);return}
     else{left++;el.style.backgroundPosition=face(rnd())}});
   if(!left)landed()}
 function landed(){clearInterval(V.timer);V.anim=null;const T=g.T,c=g.cards[T.seat];V.vals=NAMES.map((n,i)=>value(T.dice,i,c));
+  if(T.seat===g.me)report(c,isFive(T.dice));
   if(isFive(T.dice)){blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130)}
   render()}
 
 $('roll').onclick=()=>{if(!g||!g.T||V.anim||g.ended)return;const T=g.T;
   if(g.mode==='solo'){
     if(soloDone()){startSolo(g.kind);return}
-    if(T.pick>=0){applyScore(T.pick);g.T=newTurn(0,T.dice)}
+    if(T.pick>=0){applyScore(T.pick);report(g.cards[0]);g.T=newTurn(0,T.dice)}
     else if(!canRoll()||T.held.every(Boolean))return;
     const h=g.T.held.slice();applyRoll([rnd(),rnd(),rnd(),rnd(),rnd()],h);spin(h,true);render();return}
   if(!myTurn()||timeUp()||T.sent)return;V.peek=null;V.hold=null;
@@ -427,7 +442,7 @@ function saveScore(v){if(g.saved===v)return;g.saved=v;const k=g.kind,gg=g,old=be
   say(v>old?'New best score!':'');
   if(window.Acct){Acct.best('hf',k,v);
     if(window.TimesLB&&Acct.profile)TimesLB.submit('hf',k,v).then(r=>{if(r&&r.rank)say(r.best===v?`#${r.rank} on the leaderboard!`:`Your best stays #${r.rank} on the leaderboard.`)})}}
-function soloOver(){if(window.Acct&&!g.counted){g.counted=true;Acct.record('hf','solo','p')}saveScore(total(pickedCard()))}
+function soloOver(){if(window.Acct&&!g.counted){g.counted=true;Acct.record('hf','solo','p')}report(pickedCard());saveScore(total(pickedCard()))}
 
 // ---------- drawing ----------
 const cellHTML=i=>`<button type="button" class="cell" data-i="${i}"><span>${NAMES[i]}</span><b>0</b></button>`;
@@ -451,6 +466,7 @@ function render(){if(!g)return;
   // extra rolls (High Five +)
   $('extra').hidden=g.kind!=='plus';put($('extra'),'Extra Rolls: '+c.x);$('extra').classList.toggle('some',c.x>0);
   // dice
+  showSet(setOf(V.hold?V.hold.seat:T?T.seat:g.me));
   if(T){const d=V.hold?V.hold.dice:T.dice;dieEls.forEach((el,i)=>{const held=!V.hold&&(V.anim?V.anim.held[i]:T.held[i]);el.classList.toggle('held',held);el.classList.toggle('rolling',!!V.anim&&!V.hold&&!V.anim.held[i]&&!V.anim.shown[i]);
     if(!V.anim||V.anim.held[i])el.style.backgroundPosition=face(d[i]);
     el.setAttribute('aria-label',(V.anim?'Die':'Die: '+d[i]));el.setAttribute('aria-pressed',held?'true':'false')})}
@@ -529,7 +545,7 @@ $('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').cl
 
 
 // ---------- online: playing ----------
-// Messages: cfg {p} from seat 0 (the host's mode), roll {n,k,d,h}, end {n,c}, to {n,d} (time's up: score the best open
+// Messages: look {l} (each player's dice set, sent once at the start), cfg {p} from seat 0 (the host's mode), roll {n,k,d,h}, end {n,c}, to {n,d} (time's up: score the best open
 // box, using d if the player never rolled), again {r}, drop {k}, and the server's left. n is the turn number and k the
 // roll within it, so a repeated or late message does nothing.
 // t.cur is how far into the table's message log this page has handled; it's saved with the game so a
@@ -549,7 +565,7 @@ function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false
 
 function beginOnline(j,k){V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};shownBar='';
   g={mode:'net',kind:null,quick:j.kind==='quick'?k:null,tid:j.tid,me:j.seat,seats:j.players.map(p=>({name:p.name,av:p.av,nc:p.nc})),cards:[],T:null,tn:0,round:1,wins:j.players.map(()=>0),again:[],drops:{},note:''};
-  g.link=netLink(j.tid,0);if(j.seat===0)g.link.send({m:{t:'cfg',p:k==='plus'?1:0}});
+  g.link=netLink(j.tid,0);g.link.send({m:{t:'look',l:myLook()}});if(j.seat===0)g.link.send({m:{t:'cfg',p:k==='plus'?1:0}});
   showGame();render();rjTrack();blip(660,.12,'triangle')}
 function setKind(k){if(g.kind)return;g.kind=g.quick||k;newRound()}
 // the first player moves round the table each round
@@ -558,6 +574,7 @@ function newRound(){const n=g.seats.length;g.cards=g.seats.map(newCard);g.over=f
 $('again').onclick=()=>{if(!g||!g.over||g.ended||g.asked)return;g.asked=true;g.link.send({m:{t:'again',r:g.round}});g.link.tick();render()};
 function onNet(e){if(!g||g.mode!=='net'||g.ended)return;const m=e.m||{},k=e.from,T=g.T;
   if(m.t==='cfg'){if(k===0)setKind(m.p?'plus':'normal');return}
+  if(m.t==='look'){if(g.seats[k]&&Number.isInteger(m.l)&&m.l>=1&&m.l<=SETS){g.seats[k].look=m.l;new Image().src=`/highfive/dice${m.l}.webp`;render()}return}
   if(m.t==='left'){if(k!==g.me)drop(k,'left');return}
   if(m.t==='drop'){if(!Number.isInteger(m.k))return;if(m.k===g.me)ended('You were away too long and are out of this game.');else drop(m.k,'away');return}
   if(m.t==='again'){if(g.over&&m.r===g.round){g.again[k]=true;checkAgain()}return}
@@ -573,7 +590,7 @@ function onNet(e){if(!g||g.mode!=='net'||g.ended)return;const m=e.m||{},k=e.from
     // the box worth the most; if nothing scores, the first open one
     let best=-1,bv=-1;g.cards[T.seat].s.forEach((v,i)=>{if(v===null){const x=value(T.dice,i,g.cards[T.seat]);if(x>bv){bv=x;best=i}}});
     score(best,true)}}
-function score(i,late){const T=g.T,k=T.seat,v=applyScore(i),who=k===g.me?'You':g.seats[k].name;
+function score(i,late){const T=g.T,k=T.seat,v=applyScore(i);if(k===g.me)report(g.cards[k]);const who=k===g.me?'You':g.seats[k].name;
   g.note=(late?"Time's up! ":'')+who+': '+NAMES[i]+' '+v;clearInterval(V.timer);V.anim=null;
   // leave the finished card up for a moment so everyone sees what was scored
   if(V.peek==null){const h=V.hold={seat:k,dice:T.dice.slice()};setTimeout(()=>{if(V.hold===h){V.hold=null;render()}},1500)}
@@ -642,7 +659,7 @@ addEventListener('pageshow',e=>{if(e.persisted&&soloLeft){soloLeft=false;if(g&&g
 
 // ---------- rejoin (see /rejoin.js) ----------
 // Online, the whole game is saved with how far into the message log this page has read and anything not yet sent.
-const KEEP=['kind','quick','me','seats','cards','T','tn','round','wins','first','over','winner','alone','again','asked','lastRec','note','msg','saved'];
+const KEEP=['rep','kind','quick','me','seats','cards','T','tn','round','wins','first','over','winner','alone','again','asked','lastRec','note','msg','saved'];
 function snap(){const s={v:1};for(const k of KEEP)s[k]=g[k];return JSON.parse(JSON.stringify(s))}
 function unsnap(s){for(const k of KEEP)g[k]=s[k];const T=g.T;V={vals:Array(13).fill(0),anim:null,peek:null,hold:null};
   if(T){delete T.sent;delete T.late;if(T.r)V.vals=NAMES.map((n,i)=>value(T.dice,i,g.cards[T.seat]))}render()}
