@@ -58,12 +58,22 @@
     { id: 'cu25', cat: 'Curling', name: 'Play 25 games', need: [/^curl:(online|bot_\w+):[wld]$/, 25] },
     { id: 'cuwin', cat: 'Curling', name: 'Win a game online', need: ['curl:online:w', 1] },
     { id: 'cuwin10', cat: 'Curling', name: 'Win 10 online games', need: ['curl:online:w', 10] },
-    { id: 'cuhard', cat: 'Curling', name: 'Beat a Hard bot', need: ['curl:bot_hard:w', 1] },
+    { id: 'cuhard', cat: 'Curling', name: 'Beat a hard bot', need: ['curl:bot_hard:w', 1] },
     { id: 'cuextra', cat: 'Curling', name: 'Win in an extra end', need: ['curl:best_extra', 1] },
     { id: 'cudouble', cat: 'Curling', name: 'Knock out 2 stones with one throw', need: ['curl:best_out', 2] },
     { id: 'cubutton', cat: 'Curling', name: 'Land a stone on the button', need: ['curl:best_button', 1] },
     { id: 'cu3', cat: 'Curling', name: 'Score 3+ in one end', need: ['curl:best_end', 3] },
-    { id: 'cu4', cat: 'Curling', name: 'Score 4 in one end', need: ['curl:best_end', 4] }
+    { id: 'cu4', cat: 'Curling', name: 'Score 4 in one end', need: ['curl:best_end', 4] },
+    // Sea Battle (battleship/index.html, wonAs(): the class won with, and 100 minus the misses in a win, so 39 misses = 61). Badges only until the owner's custom ships
+    { id: 'bs10', cat: 'Sea Battle', name: 'Play 10 games', need: [/^bs:(online|bot_\w+):[wld]$/, 10] },
+    { id: 'bs25', cat: 'Sea Battle', name: 'Play 25 games', need: [/^bs:(online|bot_\w+):[wld]$/, 25] },
+    { id: 'bshard', cat: 'Sea Battle', name: 'Beat a hard bot', need: ['bs:bot_hard:w', 1] },
+    { id: 'bsextreme', cat: 'Sea Battle', name: 'Beat an extreme bot', need: ['bs:bot_extreme:w', 1] },
+    { id: 'bsbomb', cat: 'Sea Battle', name: 'Win a game as bomber', need: ['bs:best_won_bomb', 1] },
+    { id: 'bsscout', cat: 'Sea Battle', name: 'Win a game as scout', need: ['bs:best_won_scout', 1] },
+    { id: 'bsgun', cat: 'Sea Battle', name: 'Win a game as gunner', need: ['bs:best_won_raid', 1] },
+    { id: 'bswin5', cat: 'Sea Battle', name: 'Win 5 online games', need: ['bs:online:w', 5] },
+    { id: 'bsmiss', cat: 'Sea Battle', name: 'Win a game with less than 40 misses', need: ['bs:best_clean', 61] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.

@@ -507,9 +507,13 @@ function onAttack(m){
   if(hitAgain(m.kind,res)){if(!res.sunk.length)toast(g.oppName+' hit you and fires again');return}
   if(!m.more){g.trans=true;const gg=g;setTimeout(()=>{if(g!==gg)return;g.trans=false;if(g.phase==='battle'&&g.turn==='opp')myTurn()},700)}}
 let toastT=null,toastUntil=0;function toast(t){$('substatus').textContent=t;clearTimeout(toastT);toastUntil=performance.now()+2000}
+// for achievements: the class you won with (Advanced), and how few misses it took (100 minus the misses, so higher is better)
+function wonAs(done){if(!window.Acct)return;if(g.game==='advanced'&&CLASSES[g.cls])Acct.best('bs','won_'+g.cls,1);
+  if(done)Acct.best('bs','clean',NC-g.k.know.filter(v=>v==='m').length)}
 function endRound(won){
   g.phase='over';g.turn=null;const st=$('status');
   if(window.Acct)Acct.record('bs',g.mode==='bot'?'bot_'+g.level:'online',won?'w':'l');
+  if(won)wonAs(true);
   if(won){g.wins.me++;st.textContent='You win!';st.className='status win';blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.25,'triangle',.08),130)}
   else{g.wins.opp++;st.textContent=(g.mode==='bot'?'The bot':g.oppName)+' wins';st.className='status lose';blip(200,.4,'sawtooth',.06)}
   $('substatus').textContent='';theirsEl.classList.remove('aim');
@@ -530,7 +534,7 @@ function onMessage(m){
   else if(m.t==='atk')onAttack(m);
   else if(m.t==='res')onResult(m);
   else if(m.t==='rematch'){g.oppRe=true;if(g.phase==='over'){if(g.myRe){g.round++;newRound()}else $('sub').textContent=g.oppName+' wants a rematch!'}}
-  else if(m.t==='leave'){g.oppLeft=true;if(g.phase!=='over'){if(window.Acct)Acct.oppLeft();g.wins.me++;g.phase='over';const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';
+  else if(m.t==='leave'){g.oppLeft=true;if(g.phase!=='over'){if(window.Acct)Acct.oppLeft();if(g.phase==='battle'||g.phase==='ending')wonAs(false);g.wins.me++;g.phase='over';const st=$('status');st.textContent=g.oppName+' left: you win';st.className='status win';
       $('placing').hidden=true;$('actions').hidden=false;$('powers').hidden=true}
     $('again').disabled=true;$('sub').textContent=g.oppName+' left.'}}
 // rejoin: saved between turns (not while a turn is changing hands or the round is ending); ships' hits are Sets
