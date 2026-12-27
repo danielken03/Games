@@ -169,6 +169,12 @@ A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||
 // Colours unlocked by achievements will be added after Rainbow (and to NC_UNLOCK in lib/fn/account.js).
 A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow','']];
 // colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
+// free colours and how to unlock the rest (the server checks; rules in lib/nc.js)
+A.NC_FREE=[0,1,3,4,5];
+A.ncHint=(i,p)=>{const c=(p&&p.ncp)||{played:0,wins:0},T=window.Lang&&Lang.t?Lang.t:x=>x;
+  if(i===2)return T('Play {0} games to unlock').replace('{0}',10)+(c.played?' ('+Math.min(c.played,10)+'/10)':'');
+  if(i===6)return T('Win {0} games to unlock').replace('{0}',10)+(c.wins?' ('+Math.min(c.wins,10)+'/10)':'');
+  return ''};
 A.ncOf=e=>{const n=e&&e.nc!=null?+e.nc:(e&&e.dev?7:0);return n===7?{rainbow:true}:{color:(A.NC[n]&&A.NC[n][1])||''}};
 A.ncStyle=e=>{const c=A.ncOf(e);return c.color&&c.color!==A.NC[0][1]?`color:${c.color}`:''};
 A.deleteAccount=async()=>{

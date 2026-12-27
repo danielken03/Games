@@ -1624,6 +1624,8 @@ window.LANG_DICT={
 "Name color":"名字颜色",
 "Orange":"橙色",
 "Rainbow":"彩虹",
+"Play {0} games to unlock":"玩 {0} 局即可解锁",
+"Win {0} games to unlock":"赢 {0} 局即可解锁",
 "Developer's 小公主":"开发者的小公主",
 "Let them use the 小公主 avatar":"允许对方使用小公主头像",
 "is inviting you to play":"邀请你一起玩",

@@ -191,6 +191,8 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .avx-chip{border:2px solid var(--line2);background:var(--bg);color:var(--ink);border-radius:999px;padding:6px 12px;font:600 .85rem inherit;cursor:pointer}
 .avx-chip[aria-checked="true"]{border-color:var(--accent);background:var(--surface2)}
 .avx-sw{width:32px;height:32px;border-radius:50%;padding:0;cursor:pointer;border:2px solid rgba(255,255,255,.18);box-shadow:inset 0 0 0 1px rgba(0,0,0,.25)}
+.avx-sw.lock{position:relative;opacity:.45;filter:saturate(.6)}.avx-sw.lock svg{position:absolute;inset:7px;width:14px;height:14px;fill:#191919}
+.avx-hint{display:block;min-height:1em;margin-top:4px;color:var(--muted);font-size:.8rem}
 .avx-sw[aria-checked="true"]{outline:3px solid var(--accent);outline-offset:2px}
 /* Save stays in reach while the choices scroll */
 .avx #susave{position:sticky;bottom:0;box-shadow:0 10px 0 4px var(--surface),0 -14px 14px -4px var(--surface)}
@@ -824,7 +826,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.6</span></p>
+  <p class="ver">Version <span class="notr">1.0.7</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -987,7 +989,7 @@ $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
 // The avatar shows in a bubble on top; each row (hairstyle, emotion, hair color, skin, background) redraws it.
 // Hair and skin are recoloured by account.js, so every combination comes from one picture per hairstyle and emotion.
 // avSp: 0 = builder avatar, or the developer's own avatars 99 (kenndoesdev logo) / 98 (the developer's picture)
-let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avSp=0,avShown=-1,avNc=0;
+let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avSp=0,avShown=-1,avNc=0,avHint='';
 // the username box shows the picked name colour (rainbow for the developer)
 function paintNameColor(){const c=Acct.ncOf({nc:avNc});$('suname').classList.toggle('ncrb',!!c.rainbow);$('suname').style.color=c.rainbow?'':c.color}
 const pickAv=()=>avSp||Acct.avEncode(avCfg);
@@ -1003,8 +1005,14 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const chips=(k,list,lbl)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}">${v[1]}</button>`).join('')+'</div></div>';
   const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`).join('')+'</div></div>';
   // name colour first, right under the username (owner's request, Dec 2026); Rainbow is the developer's alone
-  const ncs=Acct.NC.map((v,i)=>({n:v[0],col:v[1]||'linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)',i})).filter(v=>v.i<7||(v.i===7&&Acct.profile&&Acct.profile.dev));
-  let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+ncs.map(v=>`<button class="avx-sw" type="button" role="radio" data-nc="${v.i}" aria-checked="${avNc===v.i}" aria-label="${v.n}" title="${v.n}" style="background:${v.col}"></button>`).join('')+'</div></div>'
+  // free colours first, then the ones still locked (owner's choice, Dec 2026: unlock more by playing; rules in lib/nc.js)
+  const P=Acct.profile,ok=new Set((P&&P.ncok)||Acct.NC_FREE),dev=!!(P&&P.dev);if(P&&P.nc!=null)ok.add(+P.nc);
+  const ncs=Acct.NC.map((v,i)=>({n:v[0],col:v[1]||'linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)',i,lock:!ok.has(i)}))
+    .filter(v=>v.i<7||(v.i===7&&dev)).sort((a,b)=>a.lock-b.lock);
+  let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+ncs.map(v=>v.lock
+      ?`<button class="avx-sw lock" type="button" data-nclock="${v.i}" aria-label="${v.n}: ${esc(Acct.ncHint(v.i,P))}" title="${v.n}" style="background:${v.col}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M7 10V8a5 5 0 0 1 10 0v2h1v11H6V10zm2 0h6V8a3 3 0 0 0-6 0z"/></svg></button>`
+      :`<button class="avx-sw" type="button" role="radio" data-nc="${v.i}" aria-checked="${avNc===v.i}" aria-label="${v.n}" title="${v.n}" style="background:${v.col}"></button>`).join('')
+    +`</div><small class="avx-hint" id="nchint" aria-live="polite">${avHint?esc(avHint):''}</small></div>`
     +chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
     +sws('hc',X.HAIR.map(v=>({n:v[0],col:v[1]})),'Hair color',v=>v.n)
     +sws('sk',X.SKIN.map(v=>({col:`rgb(${v})`})),'Skin',(v,i)=>'Skin tone '+(i+1))
@@ -1018,7 +1026,8 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
     const sel=r.querySelector('[aria-checked="true"]');if(sel)r.scrollLeft=sel.offsetLeft-(r.clientWidth-sel.offsetWidth)/2});
   for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avSp=0;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`);if(f)f.focus()};
-  for(const b of $('avrows').querySelectorAll('[data-nc]'))b.onclick=()=>{avNc=+b.dataset.nc;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nc="${avNc}"]`);if(f)f.focus()};
+  for(const b of $('avrows').querySelectorAll('[data-nclock]'))b.onclick=()=>{avHint=Acct.NC[+b.dataset.nclock][0]+': '+Acct.ncHint(+b.dataset.nclock,Acct.profile);$('nchint').textContent=avHint};
+  for(const b of $('avrows').querySelectorAll('[data-nc]'))b.onclick=()=>{avHint='';avNc=+b.dataset.nc;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nc="${avNc}"]`);if(f)f.focus()};
   // tapping the chosen one again goes back to the builder avatar
   for(const b of $('avrows').querySelectorAll('[data-sp]'))b.onclick=()=>{const v=+b.dataset.sp;avSp=avSp===v?0:v;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-sp="${v}"]`);if(f)f.focus()}}
