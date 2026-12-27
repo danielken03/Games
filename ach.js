@@ -95,7 +95,19 @@
     { id: 'gowin10', cat: 'Mini Golf', name: 'Win 10 online games', need: ['golf:online:w', 10] },
     { id: 'gowin25', cat: 'Mini Golf', name: 'Win 25 online games', need: ['golf:online:w', 25] },
     { id: 'go9', cat: 'Mini Golf', name: 'Finish 9 holes under 18 strokes', need: ['golf:best_h9v2', 17, 'low'] },
-    { id: 'go18', cat: 'Mini Golf', name: 'Finish 18 holes under 36 strokes', need: ['golf:best_h18v2', 35, 'low'] }
+    { id: 'go18', cat: 'Mini Golf', name: 'Finish 18 holes under 36 strokes', need: ['golf:best_h18v2', 35, 'low'] },
+    // WordBox (wordbox/index.html, reach(): words found in a round, longest word, a word with Q, Z, X or J, points online; practice points are the practice bests)
+    { id: 'wb10', cat: 'WordBox', name: 'Play 10 games', need: [/^wb:(online:[wld]|solo:p)$/, 10] },
+    { id: 'wb25', cat: 'WordBox', name: 'Play 25 games', need: [/^wb:(online:[wld]|solo:p)$/, 25] },
+    { id: 'wbwin5', cat: 'WordBox', name: 'Win 5 online games', need: ['wb:online:w', 5] },
+    { id: 'wbwin10', cat: 'WordBox', name: 'Win 10 online games', need: ['wb:online:w', 10] },
+    { id: 'wbw10', cat: 'WordBox', name: 'Find 10 words in one game', need: ['wb:best_words', 10] },
+    { id: 'wbw25', cat: 'WordBox', name: 'Find 25 words in one game', need: ['wb:best_words', 25] },
+    { id: 'wb7', cat: 'WordBox', name: 'Get a 7 letter long word', need: ['wb:best_len', 7] },
+    { id: 'wb9', cat: 'WordBox', name: 'Get a 9 letter long word', need: ['wb:best_len', 9] },
+    { id: 'wbrare', cat: 'WordBox', name: 'Make a word with Q, Z, X, or J', need: ['wb:best_rare', 1] },
+    { id: 'wbs25', cat: 'WordBox', name: 'Score 25 points in one game', need: [/^wb:best_(p4|p5|total)$/, 25, 'max'] },
+    { id: 'wbs50', cat: 'WordBox', name: 'Score 50 points in one game', need: [/^wb:best_(p4|p5|total)$/, 50, 'max'] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -104,7 +116,7 @@
   const UNLOCK = {
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50' },
-    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9' },
     nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank' },
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
@@ -112,7 +124,8 @@
     felt: { blue: 'po25', red: 'po2', purple: 'po2', black: 'po4' },   // Pool tables; green is free
     cue: { 1: 'pocombo', 2: 'porun' },   // Pool cues: 0 wood (free), 1 silver, 2 gold
     ball: { 1: 'gowin10', 2: 'go9', 3: 'go9', 4: 'gowin25' },   // Mini Golf balls: 0 white (free), 1 purple, 2 red, 3 green, 4 gold
-    grass: { 1: 'go18' }                 // Mini Golf grass: 0 green (free), 1 gold
+    grass: { 1: 'go18' },                // Mini Golf grass: 0 green (free), 1 gold
+    tile: { 1: 'wb25', 2: 'wbwin10', 3: 'wbw25', 4: 'wb9', 5: 'wbs50' }   // WordBox tiles: 0 classic (free), 1 blue, 2 wood, 3 green, 4 gold, 5 black with neon letters
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy

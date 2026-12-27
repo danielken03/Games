@@ -155,6 +155,28 @@ html.offline .online-only{display:none}
 .cell.last{background:#ffbf3c}
 .cell.hide{color:transparent;background:#d9d2c3}
 .cell.hint{background:#9fe3b4;box-shadow:inset 0 -4px 0 #5fb57a}
+/* tile sets (only Classic is free). A picked letter always stands out from the rest of its set */
+.t1 .cell{background:#3d86dd;color:#fff;box-shadow:inset 0 -4px 0 #2561a8}
+.t2 .cell{background:#d3a56f url(/wordbox/wood.webp) 0 0/420% 420%;color:#3a2110;box-shadow:inset 0 -4px 0 rgba(94,55,22,.55)}
+.t2 .cell:nth-child(3n+2){background-position:45% 30%}.t2 .cell:nth-child(3n){background-position:90% 62%}.t2 .cell:nth-child(5n+1){background-position:20% 85%}.t2 .cell:nth-child(5n+3){background-position:70% 10%}
+.t3 .cell{background:#34a565;color:#fff;box-shadow:inset 0 -4px 0 #217a47}
+.t4 .cell{background:linear-gradient(145deg,#ffe99a,#f5c030 45%,#d99a14);color:#4a2f00;box-shadow:inset 0 -4px 0 #a87108,inset 0 1px 0 #fff3c4;position:relative;overflow:hidden}
+.t4 .cell::after{content:"";position:absolute;inset:-20% auto -20% 0;width:45%;background:linear-gradient(90deg,transparent,rgba(255,255,255,.85),transparent);transform:translateX(-160%) skewX(-18deg);animation:tshine 4.2s ease-in-out infinite}
+.t4 .cell:nth-child(3n+2)::after{animation-delay:.18s}.t4 .cell:nth-child(3n)::after{animation-delay:.36s}
+@keyframes tshine{0%,55%{transform:translateX(-160%) skewX(-18deg)}85%,100%{transform:translateX(330%) skewX(-18deg)}}
+@media (prefers-reduced-motion:reduce){.t4 .cell::after{animation:none}}
+.t5 .cell{--n:#ff4fd0;background:#0c0c10;color:var(--n);box-shadow:inset 0 0 0 2px color-mix(in srgb,var(--n) 55%,transparent);text-shadow:0 0 12px color-mix(in srgb,var(--n) 75%,transparent)}
+.t5 .cell:nth-child(3n+2){--n:#2be8ff}.t5 .cell:nth-child(3n){--n:#5dff4a}
+.t1 .cell.on,.t2 .cell.on,.t3 .cell.on{background:#ffd166;color:#2b2b2b;box-shadow:inset 0 -4px 0 #d9a83e}
+.t1 .cell.last,.t2 .cell.last,.t3 .cell.last{background:#ffbf3c}
+.t4 .cell.on{background:#fff;color:#2b2b2b;box-shadow:inset 0 -4px 0 #cfc4ae}.t4 .cell.last{background:#fff1c4}
+.t5 .cell.on{background:var(--n);color:#0c0c10;text-shadow:none}
+.grid[class*=" t"] .cell.hide{color:transparent;text-shadow:none}
+.t5 .cell.hide{box-shadow:inset 0 0 0 2px #2c2c36}
+.looks{display:grid;grid-template-columns:repeat(auto-fit,minmax(88px,1fr));gap:8px}
+.looks button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:9px 4px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;font-size:.82rem;cursor:pointer}
+.looks button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.looks .cell{width:46px;font-size:1.5rem;border-radius:10px}
 .trail{position:absolute;inset:10px;width:calc(100% - 20px);height:calc(100% - 20px);pointer-events:none;overflow:visible}
 .trail polyline{fill:none;stroke:rgba(229,72,77,.55);stroke-width:.13;stroke-linecap:round;stroke-linejoin:round}
 .count3{position:absolute;inset:0;display:grid;place-items:center;font-family:var(--display);font-weight:800;font-size:5rem;color:#fff;text-shadow:0 4px 20px rgba(0,0,0,.6);pointer-events:none}
@@ -200,6 +222,7 @@ main.wide{max-width:520px}
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
 <script src="/account.js"></script>
+<script src="/ach.js"></script>
 <script src="/howto.js"></script>
 <script src="/emote.js"></script>
 <script src="/rejoin.js"></script>
@@ -248,6 +271,10 @@ main.wide{max-width:520px}
         <button class="btn ghost" id="joinroom" type="button">Join room</button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
+    </div>
+    <div class="panel" id="tilepanel" hidden>
+      <h2>Letter tiles</h2>
+      <div class="looks" id="tilepick" role="radiogroup" aria-label="Letter tiles"></div>
     </div>
     <a class="back" href="/">← All games</a>
   </section>
@@ -430,6 +457,19 @@ $('roomminus').onclick=()=>{roomSeats=Math.max(2,roomSeats-1);store.set('wb-room
 $('roomplus').onclick=()=>{roomSeats=Math.min(4,roomSeats+1);store.set('wb-roomseats',roomSeats);paintMenu()};
 paintMenu();
 
+// ---------- tiles: only Classic is free; the rest come with achievements (UNLOCK in /ach.js), and only unlocked sets are shown. Each player sees their own ----------
+const TILES=['Classic','Blue','Wood','Green','Gold','Neon'];
+const tileOpen=i=>i===0||!!(window.ACH&&ACH.UNLOCK.tile&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.tile[i]]);
+let tileSaved=+store.get('wb-tiles')||0;
+const myTiles=()=>TILES[tileSaved]&&tileOpen(tileSaved)?tileSaved:0;
+function paintTiles(){const t=myTiles(),have=TILES.map((n,i)=>i).filter(tileOpen);$('tilepanel').hidden=have.length<2;
+  $('tilepick').innerHTML=have.map(i=>`<button type="button" role="radio" data-i="${i}" aria-checked="${i===t}"><span class="t${i}"><span class="cell notr">W</span></span><span>${TILES[i]}</span></button>`).join('')}
+$('tilepick').onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;tileSaved=+b.dataset.i;store.set('wb-tiles',tileSaved);paintTiles();const n=$('tilepick').querySelector(`[data-i="${tileSaved}"]`);if(n)n.focus()};
+paintTiles();if(window.Acct&&Acct.on)Acct.on(()=>{paintTiles();if(G&&V)$('grid').className='grid notr s'+V.sz+(myTiles()?' t'+myTiles():'')});
+// for achievements: sent once per value and game
+function reach(k,v){if(!window.Acct||!G)return;const r=G.rep||(G.rep={});if((r[k]||0)>=v)return;r[k]=v;Acct.best('wb',k,v)}
+function wordFeats(w){if(w.length>=7)reach('len',w.length);if(/[QZXJ]/.test(w))reach('rare',1);if(mine.length===10||mine.length===25)reach('words',mine.length)}
+
 // ---------- the game ----------
 // G: {mode:'solo'|'host'|'guest', me, tid, link, E (solo and host: the engine), start, end (local clock times)}
 // V: what the page shows: {round, sz, dur, board, phase:'play'|'closing'|'done', seats, counts, res, ready}
@@ -465,7 +505,7 @@ function show(s){const fresh=!V||V.round!==s.round;V=s;
   // the host may have missed a word list: send ours again
   if(G&&G.mode==='guest'&&V.phase!=='done'&&V.counts&&V.counts[G.me]<mine.length)sendMine();
   render()}
-function buildBoard(){const sz=V.sz;$('grid').className='grid notr s'+sz;$('grid').style.gridTemplateColumns=`repeat(${sz},1fr)`;
+function buildBoard(){const sz=V.sz;$('grid').className='grid notr s'+sz+(myTiles()?' t'+myTiles():'');$('grid').style.gridTemplateColumns=`repeat(${sz},1fr)`;
   $('grid').innerHTML=V.board.map((c,i)=>`<div class="cell${c==='QU'?' qu':''}" data-i="${i}">${cellText(c)}</div>`).join('');
   $('trail').setAttribute('viewBox',`0 0 ${sz} ${sz}`);paintPath()}
 function wordOf(p){return p.map(i=>V.board[i]).join('')}
@@ -544,6 +584,7 @@ $('results').addEventListener('click',e=>{const b=e.target.closest('.wd');if(b)d
 function recordResult(){const R=V.res,me=G.me;
   if(G.mode==='solo'){const k=bestKey(V.sz),b=store.get(k)||0,t=R.tot[0];if(t>b){store.set(k,t);if(b)G.newBest=V.round}
     if(window.Acct&&t>0){Acct.best('wb','p'+V.sz,t);Acct.record('wb','solo','p')}return}
+  if(R.tot[me]>0)reach('total',R.tot[me]);
   const r=R.win<0?'d':R.win===me?'w':'l';
   if(window.Acct)Acct.record('wb','online',r);
   if(R.win>=0&&window.Acct&&Acct.signedIn)Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid:G.tid,round:V.round,winner:R.win,token:t})}).catch(()=>{})});
@@ -583,7 +624,7 @@ function submit(w){path=[];typed='';
   else if(!T){msg('Loading words…','meh')}
   else if(!isWord(w)){msg('Not in the word list','bad');shake();blip(200,.1,'square',.03)}
   else if(!findPath(V.board,V.sz,w,false)){msg('Not on the board','bad');shake()}
-  else{mine.push(w);lastNew=w;msg('+'+PTS(w.length),'good');blip(560+w.length*40,.09,'triangle',.06);
+  else{mine.push(w);wordFeats(w);lastNew=w;msg('+'+PTS(w.length),'good');blip(560+w.length*40,.09,'triangle',.06);
     if(G.E){G.E.words[G.me]=mine.slice();dirty=true}else sendMine();render();return}
   paintPath()}
 function sendMine(){if(G&&G.mode==='guest'&&G.link&&V)G.link.send({to:0,m:{t:'words',r:V.round,w:mine.slice()}})}

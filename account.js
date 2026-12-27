@@ -114,7 +114,7 @@ const NC_NEON={10:'#ff2f4f',11:'#39ff14',12:'#3f7bff'};
 const NF=[['Default',''],['Broadway','font-family:Limelight,serif;font-weight:400'],['Gloop Gloop','font-family:GloopName,sans-serif;font-weight:400'],['Elegant','font-family:ElegantName,serif;font-weight:400;font-variant-numeric:lining-nums']];
 const ncCol=v=>v%100,ncFont=v=>(NF[Math.floor((+v||0)/100)]||NF[0])[1];
 // shiny colours: [the metal, the glint that moves left to right]
-const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff'],13:['#c07a3e','#ffe9d2'],14:['#74cdf5','#ffffff'],15:['#25b873','#dcffec']};
+const NC_SHINE={8:['#e8b530','#fffbe6'],9:['#a9b4c4','#ffffff'],13:['#c07a3e','#ffe9d2'],14:['#74cdf5','#ffffff'],15:['#25b873','#dcffec'],16:['#ea2150','#ffd3de']};
 function nameCss(e){if(!e)return'';return [ncFont(e.nc),colCss(e)].filter(Boolean).join(';')}
 function colCss(e){const n=e.nc!=null&&e.nc!==''?ncCol(+e.nc):(e.dev?7:-1);
   if(n===7)return'background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-rb 3s linear infinite';
@@ -187,7 +187,7 @@ A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
 A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
 A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||undefined});await refresh();return j};
 // username colours (Dec 2026, owner's request): 7 rainbow is the developer's; most others need an achievement (UNLOCK in ach.js)
-A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e'],['Ice blue','#74cdf5'],['Emerald','#25b873']];
+A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e'],['Ice blue','#74cdf5'],['Emerald','#25b873'],['Ruby','#ea2150']];
 A.NF=NF;A.NC_SHINE=NC_SHINE;A.NC_NEON=NC_NEON;
 // colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
 // free colours; the server sends the rest a player has unlocked (profile.ncok)
