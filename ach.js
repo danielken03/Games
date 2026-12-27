@@ -49,7 +49,7 @@
     { id: 'hf10', cat: 'High Five Dice', name: 'Play 10 games', need: [/^hf:(solo:p|online:[wld])$/, 10] },
     { id: 'hf25', cat: 'High Five Dice', name: 'Play 25 games', need: [/^hf:(solo:p|online:[wld])$/, 25] },
     { id: 'hfwin', cat: 'High Five Dice', name: 'Win a game online', need: ['hf:online:w', 1] },
-    { id: 'hffive', cat: 'High Five Dice', name: 'Get a Five in a Row', need: ['hf:best_five', 1] },
+    { id: 'hffive', cat: 'High Five Dice', name: 'Get a High Five', need: ['hf:best_five', 1] },
     { id: 'hfleft', cat: 'High Five Dice', name: 'Get a left column bonus', need: ['hf:best_left', 63] },
     { id: 'hfright', cat: 'High Five Dice', name: 'Get a right column bonus', need: ['hf:best_right', 100] },
     { id: 'hf250', cat: 'High Five Dice', name: 'Get a score of 250+ in any game', need: [/^hf:best_(normal|plus)$/, 250, 'max'] }
