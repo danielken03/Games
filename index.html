@@ -715,9 +715,9 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <a class="item" href="/"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"><path d="M3 11l9-7 9 7v9a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>Home</a>
     <div class="dtabs" role="tablist" aria-label="Games">
       <button type="button" role="tab" id="tab-all" aria-selected="true">All games</button>
-      <button type="button" role="tab" id="tab-fav" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>Favourites</button>
+      <button type="button" role="tab" id="tab-fav" aria-selected="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>Favorites</button>
     </div>
-    <p class="favempty" id="favempty" hidden>No favourites yet. Tap the ☆ on a game to add it here.</p>
+    <p class="favempty" id="favempty" hidden>No favorites yet. Tap the ☆ on a game to add it here.</p>
     <a class="item" href="/hueknew/"><span class="dot" style="background:conic-gradient(#f4504a 0 33.3%,#35c46f 0 66.6%,#4a78ff 0)"></span>Hue Knew?</a>
     <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
     <a class="item" href="/highfive/"><span class="dot" style="background:#fff;box-shadow:inset 0 0 0 3px #d90036"></span>High Five Dice</a>
@@ -840,7 +840,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.1.0</span></p>
+  <p class="ver">Version <span class="notr">1.1.1</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -923,8 +923,8 @@ let lastFocus=null;
 
 // ---------- side drawer ----------
 const drawer=$('drawer'),scrim=$('scrim'),menubtn=$('menubtn');
-// ---------- favourites ----------
-// a star on each game card; the drawer's Favourites tab lists the starred games (kept on this device)
+// ---------- favorites ----------
+// a star on each game card; the drawer's Favorites tab lists the starred games (kept on this device)
 const FAVK='hub-favs';
 const favs=new Set((()=>{try{return JSON.parse(localStorage.getItem(FAVK))||[]}catch(e){return []}})());
 const saveFavs=()=>{try{localStorage.setItem(FAVK,JSON.stringify([...favs]))}catch(e){}};
@@ -941,7 +941,7 @@ for(const li of document.querySelectorAll('.games .game')){
   const a=li.querySelector('a[href]');if(!a)continue;const h=a.getAttribute('href'),name=li.querySelector('h2').textContent;
   const b=document.createElement('button');b.type='button';b.className='fav';
   b.innerHTML='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.6l2.5 5.3 5.8.7-4.3 4 1.1 5.7L12 16.5l-5.1 2.8 1.1-5.7-4.3-4 5.8-.7z"/></svg>';
-  const paint=()=>{const on=favs.has(h);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove '+name+' from favourites':'Add '+name+' to favourites'))};
+  const paint=()=>{const on=favs.has(h);b.setAttribute('aria-pressed',String(on));b.setAttribute('aria-label',(on?'Remove '+name+' from favorites':'Add '+name+' to favorites'))};
   b.onclick=e=>{e.preventDefault();e.stopPropagation();favs.has(h)?favs.delete(h):favs.add(h);saveFavs();favAch();paint();paintDrawerGames();b.classList.remove('pop');void b.offsetWidth;b.classList.add('pop')};
   paint();li.querySelector('.info').after(b)}
 paintDrawerGames();
@@ -1131,7 +1131,7 @@ try{frSel=localStorage.getItem('hub-frsel')}catch(e){}
 // the game tiles for invites come from the multiplayer cards, in the same order
 const INV_GAMES=[...document.querySelectorAll('#games > li.game > a')].map(a=>{const path=a.getAttribute('href'),key=Object.keys(Acct.GAMES).find(k=>Acct.GAMES[k][1]===path);
   return key&&{key,path,name:a.querySelector('h2').textContent.trim(),art:a.querySelector('.art').innerHTML}}).filter(Boolean);
-// favourite games first (in their usual order), then the rest
+// favorite games first (in their usual order), then the rest
 const invGames=()=>[...INV_GAMES.filter(g=>favs.has(g.path)),...INV_GAMES.filter(g=>!favs.has(g.path))];
 // same order as the server: best friends, then most recently played with, then by name
 const sortFriends=()=>{if(FR)FR.friends.sort((x,y)=>(!!y.best-!!x.best)||((y.last||0)-(x.last||0))||x.name.localeCompare(y.name))};
@@ -1314,7 +1314,7 @@ Acct.openAch=()=>openAch();
 Acct.achIntro=()=>openDialog('dlg-achnew');
 $('achnewgo').onclick=()=>openAch();
 Acct.on(()=>{$('drawerachn').textContent=Acct.profile?achCount(Acct.profile.ach):''});
-// a favourite game is an achievement too (favourites are kept on this device, so the page reports it)
+// a favorite game is an achievement too (favorites are kept on this device, so the page reports it)
 function favAch(){const p=Acct.profile;if(favs.size&&p&&p.ach&&!p.ach.fav&&!favAch.sent){favAch.sent=true;Acct.api('ach',{id:'fav'}).catch(()=>{favAch.sent=false})}}
 Acct.on(()=>setTimeout(favAch,0));
 const _open=openDialog;

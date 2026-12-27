@@ -17,7 +17,7 @@
     { id: 'uniq10', cat: 'Misc', name: 'Play 10 unique games', need: ['unique', 10] },
     { id: 'uniq25', cat: 'Misc', name: 'Play 25 unique games', need: ['unique', 25] },
     { id: 'friend', cat: 'Misc', name: 'Add a friend', need: ['friends', 1] },
-    { id: 'best', cat: 'Misc', name: 'Make someone best friend', need: ['best', 1] },
+    { id: 'best', cat: 'Misc', name: 'Make someone a best friend', need: ['best', 1] },
     { id: 'invite', cat: 'Misc', name: 'Invite a friend to play a game', once: true },
     { id: 'notif', cat: 'Misc', name: 'Turn on notifications', need: ['push', 1] },
     { id: 'fav', cat: 'Misc', name: 'Favorite a game', once: true },
