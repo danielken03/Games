@@ -176,6 +176,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 /* avatar builder (Dec 2026): the avatar in a bubble on top, then rows of choices that redraw it */
 #dlg-about .ver{font-size:.8rem;color:var(--faint);margin-top:-4px}
 .avx{gap:8px}
+#suname.ncrb{background-image:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:9ch 100%;background-repeat:repeat-x;background-origin:content-box;-webkit-background-clip:text;background-clip:text;color:transparent;caret-color:var(--ink)}
 /* the avatar stays pinned at the top while the choices scroll under it */
 .avx .avx-hero{position:sticky;top:0;z-index:2;margin:-6px -22px 0;padding:8px 22px 8px;background:var(--surface)}
 .avx-pic{position:relative;width:120px;margin:0 auto}
@@ -199,7 +200,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .me .acct-av{width:64px;height:64px}
 .me b{font-family:var(--display);font-size:1.5rem;display:block}
 .me small{color:var(--muted)}
-.me b.dev{background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
+.me b.dev,.who b.dev,.fb .nm.dev{background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:rainbow 3s linear infinite}
 .stats{display:flex;flex-direction:column;gap:10px;max-height:52vh;overflow:auto}
 .sg{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:12px 14px}
 .sg h4{margin:0 0 6px;display:flex;justify-content:space-between;font-size:1rem}
@@ -824,7 +825,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">0.31.33</span></p>
+  <p class="ver">Version <span class="notr">1.0.0</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -958,7 +959,7 @@ function menuItem(label,icon,fn){const b=document.createElement('button');b.type
 function paintAcct(){
   const p=Acct.profile,items=$('acctitems');items.textContent='';
   if(p){acctbtn.innerHTML=Acct.avatar(p.av,40);acctbtn.setAttribute('aria-label','Account: '+p.name);
-    $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b>${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
+    $('acctwho').innerHTML=Acct.avatar(p.av,36)+`<div><b class="${Acct.ncOf(p).rainbow?'dev':''}" style="${Acct.ncStyle(p)}">${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`;
     const fi=menuItem('Friends',ICON.friends,()=>showTab(1));if(notes()){const bd=document.createElement('span');bd.className='badge';bd.textContent=notes();bd.style.marginLeft='auto';fi.appendChild(bd)}
     items.append(menuItem('View account',ICON.view,()=>openDialog('dlg-account')),fi,menuItem('Account settings',ICON.set,()=>openDialog('dlg-acctset')),menuItem('Sign out',ICON.out,()=>Acct.signOut()))}
   else{acctbtn.innerHTML=PERSON;acctbtn.setAttribute('aria-label','Account');
@@ -987,7 +988,9 @@ $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
 // The avatar shows in a bubble on top; each row (hairstyle, emotion, hair color, skin, background) redraws it.
 // Hair and skin are recoloured by account.js, so every combination comes from one picture per hairstyle and emotion.
 // avSp: 0 = builder avatar, or the developer's own avatars 99 (kenndoesdev logo) / 98 (the developer's picture)
-let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avSp=0,avShown=-1;
+let avCfg={st:0,hc:0,sk:0,bg:0,em:0},avSp=0,avShown=-1,avNc=0;
+// the username box shows the picked name colour (rainbow for the developer)
+function paintNameColor(){const c=Acct.ncOf({nc:avNc});$('suname').classList.toggle('ncrb',!!c.rainbow);$('suname').style.color=c.rainbow?'':c.color}
 const pickAv=()=>avSp||Acct.avEncode(avCfg);
 function paintBig(){const X=Acct.AVX,av=pickAv();
   const avLogo=avSp===Acct.DEV_AV;
@@ -1000,7 +1003,10 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   const keep=fresh?null:[...$('avrows').querySelectorAll('.avx-opts')].map(r=>r.scrollLeft);
   const chips=(k,list,lbl)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}">${v[1]}</button>`).join('')+'</div></div>';
   const sws=(k,list,lbl,name)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-sw" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}" aria-label="${name(v,i)}" title="${name(v,i)}" style="background:${v.col}"></button>`).join('')+'</div></div>';
-  let h=chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
+  // name colour first, right under the username (owner's request, Dec 2026); Rainbow is the developer's alone
+  const ncs=Acct.NC.map((v,i)=>({n:v[0],col:v[1]||'linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff)',i})).filter(v=>v.i<7||(v.i===7&&Acct.profile&&Acct.profile.dev));
+  let h=`<div class="avx-row" role="radiogroup" aria-label="Name color"><b>Name color</b><div class="avx-opts">`+ncs.map(v=>`<button class="avx-sw" type="button" role="radio" data-nc="${v.i}" aria-checked="${avNc===v.i}" aria-label="${v.n}" title="${v.n}" style="background:${v.col}"></button>`).join('')+'</div></div>'
+    +chips('st',X.STYLES,'Hairstyle')+chips('em',X.EMOS,'Emotion')
     +sws('hc',X.HAIR.map(v=>({n:v[0],col:v[1]})),'Hair color',v=>v.n)
     +sws('sk',X.SKIN.map(v=>({col:`rgb(${v})`})),'Skin',(v,i)=>'Skin tone '+(i+1))
     +sws('bg',X.BG.map(v=>({n:v[0],col:v[1]})),'Background',v=>v.n);
@@ -1011,6 +1017,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
     const sel=r.querySelector('[aria-checked="true"]');if(sel)r.scrollLeft=sel.offsetLeft-(r.clientWidth-sel.offsetWidth)/2});
   for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avSp=0;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`);if(f)f.focus()};
+  for(const b of $('avrows').querySelectorAll('[data-nc]'))b.onclick=()=>{avNc=+b.dataset.nc;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nc="${avNc}"]`);if(f)f.focus()};
   // tapping the chosen one again goes back to the builder avatar
   for(const b of $('avrows').querySelectorAll('[data-sp]'))b.onclick=()=>{const v=+b.dataset.sp;avSp=avSp===v?0:v;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-sp="${v}"]`);if(f)f.focus()}}
@@ -1023,10 +1030,11 @@ function openSetup(first){const p=Acct.profile;
   if(p&&(p.av===Acct.DEV_AV||p.av===Acct.DEV_ME)){avSp=p.av;avCfg={st:0,hc:0,sk:0,bg:0,em:0}}
   else if(p){avSp=0;avCfg=Acct.avDecode(p.av)}
   else{avRandom(true);avCfg.sk=0}
+  avNc=p&&p.nc!=null?+p.nc:(p&&p.dev?7:0);paintNameColor();
   $('suerr').textContent='';$('susave').disabled=false;
   toggleAcct(false);for(const d of document.querySelectorAll('dialog[open]'))d.close();$('dlg-setup').showModal();paintAvRows(true);paintBig();$('suname').focus()}
 $('susave').onclick=async()=>{$('susave').disabled=true;$('suerr').textContent='';
-  try{await Acct.setup($('suname').value,pickAv());$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
+  try{await Acct.setup($('suname').value,pickAv(),avNc);$('dlg-setup').close()}catch(e){$('suerr').textContent=e.message}$('susave').disabled=false};
 $('suname').addEventListener('keydown',e=>{if(e.key==='Enter'){e.preventDefault();$('susave').click()}});
 
 
@@ -1103,7 +1111,7 @@ function paintFriends(){const j=FR,fs=j.friends;
   const on=fs.filter(f=>f.online).length;$('frcount').textContent=on?T('{0} online').replace('{0}',on):'';
   if(!fs.some(f=>f.name===frSel))frSel=fs.length?fs[0].name:null;
   $('frstrip').innerHTML=`<button class="fb" type="button" id="fbadd" aria-expanded="${!$('faddrow').hidden}"><span class="ring"><span class="plus"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><path d="M12 5v14M5 12h14"/></svg></span></span><span class="nm">Add</span></button>`
-    +fs.map(f=>`<button class="fb" type="button" data-f="${esc(f.name)}" aria-selected="${f.name===frSel}" aria-label="${esc(f.name)}${f.best?', '+T('Best friend'):''}${f.busy?', '+T('In a game'):f.online?', '+T('Online'):''}"><span class="ring">${Acct.avatar(f.av,58)}${f.online?`<i class="dot${f.busy?' busy':''}"></i>`:''}${f.best?`<i class="bst" title="${T('Best friend')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>`:''}</span><span class="nm notr">${esc(f.name)}</span></button>`).join('');
+    +fs.map(f=>`<button class="fb" type="button" data-f="${esc(f.name)}" aria-selected="${f.name===frSel}" aria-label="${esc(f.name)}${f.best?', '+T('Best friend'):''}${f.busy?', '+T('In a game'):f.online?', '+T('Online'):''}"><span class="ring">${Acct.avatar(f.av,58)}${f.online?`<i class="dot${f.busy?' busy':''}"></i>`:''}${f.best?`<i class="bst" title="${T('Best friend')}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>`:''}</span><span class="nm notr${Acct.ncOf(f).rainbow?' dev':''}" style="${Acct.ncStyle(f)}">${esc(f.name)}</span></button>`).join('');
   if(!fs.length)$('faddrow').hidden=false;
   $('fbadd').onclick=()=>{const r=$('faddrow');r.hidden=!r.hidden;$('fbadd').setAttribute('aria-expanded',!r.hidden);if(!r.hidden)$('frname').focus()};
   for(const b of $('frstrip').querySelectorAll('[data-f]'))b.onclick=()=>{frSel=b.dataset.f;try{localStorage.setItem('hub-frsel',frSel)}catch(e){}
@@ -1123,7 +1131,7 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   if(!f){C.innerHTML=FR&&!FR.friends.length?'<p class="fempty">No friends yet. Add someone by their username, or add a player you\'ve just played under Recent players.</p>':'';return}
   const name=esc(f.name),q='?invite='+encodeURIComponent(f.name);
   C.innerHTML=`<div class="fcard">
-    <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr" id="fcname">${name}</b><small>${statusOf(f)}</small></div><button class="fstar" id="fcbest" type="button" aria-pressed="${!!f.best}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg><span>Best friend</span></button></div>
+    <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr${Acct.ncOf(f).rainbow?' dev':''}" id="fcname" style="${Acct.ncStyle(f)}">${name}</b><small>${statusOf(f)}</small></div><button class="fstar" id="fcbest" type="button" aria-pressed="${!!f.best}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg><span>Best friend</span></button></div>
     <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${invGames().map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}${favs.has(g.path)?'<i class="fv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>':''}</span>${esc(g.name)}</a>`).join('')}</div></div>
     <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
     <button class="frm" id="fcrm" type="button">Remove friend</button></div>`;
@@ -1135,7 +1143,7 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   if(!j||Date.now()-j.at>60000){try{j=await Acct.api('fprofile',{name:want});j.at=Date.now();frProf[want]=j}
     catch(e){if(frSel===want)$('fcstats').innerHTML=`<p>${esc(e.message)}</p>`;return}}
   if(frSel!==want||!$('fcstats'))return;
-  if(j.profile&&j.profile.dev)$('fcname').classList.add('dev');
+  {const c=Acct.ncOf(j.profile);$('fcname').classList.toggle('dev',!!c.rainbow);$('fcname').style.cssText=Acct.ncStyle(j.profile)}
 paintSum(j.stats||{},j.elo||{},j.elon||{});
   paintStats(j.stats||{},j.elo||{},j.elon||{},$('fcstats'),true)}
 function paintSum(S,E,N){let W=0,P=0,top=null;
@@ -1221,7 +1229,7 @@ const STATS=[
   ['ms','Minesweeper',[['easy','Easy'],['normal','Normal'],['hard','Hard']],[['easy','Best Easy time'],['normal','Best Normal time'],['hard','Best Hard time'],['streak','Best daily streak','days']],'time'],
 ];
 const fmtT=s=>Math.floor(s/60)+':'+String(Math.floor(s%60)).padStart(2,'0');
-function paintMe(el){const p=Acct.profile;el.innerHTML=p?Acct.avatar(p.av,64)+`<div><b class="${p.dev?'dev':''}">${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`:''}
+function paintMe(el){const p=Acct.profile;el.innerHTML=p?Acct.avatar(p.av,64)+`<div><b class="${Acct.ncOf(p).rainbow?'dev':''}" style="${Acct.ncStyle(p)}">${esc(p.name)}</b><small>${p.anon?'Guest account':'Google account'}</small></div>`:''}
 function paintStats(S,E,N,el,playedOnly){S=S||Acct.stats||{};E=E||Acct.elo||{};N=N||Acct.elon||{};el=el||$('acctstats');const out=[],unplayed=[];
   for(const [g,label,rows,bests,kind,solved] of STATS){
     const n=(k,r)=>+S[g+':'+k+':'+r]||0;let W=0,L=0,D=0,lines=[];
@@ -1309,7 +1317,7 @@ async function loadBoard(){
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached.');
     const me=Acct.profile&&Acct.profile.name;
     for(const en of j.entries||[]){const li=document.createElement('li'),n=document.createElement('span'),s=document.createElement('span');
-      n.className=en.dev?'n dev':'n';n.textContent=en.name;s.className='s';
+      n.className=Acct.ncOf(en).rainbow?'n dev':'n';n.style.cssText=Acct.ncStyle(en);n.textContent=en.name;s.className='s';
       if(g==='gloop'){s.textContent=Number(en.score).toLocaleString();li.append(n,s)}
       else{s.textContent=fmtTime(g,en.time);li.className='av';const a=document.createElement('span');a.innerHTML=Acct.avatar(en.av,22);li.append(a.firstChild,n,s)}
       if(me&&en.name===me)li.style.background='rgba(255,209,102,.12)';

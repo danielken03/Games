@@ -154,7 +154,13 @@ A.linkGoogle=async()=>{
     throw e}};
 A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
 A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
-A.setup=async(name,av)=>{const j=await api('setup',{name,av,dev:devKey()||undefined});await refresh();return j};
+A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||undefined});await refresh();return j};
+// username colours (Dec 2026, owner's request): 0-6 for everyone, 7 rainbow for the developer only (the server checks).
+// Colours unlocked by achievements will be added after Rainbow (and to NC_UNLOCK in lib/fn/account.js).
+A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow','']];
+// colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
+A.ncOf=e=>{const n=e&&e.nc!=null?+e.nc:(e&&e.dev?7:0);return n===7?{rainbow:true}:{color:(A.NC[n]&&A.NC[n][1])||''}};
+A.ncStyle=e=>{const c=A.ncOf(e);return c.color&&c.color!==A.NC[0][1]?`color:${c.color}`:''};
 A.deleteAccount=async()=>{
   await api('delete');
   if(FAKE){await A.signOut();return}

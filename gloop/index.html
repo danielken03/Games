@@ -1296,7 +1296,7 @@ async function openBoard(highlight,mode){
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached. Try again in a moment.');
     const list=$('lblist');list.textContent='';
     for(const en of j.entries||[]){const li=document.createElement('li'),n=document.createElement('span'),sc=document.createElement('span');
-      n.className=en.dev?'n dev':'n';n.textContent=en.name;sc.className='s';sc.textContent=fmt(en.score);li.append(n,sc);
+      const nc=window.Acct&&Acct.ncOf?Acct.ncOf(en):{rainbow:en.dev};n.className=nc.rainbow?'n dev':'n';n.style.cssText=window.Acct&&Acct.ncStyle?Acct.ncStyle(en):'';n.textContent=en.name;sc.className='s';sc.textContent=fmt(en.score);li.append(n,sc);
       if(highlight&&en.name===highlight)li.classList.add('me');list.appendChild(li)}
     $('lbnote').textContent=(j.entries||[]).length?'':'No scores yet. Be the first!';
     const me=list.querySelector('.me');if(me)me.scrollIntoView({block:'nearest'});

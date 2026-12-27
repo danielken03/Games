@@ -37,7 +37,7 @@ async function load(){
   try{const r=await fetch(`/api/times?game=${cur.game}&mode=${cur.mode}`,{cache:'no-store'}),j=await r.json().catch(()=>({}));
     if(!r.ok)throw new Error(j.error);
     const me=window.Acct&&Acct.profile&&Acct.profile.name;
-    list.innerHTML=(j.entries||[]).map(e=>`<li class="${e.name===me?'me':''}">${window.Acct?Acct.avatar(e.av,22):''}<span class="n${e.dev?' dev':''}">${esc(e.name)}</span><span class="s">${fmt(cur.game,e.time)}</span></li>`).join('');
+    list.innerHTML=(j.entries||[]).map(e=>`<li class="${e.name===me?'me':''}">${window.Acct?Acct.avatar(e.av,22):''}<span class="n${(window.Acct&&Acct.ncOf?Acct.ncOf(e).rainbow:e.dev)?' dev':''}" style="${window.Acct&&Acct.ncStyle?Acct.ncStyle(e):''}">${esc(e.name)}</span><span class="s">${fmt(cur.game,e.time)}</span></li>`).join('');
     note.textContent=(j.entries||[]).length?(me?'':'Sign in on the home screen to get on the leaderboard.'):(cur.game==='golf'||cur.game==='hf'?'No scores yet. Be the first!':'No times yet. Be the first!')}
   catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
 async function submit(game,mode,time){
