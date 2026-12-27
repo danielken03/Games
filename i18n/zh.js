@@ -1699,5 +1699,5 @@ window.LANG_DICT={
 "Personal best":"个人最佳",
 "Average score":"平均得分",
 "Change the hex code or the sliders to see what color they make.":"修改十六进制代码或滑块，看看会调出什么颜色。",
-"Back to the game":"返回游戏",
+"Back to your results":"返回结果",
 };

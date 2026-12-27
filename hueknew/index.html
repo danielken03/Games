@@ -46,7 +46,6 @@ main{max-width:480px;margin:0 auto;padding:0 16px 40px}
 .seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
 
 .tright{display:flex;gap:8px}
-.pill{padding:10px 18px;border-radius:999px;border:1px solid var(--line2);background:var(--surface);color:var(--ink);font-weight:700}
 #mix{gap:10px}#mix .hexbox input{padding:9px 0}
 /* playing: the color fills the screen above a panel of controls */
 body{display:flex;flex-direction:column}
@@ -134,12 +133,12 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 <body>
 <header class="top">
   <a class="iconbtn" href="/" aria-label="All games" id="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
-  <span class="ttl notr" id="toptitle"></span><button class="pill" id="mixbtn" type="button" hidden>Practice</button>
+  <span class="ttl notr" id="toptitle"></span>
   <span class="tright"><button class="iconbtn" id="calbtn" type="button" aria-label="Choose colors" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><rect x="3.5" y="5" width="17" height="15.5" rx="3"/><path d="M3.5 10h17M8 3v4M16 3v4"/></svg></button><button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button></span>
 </header>
 
 <main id="main">
-  <section id="msg"><p id="msgtext" aria-live="polite">Loading…</p><button class="btn" id="retry" type="button" hidden>Try again</button><button class="btn ghost" id="mixmsg" type="button" style="margin-top:10px" hidden>Practice</button></section>
+  <section id="msg"><p id="msgtext" aria-live="polite">Loading…</p><button class="btn" id="retry" type="button" hidden>Try again</button></section>
 
   <div class="space" id="space" hidden>
     <div class="half" id="top2"><div class="tag"><b>The color</b><small class="notr" id="topv"></small></div></div>
@@ -170,7 +169,7 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
       <div class="sl"><span>Green</span><input type="range" min="0" max="255" value="128" aria-label="Green"><input type="number" inputmode="numeric" min="0" max="255" value="128" aria-label="Green, 0 to 255"></div>
       <div class="sl"><span>Blue</span><input type="range" min="0" max="255" value="128" aria-label="Blue"><input type="number" inputmode="numeric" min="0" max="255" value="128" aria-label="Blue, 0 to 255"></div>
     </div>
-    <button class="btn" id="mixdone" type="button">Back to the game</button>
+    <button class="btn" id="mixdone" type="button">Back to your results</button>
   </section>
 
   <section class="sheet" id="rev" aria-live="polite" hidden>
@@ -236,7 +235,7 @@ function devTools(){if(tools)return;tools=true;const s=document.createElement('s
 
 function show(v){
   document.body.classList.toggle('playing',v==='play');document.body.classList.toggle('reveal',v==='rev');document.body.classList.toggle('mixing',v==='mix');
-  for(const k of ['msg','play','rev','final','mix'])$(k).hidden=k!==v;$('space').hidden=v==='msg'||v==='final';$('mixbtn').hidden=v!=='play';$('toptitle').hidden=v==='play';
+  for(const k of ['msg','play','rev','final','mix'])$(k).hidden=k!==v;$('space').hidden=v==='msg'||v==='final';
   $('toptitle').textContent=v==='final'||v==='msg'?NAME:'';scrollTo(0,0)}
 // split the screen: real color on top, your guess below (null = one color)
 function split(real,guess){document.body.classList.toggle('split',!!real);if(!real)return;
@@ -244,9 +243,9 @@ function split(real,guess){document.body.classList.toggle('split',!!real);if(!re
   const v=h=>'#'+h.toUpperCase()+' · '+ch(h).join(', ');$('topv').textContent=v(real);$('botv').textContent=v(guess)}
 function paint(hex){split(null);document.body.style.setProperty('--target','#'+hex);document.querySelector('meta[name=theme-color]').content='#'+hex}
 async function load(){
-  $('retry').hidden=$('mixmsg').hidden=true;$('msgtext').textContent='Loading…';show('msg');
+  $('retry').hidden=true;$('msgtext').textContent='Loading…';show('msg');
   try{await call({op:'today'});step()}
-  catch(e){$('msgtext').textContent=navigator.onLine===false?'You need to be online to play the daily colors.':e.srv?e.message:'The daily game could not be reached. Try again in a moment.';$('retry').hidden=$('mixmsg').hidden=false}}
+  catch(e){$('msgtext').textContent=navigator.onLine===false?'You need to be online to play the daily colors.':e.srv?e.message:'The daily game could not be reached. Try again in a moment.';$('retry').hidden=false}}
 $('retry').onclick=load;
 function step(){S.color?startColor():final()}
 
@@ -283,8 +282,9 @@ $('lock').onclick=async()=>{
   catch(e){if(e.message==='newday'){load()}else{$('err').textContent=e.srv?e.message:"That didn't send. Check your connection and try again.";$('err').hidden=false}}
   busy=false;$('lock').textContent='Lock in guess';ready()};
 
-// ---------- practice: mix any color and watch the whole screen change. Nothing to match, nothing is scored or sent ----------
-let mix=[128,128,128],mixFrom='msg';
+// ---------- practice: mix any color and watch the whole screen change. Nothing to match, nothing is scored or sent.
+// Only from the results screen, once all 3 colors are done: during the game it could be used to find the answer ----------
+let mix=[128,128,128];
 const mrows=[...document.querySelectorAll('#mixrgb .sl')].map(r=>r.querySelectorAll('input'));
 // from = the box being typed in, which is left alone
 function paintMix(from){paint(hx(mix));if(from!==$('mixhex'))$('mixhex').value=hx(mix).toUpperCase();
@@ -296,10 +296,9 @@ mrows.forEach(([a,n],i)=>{
 $('mixhex').oninput=()=>{const c=$('mixhex').value.replace(/[^0-9a-f]/gi,'').slice(0,6).toUpperCase();if($('mixhex').value!==c)$('mixhex').value=c;
   if(c.length===6){mix=ch(c);paintMix($('mixhex'))}};
 $('mixhex').onblur=()=>paintMix();
-function openMix(){if(busy)return;mixFrom=$('play').hidden?$('final').hidden?'msg':'final':'play';show('mix');paintMix()}
-// back to where you were; a guess you'd started is still there
-function closeMix(){if(mixFrom==='final'&&Date.now()>nextAt){load();return}paint(mixFrom==='play'?S.color:'191919');show(mixFrom);tick()}
-for(const b of ['mixbtn','mixfinal','mixmsg'])$(b).onclick=openMix;
+function openMix(){if(!S||S.color)return;show('mix');paintMix()}
+function closeMix(){if(Date.now()>nextAt){load();return}paint('191919');show('final');tick()}
+$('mixfinal').onclick=openMix;
 $('mixdone').onclick=closeMix;$('backbtn').addEventListener('click',e=>{if(!$('mix').hidden){e.preventDefault();closeMix()}});
 
 // ---------- after each guess ----------
