@@ -46,7 +46,7 @@ const AVX={
       // Gloop Gloop's Original colours: gloops 1, 2, 4 ... 32768
       ['Gloop 1','#c7bedb'],['Gloop 2','#ff8fb0'],['Gloop 4','#ffa86b'],['Gloop 8','#ffe066'],['Gloop 16','#9fe36b'],['Gloop 32','#56d6c2'],['Gloop 64','#6bb4ff'],['Gloop 128','#9c8cff'],['Gloop 256','#e07bff'],['Gloop 512','#ff6b6b'],['Gloop 1024','#fff4d6'],['Gloop 2048','#f47171'],['Gloop 4096','#f0cd4c'],['Gloop 8192','#aaf471'],['Gloop 16384','#4cf085'],['Gloop 32768','#71e2f4'],
       // Snowy: a picture over the colour (the third part)
-      ['Snowy','#bfe2f8','/snow.svg'],['Green felt','#2a925c','/felt.webp']],
+      ['Snowy','#bfe2f8','/snow.svg'],['Green felt','#2a925c','/felt.webp'],['Grass','#2f9e55','/grass.webp']],
   // shirt colours (Play 50 games): white is the art's own
   SHIRT:[['White','#ffffff',null],['Red','#e0483f',[224,72,63]],['Blue','#3f78dc',[63,120,220]],['Yellow','#ffd23f',[255,210,63]],
          ['Green','#3fae5a',[63,174,90]],['Black','#3a3a44',[58,58,68]]]

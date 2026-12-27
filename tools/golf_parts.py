@@ -20,6 +20,12 @@ CSS = C.CSS + r'''
 .pp b{font-family:var(--display);font-size:1.15rem;line-height:1.2}
 .pp small{font-size:.68rem;color:var(--faint);min-height:1.1em;white-space:nowrap}
 .pp.me{border-color:var(--accent)}.pp.gone{opacity:.45}
+/* ball and grass pickers */
+.looks{display:flex;gap:7px;justify-content:center}
+.looks button{display:flex;flex-direction:column;align-items:center;gap:6px;flex:1;min-width:0;max-width:84px;padding:8px 0;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font:inherit;font-weight:700;font-size:.85rem;cursor:pointer}
+.looks button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.looks i{display:block;width:32px;height:32px;border-radius:50%}
+#grasspick button{max-width:none;padding:8px}#grasspick i{width:100%;height:34px;border-radius:8px;border:3px solid #f4f4f0;box-sizing:border-box}
 /* online menu and lobby */
 .stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700}
 .stepper button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);color:var(--ink);font-size:1.3rem;font-weight:700;padding:0;cursor:pointer}
@@ -51,6 +57,17 @@ ONLINE_PANEL = r'''    <div class="panel">
         <button class="btn ghost" id="joinroom" type="button">Join room</button>
       </div>
       <p class="note" id="note" aria-live="polite"></p>
+    </div>
+'''
+
+# only what's unlocked shows up (owner's rule), so both panels are hidden for a new player
+LOOK_PANEL = r'''    <div class="panel" id="ballpanel" hidden>
+      <h2>Ball</h2>
+      <div class="looks" id="ballpick" role="radiogroup" aria-label="Ball"></div>
+    </div>
+    <div class="panel" id="grasspanel" hidden>
+      <h2>Grass</h2>
+      <div class="looks" id="grasspick" role="radiogroup" aria-label="Grass"></div>
     </div>
 '''
 
@@ -195,7 +212,7 @@ const FRICTION=170,SAND=1500,SAND_DRAG=3.5,WALL_E=.72,MAXV=820;
 // A rolling ball also feels the edge of the rim as it passes, so near misses curve. A ball at rest on the edge stays there.
 const GRAV=1960,DROP=6.5,CATCH=3.2,CATCH_V=430,RIM=3,RIM_PULL=1500,IN_PULL=250;
 function putt(h,x,y,ang,pw,rec){
-  const segs=h._segs||(h._segs=segsOf(h));let vx=Math.cos(ang)*pw*MAXV,vy=Math.sin(ang)*pw*MAXV;const dt=1/240,frames=[];let res='rest',z=0,vz=0;
+  const segs=h._segs||(h._segs=segsOf(h));let vx=Math.cos(ang)*pw*MAXV,vy=Math.sin(ang)*pw*MAXV;const dt=1/240,frames=[];let res='rest',z=0,vz=0,bank=false;
   const [cx,cy]=h.cup;
   for(let st=0;st<240*20;st++){let v=Math.hypot(vx,vy);
     const cd0=Math.hypot(x-cx,y-cy);
@@ -206,8 +223,8 @@ function putt(h,x,y,ang,pw,rec){
     if(cd0<CUP+RIM&&cd0>.01){const ux=(cx-x)/cd0,uy=(cy-y)/cd0,acc=cd0<CUP?IN_PULL*z:RIM_PULL*(1-(cd0-CUP)/RIM)*Math.min(1,v/200);vx+=ux*acc*dt;vy+=uy*acc*dt}
     x+=vx*dt;y+=vy*dt;
     for(const [x1,y1,x2,y2] of segs){const ex=x2-x1,ey=y2-y1,L=ex*ex+ey*ey;let u=((x-x1)*ex+(y-y1)*ey)/L;u=Math.max(0,Math.min(1,u));
-      const px=x1+u*ex,py=y1+u*ey,dx=x-px,dy=y-py,d=Math.hypot(dx,dy);if(d<BR&&d>0){const nx=dx/d,ny=dy/d;x=px+nx*BR;y=py+ny*BR;const vn=vx*nx+vy*ny;if(vn<0){vx-=(1+WALL_E)*vn*nx;vy-=(1+WALL_E)*vn*ny}}}
-    for(const [bx,by,r] of h.bump||[]){const dx=x-bx,dy=y-by,d=Math.hypot(dx,dy);if(d<r+BR&&d>0){const nx=dx/d,ny=dy/d;x=bx+nx*(r+BR);y=by+ny*(r+BR);const vn=vx*nx+vy*ny;if(vn<0){vx-=1.85*vn*nx;vy-=1.85*vn*ny}}}
+      const px=x1+u*ex,py=y1+u*ey,dx=x-px,dy=y-py,d=Math.hypot(dx,dy);if(d<BR&&d>0){const nx=dx/d,ny=dy/d;x=px+nx*BR;y=py+ny*BR;const vn=vx*nx+vy*ny;if(vn<0){if(-vn>.25*v)bank=true;vx-=(1+WALL_E)*vn*nx;vy-=(1+WALL_E)*vn*ny}}}
+    for(const [bx,by,r] of h.bump||[]){const dx=x-bx,dy=y-by,d=Math.hypot(dx,dy);if(d<r+BR&&d>0){const nx=dx/d,ny=dy/d;x=bx+nx*(r+BR);y=by+ny*(r+BR);const vn=vx*nx+vy*ny;if(vn<0){if(-vn>.25*v)bank=true;vx-=1.85*vn*nx;vy-=1.85*vn*ny}}}
     const cd=Math.hypot(x-cx,y-cy);
     if(cd<CUP){vz+=GRAV*dt;z+=vz*dt;
       if(z>=DROP){res='in';if(rec)frames.push([x,y]);x=cx;y=cy;break}}
@@ -219,7 +236,7 @@ function putt(h,x,y,ang,pw,rec){
       vx=(vx-vn*nx*.6)*keep;vy=(vy-vn*ny*.6)*keep;z=0;vz=0}
     if((h.water||[]).some(p=>inPoly(x,y,p))){res='water';if(rec)frames.push([x,y]);break}
     if(rec&&st%4===0)frames.push([x,y])}
-  if(rec)frames.push([x,y]);return {x,y,res,frames}}
+  if(rec)frames.push([x,y]);return {x,y,res,frames,bank}}
 
 // ---------- drawing ----------
 const cv=$('course'),ctx=cv.getContext('2d');let S=1,dpr=1;
@@ -229,11 +246,17 @@ addEventListener('resize',()=>{if(g){size();draw()}});
 const P=(x,y)=>[x*S*dpr,y*S*dpr];
 function path(poly){ctx.beginPath();poly.forEach(([x,y],i)=>{const [a,b]=P(x,y);i?ctx.lineTo(a,b):ctx.moveTo(a,b)});ctx.closePath()}
 function draw(){
-  if(!g)return;const h=HOLES[g.order[g.hole]],k=S*dpr;ctx.clearRect(0,0,cv.width,cv.height);
+  if(!g)return;const h=HOLES[g.order[g.hole]],k=S*dpr,G=GRASS[myGrass()];ctx.clearRect(0,0,cv.width,cv.height);
   // green with mowing stripes and a white border
-  path(h.out);ctx.save();ctx.clip();ctx.fillStyle='#2f9e55';ctx.fillRect(0,0,cv.width,cv.height);
-  ctx.fillStyle='rgba(255,255,255,.045)';for(let y=0;y<CH;y+=40){const [a,b]=P(0,y);ctx.fillRect(a,b,cv.width,20*k)}
-  for(const s of h.sand||[]){path(s);ctx.fillStyle='#e6cf95';ctx.fill()}
+  path(h.out);ctx.save();ctx.clip();ctx.fillStyle=G.c;ctx.fillRect(0,0,cv.width,cv.height);
+  ctx.fillStyle=G.stripe;for(let y=0;y<CH;y+=40){const [a,b]=P(0,y);ctx.fillRect(a,b,cv.width,20*k)}
+  // short blades, so gold still looks like grass
+  if(G.blade){let q=11;const rn=()=>(q=(q*16807)%2147483647)/2147483647;ctx.lineWidth=.9*k;for(const c of G.blade){ctx.strokeStyle=c;ctx.beginPath();for(let i=0;i<1500;i++){const [a,b]=P(rn()*CW,rn()*CH);ctx.moveTo(a,b);ctx.lineTo(a+(rn()-.5)*2.4*k,b-(2.5+rn()*2.5)*k)}ctx.stroke()}}
+  for(const s of h.sand||[]){path(s);ctx.fillStyle=G.sand;ctx.fill();
+    // on gold grass the sand is pale, speckled and has a brown edge, so it can't be mistaken for the grass
+    if(G.edge){ctx.save();ctx.clip();ctx.fillStyle=G.edge;let q=7;const xs=s.map(p=>p[0]),ys=s.map(p=>p[1]),x0=Math.min(...xs),y0=Math.min(...ys),w=Math.max(...xs)-x0,hh=Math.max(...ys)-y0;
+      for(let i=0;i<w*hh/45;i++){q=(q*16807)%2147483647;const X=x0+q%1000/1000*w;q=(q*16807)%2147483647;const [a,b]=P(X,y0+q%1000/1000*hh);ctx.fillRect(a,b,1.3*k,1.3*k)}ctx.restore();
+      path(s);ctx.strokeStyle=G.edge;ctx.lineWidth=2.5*k;ctx.stroke()}}
   for(const w of h.water||[]){path(w);ctx.fillStyle='#2f86d0';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.25)';ctx.lineWidth=1.5*dpr;for(let y=w[0][1]+10;y<w[2][1];y+=14){ctx.beginPath();const [a,b]=P(w[0][0]+6,y),[c]=P(w[1][0]-6,y);ctx.moveTo(a,b);ctx.lineTo(c,b);ctx.stroke()}}
   // the starting box
   const [sx1,sy1]=P(h.start[0],h.start[1]),[sx2,sy2]=P(h.start[2],h.start[3]);ctx.fillStyle='rgba(255,255,255,.1)';ctx.fillRect(sx1,sy1,sx2-sx1,sy2-sy1);
@@ -246,10 +269,15 @@ function draw(){
   {const [a,b]=P(...h.cup);ctx.beginPath();ctx.arc(a,b,CUP*k,0,7);ctx.fillStyle='#101010';ctx.fill();ctx.strokeStyle='rgba(255,255,255,.5)';ctx.lineWidth=1.5*dpr;ctx.stroke();
     if(!g.flagDown){ctx.strokeStyle='#ddd';ctx.lineWidth=2*dpr;ctx.beginPath();ctx.moveTo(a,b);ctx.lineTo(a,b-44*k);ctx.stroke();ctx.fillStyle='#e5484d';ctx.beginPath();ctx.moveTo(a,b-44*k);ctx.lineTo(a+22*k,b-37*k);ctx.lineTo(a,b-30*k);ctx.fill()}}
   // the other players' balls, then yours
-  const ball=(x,y,col,alpha)=>{const [a,b]=P(x,y);ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(a+1.5*dpr,b+2*dpr,BR*k,0,7);ctx.fill();
-    const gr=ctx.createRadialGradient(a-2*k,b-2.5*k,1,a,b,BR*k);gr.addColorStop(0,'#fff');gr.addColorStop(1,col);ctx.fillStyle=gr;ctx.beginPath();ctx.arc(a,b,BR*k,0,7);ctx.fill();ctx.globalAlpha=1};
-  g.ps.forEach((p,k)=>{if(k!==g.seat&&!p.sunk&&!p.left)ball(p.x,p.y,COLORS[k],.8)});
-  if(!g.me.sunk)ball(g.me.x,g.me.y,COLORS[g.seat]||COLORS[0],1);
+  const ball=(x,y,seat,alpha)=>{const L=ballOf(seat),col=L.c;const [a,b]=P(x,y);ctx.globalAlpha=alpha;ctx.fillStyle='rgba(0,0,0,.3)';ctx.beginPath();ctx.arc(a+1.5*dpr,b+2*dpr,BR*k,0,7);ctx.fill();
+    if(L.ring){ctx.fillStyle=L.ring;ctx.beginPath();ctx.arc(a,b,(BR+3)*k,0,7);ctx.fill()}
+    const gr=ctx.createRadialGradient(a-2*k,b-2.5*k,1,a,b,BR*k);gr.addColorStop(0,'#fff');if(L.d){gr.addColorStop(.42,col);gr.addColorStop(1,L.d)}else gr.addColorStop(1,col);ctx.fillStyle=gr;ctx.beginPath();ctx.arc(a,b,BR*k,0,7);ctx.fill();
+    if(L.d||G.edge){ctx.strokeStyle='rgba(0,0,0,.45)';ctx.lineWidth=.8*k;ctx.stroke()}
+    // gold: a glint that sweeps across it
+    if(L.shine&&!calm){const q=(performance.now()/1900)%1.7;if(q<1){ctx.save();ctx.beginPath();ctx.arc(a,b,BR*k,0,7);ctx.clip();const X=a+(q*3-1.5)*BR*k,s=ctx.createLinearGradient(X-4*k,b-2*k,X+4*k,b+2*k);s.addColorStop(0,'rgba(255,255,255,0)');s.addColorStop(.5,'rgba(255,255,255,.95)');s.addColorStop(1,'rgba(255,255,255,0)');ctx.fillStyle=s;ctx.fillRect(a-BR*k,b-BR*k,2*BR*k,2*BR*k);ctx.restore()}}
+    ctx.globalAlpha=1};
+  g.ps.forEach((p,k)=>{if(k!==g.seat&&!p.sunk&&!p.left)ball(p.x,p.y,k,.8)});
+  if(!g.me.sunk)ball(g.me.x,g.me.y,g.seat,1);
   // the aiming line: straight, through walls, longer with more power
   if(aimNow){const [a,b]=P(g.me.x,g.me.y),L=(24+aimNow.p*190)*k,ca=Math.cos(aimNow.a),sa=Math.sin(aimNow.a);
     ctx.strokeStyle='rgba(255,255,255,.75)';ctx.lineWidth=3*dpr;ctx.lineCap='round';ctx.beginPath();ctx.moveTo(a+ca*(BR+2)*k,b+sa*(BR+2)*k);ctx.lineTo(a+ca*L,b+sa*L);ctx.stroke();
@@ -259,16 +287,39 @@ function draw(){
 let g=null,aimNow=null,soloLen=9;
 // ball colors by seat
 const COLORS=['#d8d8d8','#ffd166','#7bdff2','#f497a9'];
+// balls: only White is free; the rest come with achievements (UNLOCK in /ach.js). Online, a player on White gets their seat's color, and everyone sees each other's ball.
+const BALLS=[{n:'White',c:'#d8d8d8'},{n:'Purple',c:'#9a55ea',d:'#5a249c'},{n:'Red',c:'#ee3f43',d:'#9c1519'},{n:'Green',c:'#7fe03a',d:'#3d9410'},{n:'Gold',c:'#ffc928',d:'#a86c00',shine:1}];
+const GRASS=[{n:'Green',c:'#2f9e55',stripe:'rgba(255,255,255,.045)',sand:'#e6cf95'},{n:'Gold',c:'#dcae27',stripe:'rgba(255,248,200,.1)',sand:'#fbf3dc',edge:'#9a7a45',blade:['rgba(122,82,0,.34)','rgba(255,246,185,.5)']}];
+const calm=matchMedia('(prefers-reduced-motion:reduce)').matches;
+const ACHU=kind=>window.ACH&&ACH.UNLOCK[kind];
+const hasIt=(kind,i)=>i===0||!!(ACHU(kind)&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACHU(kind)[i]]);
+let ballSaved=0,grassSaved=0;try{ballSaved=+localStorage.getItem('golf-ball')||0;grassSaved=+localStorage.getItem('golf-grass')||0}catch(e){}
+const myBall=()=>BALLS[ballSaved]&&hasIt('ball',ballSaved)?ballSaved:0,myGrass=()=>GRASS[grassSaved]&&hasIt('grass',grassSaved)?grassSaved:0;
+// two balls that look alike (the same pick, or gold beside the yellow seat) get a ring in their seat's color
+function ballOf(k){const p=g.ps[k],b=p.ball||0;if(!b)return {c:COLORS[k]||COLORS[0]};
+  const same=g.ps.some((o,j)=>j!==k&&!o.left&&(o.ball===b||(b===4&&!o.ball&&j===1)));return Object.assign({ring:same?COLORS[k]:null},BALLS[b])}
+const dotOf=k=>{const L=ballOf(k);return (L.d?`radial-gradient(circle at 36% 30%,#fff,${L.c} 42%,${L.d})`:L.c)+(L.ring?`;box-shadow:0 0 0 2px ${L.ring}`:'')};
+function paintLooks(){const b=myBall(),r=myGrass(),bs=BALLS.map((x,i)=>i).filter(i=>hasIt('ball',i)),rs=GRASS.map((x,i)=>i).filter(i=>hasIt('grass',i));
+  $('ballpanel').hidden=bs.length<2;$('grasspanel').hidden=rs.length<2;
+  $('ballpick').innerHTML=bs.map(i=>`<button type="button" role="radio" data-i="${i}" aria-checked="${i===b}"><i style="background:radial-gradient(circle at 36% 30%,#fff,${BALLS[i].c} ${i?42:100}%${i?','+BALLS[i].d:''})"></i><span>${BALLS[i].n}</span></button>`).join('');
+  $('grasspick').innerHTML=rs.map(i=>`<button type="button" role="radio" data-i="${i}" aria-checked="${i===r}"><i style="background:repeating-linear-gradient(90deg,${GRASS[i].stripe} 0 12px,transparent 12px 24px),${GRASS[i].c}"></i><span>${GRASS[i].n}</span></button>`).join('')}
+for(const [id,key] of [['ballpick','golf-ball'],['grasspick','golf-grass']])$(id).onclick=e=>{const b=e.target.closest('[data-i]');if(!b)return;const i=+b.dataset.i;if(id==='ballpick')ballSaved=i;else grassSaved=i;
+  try{localStorage.setItem(key,i)}catch(x){}paintLooks();const n=$(id).querySelector(`[data-i="${i}"]`);if(n)n.focus()};
+paintLooks();if(window.Acct&&Acct.on)Acct.on(()=>{paintLooks();if(g&&g.me)draw()});
+// keeps the glint moving on a gold ball that's waiting
+setInterval(()=>{if(!calm&&!document.hidden&&g&&g.me&&!g.busy&&!g.over&&g.ps.some(p=>p.ball===4&&!p.sunk&&!p.left))draw()},50);
+// for achievements
+function reach(k){if(!window.Acct||!g)return;const r=g.rep||(g.rep={});if(r[k])return;r[k]=1;Acct.best('golf',k,1)}
 try{soloLen=+localStorage.getItem('golf-len')===18?18:9}catch(e){}
 function paintSolo(){$('len9').setAttribute('aria-checked',soloLen===9?'true':'false');$('len18').setAttribute('aria-checked',soloLen===18?'true':'false');$('playsolo').textContent=`Play ${soloLen} holes`;
   let b=null;try{b=JSON.parse(localStorage.getItem('golf-best2-'+soloLen))}catch(e){}$('solobest').textContent=b?`Your best for ${soloLen} holes: ${b} strokes`:''}
 for(const n of [9,18])$('len'+n).onclick=()=>{soloLen=n;try{localStorage.setItem('golf-len',n)}catch(e){}paintSolo()};
 paintSolo();
 $('sololb').onclick=()=>TimesLB.open('golf',soloLen===18?'h18':'h9');
-function startSolo(){leaveLobby(false);saveName();g={mode:'solo',seat:0,round:1,ps:[{name:myName,av:null,wins:0}]};showGame();newRound()}
+function startSolo(){leaveLobby(false);saveName();g={mode:'solo',seat:0,round:1,ps:[{name:myName,av:null,wins:0,ball:myBall()}]};showGame();newRound()}
 function startNet(j){const me=Math.max(0,j.seat);
   g={mode:'net',seat:me,tid:j.tid,round:1,ps:j.players.map((p,k)=>({name:k===me?myName:p.name,av:p.av,nc:p.nc,wins:0})),re:new Set()};
-  g.link=netLink(j.tid);showGame();newRound();golfTrack();blip(660,.12,'triangle')}
+  g.ps[me].ball=myBall();g.link=netLink(j.tid);if(g.ps[me].ball)g.link.send({t:'look',b:g.ps[me].ball});showGame();newRound();golfTrack();blip(660,.12,'triangle')}
 $('playsolo').onclick=startSolo;
 function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');$('ppl').hidden=g.mode==='solo';size()}
 function leaveGame(){if(window.Rejoin&&g&&g.mode==='net'){Rejoin.end();Rejoin.away(null)}if(g&&g.link){api('leave',{tid:g.tid}).catch(()=>{});g.link.close()}g=null;aimNow=null;toMenu()}
@@ -279,7 +330,7 @@ const nameOf=k=>k===g.seat?'You':g.ps[k].name;
 function newRound(){
   // solo plays the course in order; online plays 5 random holes, picked the same way for everyone from the table id and round
   if(g.mode==='solo')g.order=[...Array(soloLen).keys()];else g.order=pickHoles(g.tid+':'+g.round,5);
-  Object.assign(g,{hole:0,over:false,busy:false,re:new Set()});
+  Object.assign(g,{hole:0,over:false,busy:false,re:new Set(),wet:false});
   g.ps.forEach(p=>{p.card=[];p.pending=null});
   $('actions').hidden=true;$('sub').textContent='';$('again').disabled=false;$('cardwrap').innerHTML='';
   startHole()}
@@ -298,7 +349,7 @@ function total(c){return c.reduce((a,b)=>a+(b||0),0)}
 const scoreOf=p=>total(p.card)+(p.done?0:p.strokes);
 function paintPlayers(){if(g.mode==='solo')return;
   $('ppl').innerHTML=g.ps.map((p,k)=>{const tag=p.left?'left':g.over?(p.wins?p.wins+(p.wins===1?' win':' wins'):''):p.done&&p.card.length===g.hole?(p.sunk?'in the cup':'done'):p.strokes?p.strokes+(p.strokes===1?' stroke':' strokes'):'';
-    return `<div class="pp${k===g.seat?' me':''}${p.left?' gone':''}"><span class="ptop"><i style="background:${COLORS[k]}"></i><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(p):''}>${esc(nameOf(k))}</span></span><b>${scoreOf(p)}</b><small>${tag}</small></div>`}).join('')}
+    return `<div class="pp${k===g.seat?' me':''}${p.left?' gone':''}"><span class="ptop"><i style="background:${dotOf(k)}"></i><span class="nm"${window.Acct&&Acct.nameStyle?Acct.nameStyle(p):''}>${esc(nameOf(k))}</span></span><b>${scoreOf(p)}</b><small>${tag}</small></div>`}).join('')}
 function paint(){const h=HOLES[g.order[g.hole]];
   $('holen').textContent=g.hole+1;$('holes').textContent=g.order.length;$('par').textContent=h.par;$('strokes').textContent=g.me.strokes;
   paintPlayers();
@@ -326,8 +377,8 @@ function myPutt(s){const h=HOLES[g.order[g.hole]],from={x:g.me.x,y:g.me.y};g.bus
   animate(r.frames,([x,y])=>{g.me.x=x;g.me.y=y},()=>puttDone(h,r,from))}
 // where a putt ends up: the cup, the water (back where it was, plus a stroke) or somewhere on the green
 function puttDone(h,r,from){{g.busy=false;g.putt=null;
-    if(r.res==='water'){g.me.strokes++;g.me.x=from.x;g.me.y=from.y;blip(160,.3,'sine',.06);toastMsg('Splash! One stroke penalty.')}
-    if(r.res==='in'){g.me.sunk=true;g.me.done=true;g.flagDown=true;blip(660,.12,'triangle',.08);setTimeout(()=>blip(990,.18,'triangle',.08),110)}
+    if(r.res==='water'){g.wet=true;g.me.strokes++;g.me.x=from.x;g.me.y=from.y;blip(160,.3,'sine',.06);toastMsg('Splash! One stroke penalty.')}
+    if(r.res==='in'){if(g.me.strokes===1)reach('ace');if(r.bank)reach('bank');g.me.sunk=true;g.me.done=true;g.flagDown=true;blip(660,.12,'triangle',.08);setTimeout(()=>blip(990,.18,'triangle',.08),110)}
     else if(g.me.strokes>=capOf(h)){g.me.done=true;g.me.strokes=capOf(h)}
     if(g.mode==='net')g.link.send({t:'move',r:g.round,m:{h:g.hole,st:{x:g.me.x,y:g.me.y,strokes:g.me.strokes,sunk:g.me.sunk,done:g.me.done}}});
     paint();draw();checkHole();golfSave()}}
@@ -351,6 +402,7 @@ function finish(){g.over=true;const me=total(g.me.card),par=g.order.reduce((a,i)
     $('substatus').textContent=(d===0?'Even par':d<0?`${-d} under par`:`${d} over par`)+(isBest?' · New personal best!':` · Your best: ${best}`);
     if(window.Acct&&Acct.profile){TimesLB.submit('golf',g.order.length===18?'h18':'h9',me).then(r=>{if(r&&r.rank)$('sub').textContent=`#${r.rank} on the ${g.order.length}-hole leaderboard`})}
     else $('sub').textContent='Sign in on the home screen to get on the leaderboard.';
+    if(g.order.length===18&&!g.wet)reach('dry');
     if(window.Acct){Acct.best('golf','h'+g.order.length+'v2',me,true);Acct.record('golf','solo','p')}return}
   // fewest strokes among the players still here wins; a shared lowest score is a tie
   const here=active(),tot=k=>total(g.ps[k].card),best=Math.min(...here.map(tot)),top=here.filter(k=>tot(k)===best),win=top.length===1?top[0]:-1;
@@ -376,6 +428,7 @@ function onNet(e){if(!g||g.mode!=='net')return;const k=e.from,m=e.m||{},p=g.ps[k
   if(m.t==='left'){dropPlayer(k);return}
   if(m.t==='drop'){if(m.k===g.seat)awayTooLong();else dropPlayer(m.k);return}
   if(p.left)return;
+  if(m.t==='look'){if(BALLS[m.b]){p.ball=m.b;paintPlayers();draw()}return}
   if(m.t==='move'&&m.r===g.round&&m.m){const v=m.m;
     if(v.st){const s={x:+v.st.x,y:+v.st.y,strokes:+v.st.strokes|0,sunk:!!v.st.sunk,done:!!v.st.done};
       if(v.h===g.hole){Object.assign(p,s);p.anim=null;paint();draw();checkHole()}else if(v.h>g.hole)p.pending={h:v.h,s};return}
@@ -409,7 +462,7 @@ function golfSave(){if(!window.Rejoin||!g||g.mode!=='net'||!g.link||g.gone)retur
     ui:{st:q('status').textContent,stc:q('status').className,ss:q('substatus').textContent,sub:q('sub').textContent,act:!q('actions').hidden,ad:q('again').disabled,card:q('cardwrap').innerHTML}};
   Rejoin.save(JSON.parse(JSON.stringify(st)))}
 // local tests only
-if(location.hostname==='localhost'&&/[?&]rjtest/.test(location.search))window.__golf={get g(){return g},myPutt:s=>myPutt(s)};
+if(location.hostname==='localhost'&&/[?&]rjtest/.test(location.search))window.__golf={get g(){return g},myPutt:s=>myPutt(s),putt,HOLES,draw};
 setInterval(golfSave,2000);addEventListener('pagehide',golfSave);document.addEventListener('visibilitychange',()=>{if(document.hidden)golfSave()});
 function golfTrack(){if(window.Rejoin)Rejoin.track({game:'golf',page:location.pathname,title:'Mini Golf',mid:g.tid,pid:PID,seat:g.seat,
   oppName:(g.ps.find((p,k)=>k!==g.seat)||{}).name||'your friends',myName,grace:GRACE})}

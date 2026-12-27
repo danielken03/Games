@@ -4,6 +4,7 @@
 //   need: [count, at least]  counts: played, unique, online (from account stats), friends, best, push,
 //         or a field of the account's stats, like 'hue:best_streak',
 //         or a pattern: all the fields that match it, added up (or the highest, with 'max' at the end)
+//         'low' at the end: the field must be this number or less (a best score where fewer is better)
 //   once: true               something that happens once; the server or page reports it
 (function (root) {
   const LIST = [
@@ -85,7 +86,16 @@
     { id: 'po2', cat: 'Pool', name: 'Pocket 2 balls in one shot', need: ['pool:best_shot', 2] },
     { id: 'po4', cat: 'Pool', name: 'Pocket 4 balls in one turn', need: ['pool:best_turn', 4] },
     { id: 'poclean', cat: 'Pool', name: 'Win without a foul', need: ['pool:best_clean', 1] },
-    { id: 'porun', cat: 'Pool', name: 'Run the table', need: ['pool:best_run', 1] }
+    { id: 'porun', cat: 'Pool', name: 'Run the table', need: ['pool:best_run', 1] },
+    // Mini Golf (tools/golf_parts.py, reach(): a hole in one, a putt that bounced off a wall and went in, 18 solo holes without the water; the strokes are the solo bests)
+    { id: 'goone', cat: 'Mini Golf', name: 'Make a hole in one', need: ['golf:best_ace', 1] },
+    { id: 'gobank', cat: 'Mini Golf', name: 'Make a bank shot', need: ['golf:best_bank', 1] },
+    { id: 'godry', cat: 'Mini Golf', name: 'Stay dry for 18 holes', need: ['golf:best_dry', 1] },
+    { id: 'gowin5', cat: 'Mini Golf', name: 'Win 5 online games', need: ['golf:online:w', 5] },
+    { id: 'gowin10', cat: 'Mini Golf', name: 'Win 10 online games', need: ['golf:online:w', 10] },
+    { id: 'gowin25', cat: 'Mini Golf', name: 'Win 25 online games', need: ['golf:online:w', 25] },
+    { id: 'go9', cat: 'Mini Golf', name: 'Finish 9 holes under 18 strokes', need: ['golf:best_h9v2', 17, 'low'] },
+    { id: 'go18', cat: 'Mini Golf', name: 'Finish 18 holes under 36 strokes', need: ['golf:best_h18v2', 35, 'low'] }
   ];
   // What comes with an achievement: { kind: { number: achievement id } }. The editor never shows what isn't unlocked yet
   // (owner's rule: you don't know it exists until you get it), and the server checks every one.
@@ -100,11 +110,14 @@
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
     curls: { 1: 'cu3', 2: 'cu4' },       // Curling stones: 0 classic (free), 1 granite, 2 gold
     felt: { blue: 'po25', red: 'po2', purple: 'po2', black: 'po4' },   // Pool tables; green is free
-    cue: { 1: 'pocombo', 2: 'porun' }    // Pool cues: 0 wood (free), 1 silver, 2 gold
+    cue: { 1: 'pocombo', 2: 'porun' },   // Pool cues: 0 wood (free), 1 silver, 2 gold
+    ball: { 1: 'gowin10', 2: 'go9', 3: 'go9', 4: 'gowin25' },   // Mini Golf balls: 0 white (free), 1 purple, 2 red, 3 green, 4 gold
+    grass: { 1: 'go18' }                 // Mini Golf grass: 0 green (free), 1 gold
   };
   for (let i = 18; i < 34; i++) UNLOCK.bg[i] = 'gl32768';   // Gloop Gloop's Original colours, gloops 1 to 32768
   UNLOCK.bg[34] = 'cuwin10';   // Snowy
   UNLOCK.bg[35] = 'poclean';   // Green felt
+  UNLOCK.bg[36] = 'go18';      // Grass
   // plays from account stats: "<game>:<mode>:w|l|d", and ":p" for solo games with no winner.
   // A best score shows a game was played at least once, even from before ":p" was counted.
   function counts(stats) {
