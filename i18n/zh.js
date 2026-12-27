@@ -1868,4 +1868,13 @@ window.LANG_DICT={
 "Win with 7 or more books":"以 7 套或更多获胜",
 "Goldfish":"金鱼",
 "Clownfish":"小丑鱼",
+"Get gin":"打出金牌",
+"Undercut your opponent":"反超对手",
+"Score 50 points in one hand":"一手得 50 分",
+"Win a game without losing a hand":"一手不输赢一局",
+"Get a Big Gin":"打出大金牌",
+"Red velvet":"红丝绒",
+"Amber":"琥珀色",
+"Poker":"扑克筹码",
+"Card style":"牌面",
 };
