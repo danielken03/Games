@@ -198,7 +198,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 /* achievements */
 .achhead{position:sticky;top:0;z-index:2;margin:-22px -22px 0;padding:20px 22px 12px;background:var(--surface);border-bottom:1px solid var(--line)}
 #achwho{margin-top:4px;display:flex;align-items:center;gap:8px;font-weight:600;color:var(--ink)}#achwho .acct-av{width:28px;height:28px}#achwho .cnt{margin-left:auto;color:var(--muted);font-variant-numeric:tabular-nums}
-#achgive{margin-top:6px;font-size:.85rem}.achs.give li{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}.achs.give li:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.achs li.gift span::after{content:'Given';display:block;color:var(--accent);font-size:.72rem}
+#achgive{margin-top:6px;font-size:.85rem}.achs li{cursor:pointer;border-radius:12px;-webkit-tap-highlight-color:transparent}.achs li:focus-visible{outline:3px solid var(--accent);outline-offset:4px}.achs li.gift span::after{content:'Given';display:block;color:var(--accent);font-size:.72rem}
 #dlg-ach .x.q{right:58px;font-size:1.05rem;font-weight:700}
 #dlg-unl{margin-top:24px}#unllist{display:grid;gap:10px}#unllist summary svg{margin-left:auto}
 .unl{width:calc(100% - 32px);margin:0 16px 14px;border-collapse:collapse;font-size:.86rem;line-height:1.35}
@@ -334,7 +334,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <script src="/firebase-config.js"></script>
 <script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
 <script src="/lang.js"></script>
-<script src="/account.js"></script><script src="/ach.js"></script>
+<script src="/account.js"></script><script src="/ach.js"></script><script src="/ach-view.js"></script>
 <script src="/howto-view.js"></script>
 <script src="/rejoin.js"></script>
 </head>
@@ -855,7 +855,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.0.48</span></p>
+  <p class="ver">Version <span class="notr">1.0.49</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -912,14 +912,6 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Type the player's username. You don't have to be friends.</p>
   <form class="addf" id="giveform"><input id="givename" maxlength="16" placeholder="Username" autocomplete="off" autocapitalize="off" spellcheck="false" aria-label="Username"><button class="btn" type="submit">Find</button></form>
   <p class="err" id="giveerr" aria-live="polite"></p>
-</div></dialog>
-<dialog id="dlg-giveok" aria-labelledby="t-giveok"><div class="dlg achnew">
-  <img src="/badge.svg" width="96" height="96" alt="">
-  <h3 id="t-giveok"></h3>
-  <p id="giveokp"></p>
-  <button class="btn" id="giveyes" type="button"></button>
-  <button class="btn ghost" type="button" data-close>Cancel</button>
-  <p class="err" id="giveokerr" aria-live="polite"></p>
 </div></dialog>
 
 <!-- everything achievements give, opened from the ? on the achievements card; it sits on top, so closing it goes back there -->
@@ -1346,10 +1338,11 @@ function paintStats(S,E,N,el,playedOnly){S=S||Acct.stats||{};E=E||Acct.elo||{};N
 // ---------- achievements ----------
 // who: a friend {name, av, nc, ach}, or nothing for your own. Each category is a drop-down, closed at first (owner's request). Just the category and the names (owner's request); not earned yet = grey
 const achCount=(a,c)=>{const L=ACH.LIST.filter(x=>!c||x.cat===c);return L.filter(x=>(a||{})[x.id]).length+'/'+L.length};
+let achWho=null;   // whose achievements are open, when it isn't you
 let achGive=null;   // developer: whose achievements are open to give to, {name, ach, gift}
-function openAch(who){achGive=who&&who.gift&&Acct.profile&&Acct.profile.dev?who:null;$('achgive').hidden=!achGive;const p=who||Acct.profile,got=(p&&p.ach)||{},cats=[...new Set(ACH.LIST.map(a=>a.cat))];
+function openAch(who){achWho=who||null;achGive=who&&who.gift&&Acct.profile&&Acct.profile.dev?who:null;$('achgive').hidden=!achGive;const p=who||Acct.profile,got=(p&&p.ach)||{},cats=[...new Set(ACH.LIST.map(a=>a.cat))];
   $('achwho').innerHTML=p?`${Acct.avatar(p.av,28)}<span class="notr" style="${Acct.nameCss(p)}">${esc(p.name)}</span><span class="cnt notr">${achCount(got)}</span>`:'<span>Sign in to earn achievements.</span>';
-  $('achlist').innerHTML=cats.map(c=>`<details class="achcat"><summary><b>${esc(c)}</b><span class="cnt notr">${achCount(got,c)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><ul class="achs${achGive?' give':''}">`+ACH.LIST.filter(a=>a.cat===c).map(a=>`<li data-a="${a.id}" class="${got[a.id]?'':'off'}${achGive&&achGive.gift.includes(a.id)?' gift':''}"${achGive?' role="button" tabindex="0"':''}><img src="/badge.svg" alt="${got[a.id]?'Earned':'Not earned yet'}"><span>${esc(a.name)}</span></li>`).join('')+'</ul></details>').join('');
+  $('achlist').innerHTML=cats.map(c=>`<details class="achcat"><summary><b>${esc(c)}</b><span class="cnt notr">${achCount(got,c)}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg></summary><ul class="achs">`+ACH.LIST.filter(a=>a.cat===c).map(a=>`<li data-a="${a.id}" class="${got[a.id]?'':'off'}${achGive&&achGive.gift.includes(a.id)?' gift':''}" role="button" tabindex="0"><img src="/badge.svg" alt="${got[a.id]?'Earned':'Not earned yet'}"><span>${esc(a.name)}</span></li>`).join('')+'</ul></details>').join('');
   for(const d of document.querySelectorAll('dialog[open]'))d.close();
   openDialog('dlg-ach');$('dlg-ach').scrollTop=0}
 // ---------- developer: give an achievement ----------
@@ -1357,16 +1350,14 @@ const giveOpen=async name=>{const j=await Acct.api('dfind',{name});openAch({...j
 $('asgive').onclick=()=>{$('dlg-acctset').close();$('givename').value='';$('giveerr').textContent='';openDialog('dlg-give');$('givename').focus()};
 $('giveform').onsubmit=async e=>{e.preventDefault();const n=$('givename').value.trim(),b=$('giveform').querySelector('button');if(!n)return;b.disabled=true;$('giveerr').textContent='';
   try{await giveOpen(n)}catch(x){$('giveerr').textContent=x.message}b.disabled=false};
-// ask first, then update the open card in place
-function giveTap(li){const w=achGive,a=ACH.byId(li.dataset.a);if(!w||!a)return;const has=!!w.ach[a.id],gift=w.gift.includes(a.id);if(has&&!gift)return;
-  $('t-giveok').textContent=a.name;$('giveokp').innerHTML=`<span class="notr"><b>${esc(w.name)}</b> · ${esc(a.cat)}</span>`;$('giveokerr').textContent='';$('giveyes').textContent=has?'Take it back':'Give it';$('giveyes').disabled=false;
-  $('giveyes').onclick=async()=>{$('giveyes').disabled=true;try{const j=await Acct.api('dgive',{name:w.name,id:a.id,on:!has});w.ach=j.ach;w.gift=j.gift;delete frProf[w.name];$('dlg-giveok').close();if(achGive!==w)return;
+// tap one: its card (ach-view.js), with what it unlocks. For the developer on someone's card it also has Give it / Take it back
+function achTap(li){const w=achGive,a=ACH.byId(li.dataset.a),p=achWho||Acct.profile;if(!a)return;const has=!!((p&&p.ach)||{})[a.id],o={got:has,who:p};
+  if(w&&(!has||w.gift.includes(a.id)))o.action={label:has?'Take it back':'Give it',run:async()=>{const j=await Acct.api('dgive',{name:w.name,id:a.id,on:!has});w.ach=j.ach;w.gift=j.gift;delete frProf[w.name];if(achGive!==w)return;
       li.classList.toggle('off',!j.ach[a.id]);li.classList.toggle('gift',j.gift.includes(a.id));li.querySelector('img').alt=j.ach[a.id]?'Earned':'Not earned yet';
-      li.closest('details').querySelector('.cnt').textContent=achCount(j.ach,a.cat);$('achwho').querySelector('.cnt').textContent=achCount(j.ach)}
-    catch(x){$('giveokerr').textContent=x.message;$('giveyes').disabled=false}};
-  $('dlg-giveok').showModal()}
-$('achlist').addEventListener('click',e=>{const li=e.target.closest('.give li');if(li)giveTap(li)});
-$('achlist').addEventListener('keydown',e=>{const li=e.target.closest('.give li');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();giveTap(li)}});
+      li.closest('details').querySelector('.cnt').textContent=achCount(j.ach,a.cat);$('achwho').querySelector('.cnt').textContent=achCount(j.ach)}};
+  AchView.detail(a.id,o)}
+$('achlist').addEventListener('click',e=>{const li=e.target.closest('.achs li');if(li)achTap(li)});
+$('achlist').addEventListener('keydown',e=>{const li=e.target.closest('.achs li');if(li&&(e.key==='Enter'||e.key===' ')){e.preventDefault();achTap(li)}});
 // the ? on the achievements card: what each achievement gives, one table per kind (owner's request). Built from UNLOCK and NAMES in ach.js
 function openUnl(){const U=ACH.UNLOCK,arrow='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 9l7 7 7-7"/></svg>';
   const order=new Map(ACH.LIST.map((a,i)=>[a.id,i])),secs=[];

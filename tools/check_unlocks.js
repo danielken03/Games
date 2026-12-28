@@ -7,5 +7,6 @@ for (const [k, m] of Object.entries(A.UNLOCK)) for (const [n, id] of Object.entr
   if (!AV.includes(k) && !(A.NAMES[k] && A.NAMES[k][1][n])) say(`UNLOCK.${k}.${n}: no name in NAMES`);
   if (!AV.includes(k) && A.NAMES[k] && A.byId(id) && A.byId(id).cat !== A.NAMES[k][0]) say(`UNLOCK.${k}.${n}: ${id} is in ${A.byId(id).cat}, not ${A.NAMES[k][0]}`);
 }
+for (const [k, [, m]] of Object.entries(A.NAMES)) for (const n in m) if (!require('fs').existsSync(`${__dirname}/../unl/${k}-${n}.webp`)) say(`unl/${k}-${n}.webp is missing: run tools/build_unlock_pics.py ${k}`);
 for (const [k, [, m]] of Object.entries(A.NAMES)) for (const n in m) if (!(A.UNLOCK[k] || {})[n]) say(`NAMES.${k}.${n}: nothing unlocks it`);
 console.log(bad ? bad + ' problems' : 'ok'); process.exit(bad ? 1 : 0);

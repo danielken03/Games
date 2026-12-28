@@ -378,27 +378,14 @@ function showTurn(){const drop=()=>{if(turnEl){turnEl.remove();turnEl=null}};
   el.querySelector('.go').onclick=()=>{seen();location.href=GAMES[v.g][1]+'?game='+v.id};el.querySelector('.no').onclick=seen;
   document.body.appendChild(el)}
 // ---------- achievements (list: ach.js; the server gives them out, lib/ach.js) ----------
-// Newly earned ones wait here and pop up one at a time, never during a game (like invites).
+// Newly earned ones wait here for the pop-up (ach-view.js), which shows them right away, during a game too.
 // The very first one, Make an account, waits for the hub, which introduces achievements (A.achIntro).
 function achNew(ids,op){const q=LS.get('games-ach-q')||[];for(const id of ids)if(!q.includes(id))q.push(id);LS.set('games-ach-q',q);
+  if(window.AchView)AchView.check();
   if(op!=='me')refresh().catch(()=>{})}   // unlocked colours show up right away
-const ACH_NAMES=()=>window.ACH?Promise.resolve():new Promise((ok,no)=>{const s=document.createElement('script');s.src='/ach.js';s.onload=ok;s.onerror=()=>{s.remove();no()};document.head.appendChild(s)});
-let achBusy=false;
-async function showAch(){
-  let q=LS.get('games-ach-q')||[];if(achBusy||!q.length||!A.profile||document.hidden||busyNow()||document.body.classList.contains('playing'))return;
-  if(document.querySelector('.acct-toast,.acct-drop,.acct-pick,dialog[open]'))return;
-  if(q.includes('account')){if(!A.achIntro){q=q.filter(x=>x!=='account');if(!q.length)return}
-    else{LS.set('games-ach-q',q.filter(x=>x!=='account'));A.achIntro();return}}
-  achBusy=true;try{await ACH_NAMES()}catch(e){achBusy=false;return}
-  achBusy=false;
-  const many=q.length>2,show=many?q:q.slice(0,1);LS.set('games-ach-q',(LS.get('games-ach-q')||[]).filter(x=>!show.includes(x)));
-  const names=show.map(id=>ACH.byId(id)).filter(Boolean);if(!names.length)return;
-  const el=document.createElement('div');el.className='acct-toast';el.setAttribute('role','status');
-  el.innerHTML=`<img src="/badge.svg" width="46" height="46" alt=""><span>${esc(many?T_('{0} achievements unlocked').replace('{0}',names.length):T_(names[0].name))}${many?'':`<small>${esc(T_('Achievement unlocked'))}</small>`}</span>${A.openAch?`<button class="go" type="button">${esc(T_('View'))}</button>`:''}<button class="no" type="button" aria-label="${esc(T_('Dismiss'))}">✕</button>`;
-  el.querySelector('.no').onclick=()=>el.remove();if(A.openAch)el.querySelector('.go').onclick=()=>{el.remove();A.openAch()};
-  document.body.appendChild(el);const t0=Date.now(),iv=setInterval(()=>{   // gone after 7 seconds, or as soon as a game starts
-    if(Date.now()-t0>7000||document.body.classList.contains('playing')||busyNow()){clearInterval(iv);el.remove()}},200)}
-setInterval(showAch,1200);
+A.achQueue=v=>{if(v)LS.set('games-ach-q',v);return LS.get('games-ach-q')||[]};
+// game pages get the trophy button and the pop-up from here; the hub loads ach-view.js itself
+if(here&&window.top===window){const s=document.createElement('script');s.src='/ach-view.js';document.head.appendChild(s)}
 const T_=s=>window.Lang&&Lang.t?Lang.t(s):s;
 // game invites (Dec 2026, owner's request): a bold card that slides up from the bottom (owner prefers the bottom): "<friend> is inviting you to play <game>"
 // with Join and Not now. Not during a game that's already going: it shows as soon as the game is over.
