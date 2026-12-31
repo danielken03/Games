@@ -9,7 +9,7 @@
   if (window.AchView) return;
   const T = s => window.Lang && Lang.t ? Lang.t(s) : s;
   const esc = t => String(t).replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const CHECK = '<svg class="av-ck" viewBox="0 0 24 24" role="img" aria-label="' + esc(T('Unlocked')) + '"><circle cx="12" cy="12" r="11" fill="#3fae5a"/><path d="M6.8 12.6l3.5 3.5 7-7.6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+  const CHECK = () => '<svg class="av-ck" viewBox="0 0 24 24" role="img" aria-label="' + esc(T('Unlocked')) + '"><circle cx="12" cy="12" r="11" fill="#3fae5a"/><path d="M6.8 12.6l3.5 3.5 7-7.6" fill="none" stroke="#fff" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/></svg>';
   const TROPHY = '<svg viewBox="0 0 24 24" fill="none" stroke="#ffd166" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 4h10v6a5 5 0 0 1-10 0zM7 5.5H3.8V7A3.6 3.6 0 0 0 7.3 10.6M17 5.5h3.2V7a3.6 3.6 0 0 1-3.5 3.6M12 15v4M8 20h8"/></svg>';
   const names = () => window.ACH ? Promise.resolve() : new Promise((ok, no) => { const s = document.createElement('script'); s.src = '/ach.js'; s.onload = ok; s.onerror = () => { s.remove(); no(); }; document.head.appendChild(s); });
   // every selector starts with .achv twice so a game's own styles for buttons, lists and pictures don't get in
@@ -80,7 +80,7 @@ body.rot .ach-pop.ach-pop{inset:50% auto auto calc(10px + env(safe-area-inset-le
     if (k === 'bg' || k === 'sh') return (small ? ks.slice(0, 3) : ks).map(i => face(p, { [k]: +i }, small ? 36 : ks.length > 12 ? 44 : ks.length > 3 ? 52 : 64)).join('');
     return (small ? ks.slice(0, 2) : ks).map(i => `<img src="/unl/${k}-${i}.webp" alt="">`).join('');
   }
-  const line = (t, got, pic, n) => `<div class="av-ln"><span class="notr">${esc(t)}</span>${got ? CHECK : '<span></span>'}${pic ? `<div class="av-pics${n > 12 ? ' many' : n === 2 ? ' two' : ''}">${pic}</div>` : ''}</div>`;
+  const line = (t, got, pic, n) => `<div class="av-ln"><span class="notr">${esc(t)}</span>${got ? CHECK() : '<span></span>'}${pic ? `<div class="av-pics${n > 12 ? ' many' : n === 2 ? ' two' : ''}">${pic}</div>` : ''}</div>`;
   const lines = (id, got, p) => '<div class="av-lines">' + line(T('Achievement badge'), got) + gives(id).map(([k, ks]) => line(words(k, ks), got, pics(k, ks, p), ks.length)).join('') + '</div>';
 
   // ---------- cards ----------
