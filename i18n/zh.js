@@ -1997,4 +1997,8 @@ window.LANG_DICT={
 "Unlocks 16 gloop color avatar backgrounds":"解锁 16 种 Gloop 颜色头像背景",
 "Unlocks {0} shirt color":"解锁{0}上衣颜色",
 "Unlocks {0} shirt colors":"解锁{0}上衣颜色",
+"Finish today's colors to see how {0} did.":"完成今天的颜色后，就能看到 {0} 的结果。",
+"{0} hasn't finished today's colors yet.":"{0} 还没有完成今天的颜色。",
+"Their guess":"对方的答案",
+"Play Hue Knew?":"开始玩 Hue Knew?",
 };

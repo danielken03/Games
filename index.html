@@ -310,6 +310,18 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .fsum div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
 .fsum b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:800}
 .fsum small{display:block;color:var(--faint);font-size:.7rem;font-weight:600;line-height:1.3}
+.fhue{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;flex-direction:column;gap:12px}.fhue[hidden]{display:none}
+.fhue h4{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--display);font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.fhue p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.45}
+.fhue .hs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
+.fhue .hs b{display:block;font-family:var(--display);font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}.fhue .hs small{display:block;color:var(--muted);font-size:.72rem;line-height:1.3}
+.fhue .hr{display:grid;grid-template-columns:1fr auto;gap:8px 12px;align-items:center;border-top:1px solid var(--line);padding-top:12px}
+.fhue .hr>span>b{display:block;line-height:1.2;overflow-wrap:anywhere}.fhue .hr small{color:var(--muted);font-size:.84rem}
+.fhue .p{font-family:var(--display);font-weight:800;font-size:1.4rem}
+.fhue .pair{grid-column:1/-1;display:grid;grid-template-columns:1fr 1fr;gap:5px 0;font-size:.78rem;color:var(--muted);line-height:1.3}
+.fhue .pair i{height:52px;border:1px solid var(--line2)}.fhue .pair i:first-child{border-right:0;border-radius:12px 0 0 12px}.fhue .pair i:nth-child(2){border-left:0;border-radius:0 12px 12px 0}
+.fhue .pair>span:last-child{text-align:right}.fhue .pair code{display:block;font:600 .78rem ui-monospace,Menlo,Consolas,monospace;color:var(--ink)}
+.fhue .rgb{display:block;font-size:.72rem;color:var(--ink);font-variant-numeric:tabular-nums}.fhue .rgb span{white-space:nowrap}
 .pane .stats{max-height:none;overflow:visible}
 .fgf{align-self:center;display:flex;align-items:center;gap:8px;color:var(--muted);font:600 .85rem var(--body)}.fgf input{width:18px;height:18px;accent-color:var(--accent)}
 .frm{align-self:center;border:0;background:none;color:var(--faint);font:600 .85rem var(--body);text-decoration:underline;padding:4px 8px}
@@ -855,7 +867,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.1.1</span></p>
+  <p class="ver">Version <span class="notr">1.1.2</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1216,7 +1228,7 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   C.innerHTML=`<div class="fcard">
     <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr${Acct.ncOf(f).rainbow?' dev':''}" id="fcname" style="${Acct.ncStyle(f)}">${name}</b><small>${statusOf(f)}</small></div><button class="fstar" id="fcbest" type="button" aria-pressed="${!!f.best}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg><span>Best friend</span></button></div>
     <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${invGames().map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}${favs.has(g.path)?'<i class="fv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>':''}</span>${esc(g.name)}</a>`).join('')}</div></div>
-    <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
+    <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="fhue" id="fchue" hidden></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
     <button class="achrow" id="fcach" type="button" disabled><img src="/badge.svg" alt=""><span>Achievements</span><span class="achn" id="fcachn"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <label class="fgf" id="fcgfrow" hidden><input type="checkbox" id="fcgf"> <span>Let them use the 小公主 avatar</span></label>
     <button class="frm" id="fcrm" type="button">Remove friend</button></div>`;
@@ -1225,16 +1237,26 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   $('fcrm').onclick=async()=>{const b=$('fcrm');if(!b.classList.contains('sure')){b.classList.add('sure');b.textContent=T('Tap again to remove {0}').replace('{0}',f.name);return}
     b.disabled=true;try{await Acct.api('fremove',{name:f.name});frSel=null;FR=null;loadFriends()}catch(e){b.textContent=e.message}};
   const want=f.name;let j=frProf[want];
-  if(!j||Date.now()-j.at>60000){try{j=await Acct.api('fprofile',{name:want});j.at=Date.now();frProf[want]=j}
+  if(!j||Date.now()-j.at>60000||(j.hue&&j.hue.locked)){try{j=await Acct.api('fprofile',{name:want,hdev:hueDev()});j.at=Date.now();frProf[want]=j}
     catch(e){if(frSel===want)$('fcstats').innerHTML=`<p>${esc(e.message)}</p>`;return}}
   if(frSel!==want||!$('fcstats'))return;
   {const c=Acct.ncOf(j.profile);$('fcname').classList.toggle('dev',!!c.rainbow);$('fcname').style.cssText=Acct.ncStyle(j.profile)}
   $('fcach').disabled=false;$('fcachn').textContent=achCount(j.ach);$('fcach').onclick=()=>{if(Acct.profile&&Acct.profile.dev){giveOpen(j.profile.name).catch(()=>openAch({...j.profile,ach:j.ach||{}}));return}openAch({name:j.profile.name,av:j.profile.av,nc:j.profile.nc,dev:j.profile.dev,ach:j.ach||{}})};
-  paintSum(j.stats||{},j.elo||{},j.elon||{});
+  paintSum(j.stats||{},j.elo||{},j.elon||{});paintHue(j.hue,want);
   // developer only: the switch for her picture (avatar 97); the server sends gf only to the developer
   if(j.gf!=null){$('fcgfrow').hidden=false;$('fcgf').checked=j.gf;$('fcgf').onchange=async()=>{const on=$('fcgf').checked;
     try{await Acct.api('fgf',{name:want,on});j.gf=on;if(FR){const fr=(FR.friends||[]).find(x=>x.name===want);if(fr){fr.av=on?Acct.GF_AV:(fr.av===Acct.GF_AV?0:fr.av);paintFriends()}}}catch(e){$('fcgf').checked=!on;$('frmsg').style.color='';$('frmsg').textContent=e.message}}}
   paintStats(j.stats||{},j.elo||{},j.elon||{},$('fcstats'),true)}
+// Hue Knew?: a friend's day, like the game's own results screen. The server sends the colors only once you've finished today's yourself
+const hueDev=()=>{try{return JSON.parse(localStorage.getItem('hue-dev'))||''}catch(e){return ''}};
+function paintHue(h,name){const el=$('fchue');el.hidden=!h;if(!h)return;
+  const rgb=x=>[0,2,4].map((k,i)=>`<span>${'RGB'[i]} ${parseInt(x.slice(k,k+2),16)}</span>`).join(' '),st=h.stats;
+  const say=t=>esc(T(t)).replace('{0}',`<span class="notr">${esc(name)}</span>`);
+  el.innerHTML=`<h4><span class="notr">Hue Knew?</span>${h.results?`<span class="notr">${h.total} / 300</span>`:''}</h4>`
+    +(st?`<div class="hs"><div><b>${st.streak}</b><small>Day streak</small></div><div><b>${st.best}</b><small>Personal best</small></div><div><b>${st.avg}</b><small>Average score</small></div></div>`:'')
+    +(h.locked?`<p>${say("Finish today's colors to see how {0} did.")}</p><a class="btn" href="/hueknew/">Play Hue Knew?</a>`
+      :!h.results?`<p>${say("{0} hasn't finished today's colors yet.")}</p>`
+      :h.results.map(r=>`<div class="hr"><span><b class="notr">${esc(r.name)}</b><small>${r.off?`Off by ${r.off}`:'Exact match!'}</small></span><span class="p notr">${r.score}</span><div class="pair"><i style="background:#${r.hex}"></i><i style="background:#${r.guess}"></i>${[['The color',r.hex],['Their guess',r.guess]].map(([l,x])=>`<span><span>${l}</span><code class="notr">#${x.toUpperCase()}</code><span class="rgb notr">${rgb(x)}</span></span>`).join('')}</div></div>`).join(''))}
 function paintSum(S,E,N){let W=0,P=0,top=null;
   for(const [g,,rows,,,solved] of STATS){if(solved)continue;for(const [k] of rows){const w=+S[g+':'+k+':w']||0,lo=+S[g+':'+k+':l']||0,d=+S[g+':'+k+':d']||0;W+=w;P+=w+lo+d}
     if(+N[g]&&E[g]!=null&&(!top||+E[g]>top.r))top={r:+E[g],g}}
