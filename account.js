@@ -27,7 +27,12 @@ const DEV_AV=99,KLOGO='M164 192L164 18L108 18L52 18L52 25C52 28 52 36 51 42C51 4
 // 98 is the developer's own picture (av/dev-me.webp, shown as drawn, no recolouring); developer account only, like 99
 const DEV_ME=98,AVB=1<<20;
 // 97 is the picture made for the developer's girlfriend (av/gf-pic.webp, shown as drawn); only accounts the developer allows (acct:gf)
-const GF_AV=97,ASIS=av=>av===DEV_ME||av===GF_AV;
+const GF_AV=97;
+// the two pictures with a background (owner's request, Dec 31, 2026): SPB + picture*64 + background (picture 0 = 98, 1 = 97);
+// plain 98 / 97 still work and show on Sky
+const SPB=1<<28,SP_PICS=[DEV_ME,GF_AV],spEncode=(pic,bg)=>SPB+SP_PICS.indexOf(pic)*64+(bg|0);
+const spDecode=av=>{av=+av;if(av===DEV_ME||av===GF_AV)return{pic:av,bg:0};const n=av-SPB;return n>=0&&n<128&&(n&63)<AVX.BG.length?{pic:SP_PICS[n>>6],bg:n&63}:null};
+const ASIS=av=>!!spDecode(av);
 const AVX={
   STYLES:[['boy-messy','Messy'],['boy-short','Short'],['girl-long','Long'],['girl-pigtails','Pigtails']],
   EMOS:[['general','Default'],['happy','Happy'],['confused','Confused'],['crying','Crying'],['cool','Cool'],['love','Love'],
@@ -56,7 +61,7 @@ function avDecode(av){av=+av||0;
     if(o.em<AVX.EMOS.length&&o.bg<AVX.BG.length&&o.sk<AVX.SKIN.length&&o.hc<AVX.HAIR.length&&o.st<AVX.STYLES.length&&o.sh<AVX.SHIRT.length)return o}
   const k=av>=0&&av<16?av:0;return {st:(k>>1)%4,hc:k%8,sk:0,bg:(k*3)%10,em:0,sh:0}}
 const avEncode=o=>AVB+((o.em|0)|(o.bg&15)<<4|(o.bg>>4&3)<<25|(o.sk|0)<<8|(o.hc|0)<<11|(o.st|0)<<15|(o.sh|0)<<21);
-const isAv=av=>av===DEV_AV||av===DEV_ME||av===GF_AV||(Number.isInteger(av)&&av>=0&&av<16)||(av>=AVB&&avEncode(avDecode(av))===av);
+const isAv=av=>av===DEV_AV||ASIS(av)||(Number.isInteger(av)&&av>=0&&av<16)||(av>=AVB&&avEncode(avDecode(av))===av);
 // one sheet per hairstyle+expression, loaded once
 const sheets={};
 function sheet(st,em){const k=st+'-'+em;
@@ -74,7 +79,7 @@ function hairLut(i){if(luts[i])return luts[i];const s=AVX.HAIR[i][2],L=new Uint8
 const drawn={},drawing={};
 function avDraw(av,px){const k=av+'@'+px;if(drawn[k])return Promise.resolve(drawn[k]);if(drawing[k])return drawing[k];
   const me=ASIS(av),o=me?{hc:0,sk:0,sh:0}:avDecode(av);
-  return drawing[k]=(me?(av===GF_AV?sheet('gf','pic'):sheet('dev','me')):sheet(AVX.STYLES[o.st][0],AVX.EMOS[o.em][0])).then(sh=>{
+  return drawing[k]=(me?(spDecode(av).pic===GF_AV?sheet('gf','pic'):sheet('dev','me')):sheet(AVX.STYLES[o.st][0],AVX.EMOS[o.em][0])).then(sh=>{
     const t=sh.top.data,m=sh.mask,out=new ImageData(512,512),d=out.data;d.set(t);
     const L=AVX.HAIR[o.hc][2]?hairLut(o.hc):null,S=o.sk?AVX.SKIN[o.sk]:null,W=AVX.SHIRT[o.sh][2];
     const k0=S?S[0]/255:1,k1=S?S[1]/228:1,k2=S?S[2]/220:1;
@@ -94,7 +99,7 @@ function avDraw(av,px){const k=av+'@'+px;if(drawn[k])return Promise.resolve(draw
     return url}).catch(e=>{delete drawing[k];throw e})}
 function avatar(av,size){const s=size||40;
   if(av===DEV_AV)return `<svg class="acct-av" width="${s}" height="${s}" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="12" fill="#fff"/><path transform="translate(12 12) scale(0.0389) translate(-186.0 -191.5)" d="${KLOGO}" fill="#191919"/></svg>`;
-  av=isAv(av)?av:0;const bg=ASIS(av)?['','#d8eaf8']:AVX.BG[avDecode(av).bg];
+  av=isAv(av)?av:0;const bg=ASIS(av)?AVX.BG[spDecode(av).bg]:AVX.BG[avDecode(av).bg];
   // picture size: the shown size times the screen's pixel density, rounded up to 64/128/256/512
   let px=64;const want=s*Math.min(3,window.devicePixelRatio||1);while(px<want&&px<512)px*=2;
   const k=av+'@'+px,url=drawn[k];if(!url)avDraw(av,px).catch(()=>{});
@@ -133,7 +138,7 @@ const nameStyle=e=>{const c=nameCss(e);return c?` style="${c}"`:''};
 
 // ---------- state ----------
 const A={profile:LS.get('games-acct'),signedIn:!!LS.get('games-acct'),user:null,ready:null,enabled:!!(CFG.apiKey||FAKE),avatar,badge,nameCss,nameStyle,DEV_AV,
-  AVX,avDecode,avEncode,avDraw,isAv,DEV_ME,GF_AV};
+  AVX,avDecode,avEncode,avDraw,isAv,DEV_ME,GF_AV,spEncode,spDecode};
 const subs=[];A.on=fn=>{subs.push(fn);try{fn(A)}catch(e){}};
 const emit=()=>{for(const f of subs)try{f(A)}catch(e){}};
 function setProfile(p){A.profile=p;LS.set('games-acct',p);

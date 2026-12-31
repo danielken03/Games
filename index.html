@@ -872,7 +872,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.1.4</span></p>
+  <p class="ver">Version <span class="notr">1.1.5</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1084,16 +1084,18 @@ function paintNameColor(){const el=$('suname'),c=Acct.ncOf({nc:avNc}),sh=Acct.NC
   const gr=Acct.NC_GRAD[avNc];el.classList.toggle('ncgrad',!!gr);if(gr)el.style.setProperty('--gr',gr);
   el.classList.toggle('ncrb',!!c.rainbow);el.style.fontFamily=(/font-family:([^;]+)/.exec(Acct.NF[avNf][1])||[])[1]||'';
   el.style.textShadow=ne?`0 0 .5em ${ne}99`:'';el.style.color=c.rainbow?'':c.color}
-const pickAv=()=>avSp||Acct.avEncode(avCfg);
+const pickAv=()=>avSp===Acct.DEV_ME||avSp===Acct.GF_AV?Acct.spEncode(avSp,avCfg.bg):avSp||Acct.avEncode(avCfg);
 function paintBig(){const X=Acct.AVX,av=pickAv();
   const avLogo=avSp===Acct.DEV_AV;
   $('avbiglogo').hidden=!avLogo;$('avbigimg').style.display=avLogo?'none':'';
-  $('avbigbg').setAttribute('fill',avLogo?'#fff':avSp===Acct.DEV_ME||avSp===Acct.GF_AV?'#d8eaf8':X.BG[avCfg.bg][1]);
-  const pat=avSp?'':X.BG[avCfg.bg][2]||'';$('avbigpat').style.display=pat?'':'none';if(pat)$('avbigpat').setAttribute('href',pat);
+  $('avbigbg').setAttribute('fill',avLogo?'#fff':X.BG[avCfg.bg][1]);
+  const pat=avLogo?'':X.BG[avCfg.bg][2]||'';$('avbigpat').style.display=pat?'':'none';if(pat)$('avbigpat').setAttribute('href',pat);
   if(avLogo){if(!$('avbiglogo').getAttribute('d'))$('avbiglogo').setAttribute('d',(Acct.avatar(Acct.DEV_AV,10).match(/ d="([^"]+)"/)||[])[1]||'');return}
   avShown=av;Acct.avDraw(av,512).then(u=>{if(avShown===av)$('avbigimg').setAttribute('href',u)}).catch(()=>{})}
 // each category is one row you scroll sideways (owner's request), so the avatar stays in view
-function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
+// with one of the two pictures picked, the Background row still applies (owner's request, Dec 31, 2026)
+const avPic=()=>avSp===Acct.DEV_ME||avSp===Acct.GF_AV;
+function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>(!avSp||(k==='bg'&&avPic()))&&c[k]===i;
   const keep=fresh?null:[...$('avrows').querySelectorAll('.avx-opts')].map(r=>r.scrollLeft);
   const chips=(k,list,lbl)=>`<div class="avx-row" role="radiogroup" aria-label="${lbl}"><b>${lbl}</b><div class="avx-opts">`+list.map((v,i)=>`<button class="avx-chip" type="button" role="radio" data-k="${k}" data-i="${i}" aria-checked="${on(k,i)}">${v[1]}</button>`).join('')+'</div></div>';
   // only what this player has unlocked is shown (owner's rule: you don't know a colour exists until you get it)
@@ -1117,7 +1119,7 @@ function paintAvRows(fresh){const X=Acct.AVX,c=avCfg,on=(k,i)=>!avSp&&c[k]===i;
   $('avrows').innerHTML=h;
   $('avrows').querySelectorAll('.avx-opts').forEach((r,i)=>{if(keep&&keep[i]!=null){r.scrollLeft=keep[i];return}
     const sel=r.querySelector('[aria-checked="true"]');if(sel)r.scrollLeft=sel.offsetLeft-(r.clientWidth-sel.offsetWidth)/2});
-  for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;avSp=0;paintAvRows();paintBig();
+  for(const b of $('avrows').querySelectorAll('[data-k]'))b.onclick=()=>{avCfg[b.dataset.k]=+b.dataset.i;if(!(b.dataset.k==='bg'&&avPic()))avSp=0;paintAvRows();paintBig();
     const f=$('avrows').querySelector(`[data-k="${b.dataset.k}"][data-i="${b.dataset.i}"]`);if(f)f.focus()};
   for(const b of $('avrows').querySelectorAll('[data-nf]'))b.onclick=()=>{avNf=+b.dataset.nf;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nf="${avNf}"]`);if(f)f.focus()};
   for(const b of $('avrows').querySelectorAll('[data-nc]'))b.onclick=()=>{avNc=+b.dataset.nc;paintAvRows();paintNameColor();const f=$('avrows').querySelector(`[data-nc="${avNc}"]`);if(f)f.focus()};
@@ -1135,7 +1137,8 @@ $('avdice').onclick=()=>{avRandom(false);avCfg.em=Math.floor(Math.random()*Acct.
 function openSetup(first){const p=Acct.profile;
   $('t-setup').textContent=first?'Pick a username':'Username and avatar';
   $('suname').value=p?p.name:(Acct.user&&Acct.user.isAnonymous?'Guest'+Math.floor(1000+Math.random()*9000):'');
-  if(p&&(p.av===Acct.DEV_AV||p.av===Acct.DEV_ME||p.av===Acct.GF_AV)){avSp=p.av;avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0}}
+  if(p&&p.av===Acct.DEV_AV){avSp=p.av;avCfg={st:0,hc:0,sk:0,bg:0,em:0,sh:0}}
+  else if(p&&Acct.spDecode(p.av)){const d=Acct.spDecode(p.av);avSp=d.pic;avCfg={st:0,hc:0,sk:0,bg:avOpen('bg',d.bg)?d.bg:0,em:0,sh:0}}
   else if(p){avSp=0;avCfg=Acct.avDecode(p.av);if(!avOpen('bg',avCfg.bg))avCfg.bg=0}
   else{avRandom(true);avCfg.sk=0}
   avNc=p&&p.nc!=null?p.nc%100:(p&&p.dev?7:0);avNf=p&&p.nc?Math.floor(p.nc/100):0;paintNameColor();
@@ -1258,7 +1261,7 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   paintSum(j.stats||{},j.elo||{},j.elon||{});paintHue(j.hue,want);
   // developer only: the switch for her picture (avatar 97); the server sends gf only to the developer
   if(j.gf!=null){$('fcgfrow').hidden=false;$('fcgf').checked=j.gf;$('fcgf').onchange=async()=>{const on=$('fcgf').checked;
-    try{await Acct.api('fgf',{name:want,on});j.gf=on;if(FR){const fr=(FR.friends||[]).find(x=>x.name===want);if(fr){fr.av=on?Acct.GF_AV:(fr.av===Acct.GF_AV?0:fr.av);paintFriends()}}}catch(e){$('fcgf').checked=!on;$('frmsg').style.color='';$('frmsg').textContent=e.message}}}
+    try{await Acct.api('fgf',{name:want,on});j.gf=on;if(FR){const fr=(FR.friends||[]).find(x=>x.name===want);if(fr){fr.av=on?Acct.GF_AV:(Acct.spDecode(fr.av)&&Acct.spDecode(fr.av).pic===Acct.GF_AV?0:fr.av);paintFriends()}}}catch(e){$('fcgf').checked=!on;$('frmsg').style.color='';$('frmsg').textContent=e.message}}}
   paintStats(j.stats||{},j.elo||{},j.elon||{},$('fcstats'),true)}
 // Hue Knew?: a friend's day, like the game's own results screen. The server sends the colors only once you've finished today's yourself
 const hueDev=()=>{try{return JSON.parse(localStorage.getItem('hue-dev'))||''}catch(e){return ''}};
