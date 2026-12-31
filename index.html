@@ -313,8 +313,10 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 .fsum div{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:10px 6px;text-align:center}
 .fsum b{display:block;font-family:var(--display);font-size:1.3rem;font-weight:800}
 .fsum small{display:block;color:var(--faint);font-size:.7rem;font-weight:600;line-height:1.3}
-.fhue{background:var(--bg);border:1px solid var(--line);border-radius:14px;padding:14px;margin-bottom:10px;display:flex;flex-direction:column;gap:12px}.fhue[hidden]{display:none}
-.fhue h4{margin:0;display:flex;justify-content:space-between;align-items:baseline;gap:10px;font-family:var(--display);font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}
+.huerow{margin-bottom:10px}.huerow[hidden]{display:none}.huerow img{border-radius:8px}
+#fhuewho{margin:-8px 0 0;font-weight:700;overflow-wrap:anywhere}
+.fhue{display:flex;flex-direction:column;gap:14px}
+.fhue .tot{font-family:var(--display);font-weight:800;font-size:3rem;line-height:1;text-align:center;color:var(--ink);font-variant-numeric:tabular-nums}.fhue .tot small{font-size:1.1rem;color:var(--faint)}
 .fhue p{margin:0;color:var(--muted);font-size:.92rem;line-height:1.45}
 .fhue .hs{display:grid;grid-template-columns:repeat(3,1fr);gap:6px;text-align:center}
 .fhue .hs b{display:block;font-family:var(--display);font-weight:800;font-size:1.15rem;font-variant-numeric:tabular-nums}.fhue .hs small{display:block;color:var(--muted);font-size:.72rem;line-height:1.3}
@@ -870,7 +872,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.1.3</span></p>
+  <p class="ver">Version <span class="notr">1.1.4</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -918,6 +920,14 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <dialog id="dlg-ach" aria-labelledby="t-ach"><div class="dlg">
   <div class="achhead"><button class="x" type="button" data-close aria-label="Close">×</button><button class="x q" id="unlbtn" type="button" aria-label="What you can unlock">?</button><h3 id="t-ach">Achievements</h3><p id="achwho"></p><p id="achgive" hidden>Tap one to give it. Tap a given one to take it back.</p></div>
   <div id="achlist"></div>
+</div></dialog>
+
+<!-- a friend's Hue Knew? day -->
+<dialog id="dlg-fhue" aria-labelledby="t-fhue"><div class="dlg">
+  <button class="x" type="button" data-close aria-label="Close">×</button>
+  <h3 id="t-fhue" class="notr">Hue Knew?</h3>
+  <p class="notr" id="fhuewho"></p>
+  <div class="fhue" id="fhuebody"></div>
 </div></dialog>
 
 <!-- developer only: give a player an achievement they missed -->
@@ -1231,7 +1241,7 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   C.innerHTML=`<div class="fcard">
     <div class="fhead">${Acct.avatar(f.av,58)}<div><b class="notr${Acct.ncOf(f).rainbow?' dev':''}" id="fcname" style="${Acct.ncStyle(f)}">${name}</b><small>${statusOf(f)}</small></div><button class="fstar" id="fcbest" type="button" aria-pressed="${!!f.best}"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg><span>Best friend</span></button></div>
     <div><h3 class="fh"><span>Invite to a game</span></h3><div class="ginv">${invGames().map(g=>`<a href="${g.path}${q}" aria-label="${esc(T('Invite {0} to {1}').replace('{0}',f.name).replace('{1}',T(g.name)))}"><span class="art" aria-hidden="true">${g.art}${favs.has(g.path)?'<i class="fv"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3.2l2.7 5.5 6 .9-4.35 4.25 1 6L12 17l-5.35 2.85 1-6L3.3 9.6l6-.9z"/></svg></i>':''}</span>${esc(g.name)}</a>`).join('')}</div></div>
-    <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><div class="fhue" id="fchue" hidden></div><div class="stats" id="fcstats"><p>Loading…</p></div></div>
+    <div><h3 class="fh"><span>Stats</span></h3><div class="fsum" id="fcsum"></div><button class="achrow huerow" id="fchue" type="button" aria-haspopup="dialog" hidden></button><div class="stats" id="fcstats"><p>Loading…</p></div></div>
     <button class="achrow" id="fcach" type="button" disabled><img src="/badge.svg" alt=""><span>Achievements</span><span class="achn" id="fcachn"></span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg></button>
     <label class="fgf" id="fcgfrow" hidden><input type="checkbox" id="fcgf"> <span>Let them use the 小公主 avatar</span></label>
     <button class="frm" id="fcrm" type="button">Remove friend</button></div>`;
@@ -1252,14 +1262,20 @@ async function paintCard(){const C=$('frcard'),f=FR&&FR.friends.find(x=>x.name==
   paintStats(j.stats||{},j.elo||{},j.elon||{},$('fcstats'),true)}
 // Hue Knew?: a friend's day, like the game's own results screen. The server sends the colors only once you've finished today's yourself
 const hueDev=()=>{try{return JSON.parse(localStorage.getItem('hue-dev'))||''}catch(e){return ''}};
+// The card has one row for it; tapping that opens the whole thing as a pop-up (owner's request)
 function paintHue(h,name){const el=$('fchue');el.hidden=!h;if(!h)return;
+  el.innerHTML=`<img src="/hueknew/icon.svg" alt=""><span class="notr">Hue Knew?</span><span class="achn${h.results?' notr':''}">${h.results?h.total+' / 300':h.locked?'Play to see':'Not finished yet'}</span><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 5l7 7-7 7"/></svg>`;
+  el.onclick=()=>openHue(h,name)}
+function openHue(h,name){
   const rgb=x=>[0,2,4].map((k,i)=>`<span>${'RGB'[i]} ${parseInt(x.slice(k,k+2),16)}</span>`).join(' '),st=h.stats;
   const say=t=>esc(T(t)).replace('{0}',`<span class="notr">${esc(name)}</span>`);
-  el.innerHTML=`<h4><span class="notr">Hue Knew?</span>${h.results?`<span class="notr">${h.total} / 300</span>`:''}</h4>`
+  $('fhuewho').textContent=name;
+  $('fhuebody').innerHTML=(h.results?`<p class="tot notr">${h.total}<small> / 300</small></p>`:'')
     +(st?`<div class="hs"><div><b>${st.streak}</b><small>Day streak</small></div><div><b>${st.best}</b><small>Personal best</small></div><div><b>${st.avg}</b><small>Average score</small></div></div>`:'')
     +(h.locked?`<p>${say("Finish today's colors to see how {0} did.")}</p><a class="btn" href="/hueknew/">Play Hue Knew?</a>`
       :!h.results?`<p>${say("{0} hasn't finished today's colors yet.")}</p>`
-      :h.results.map(r=>`<div class="hr"><span><b class="notr">${esc(r.name)}</b><small>${r.off?`Off by ${r.off}`:'Exact match!'}</small></span><span class="p notr">${r.score}</span><div class="pair"><i style="background:#${r.hex}"></i><i style="background:#${r.guess}"></i>${[['The color',r.hex],['Their guess',r.guess]].map(([l,x])=>`<span><span>${l}</span><code class="notr">#${x.toUpperCase()}</code><span class="rgb notr">${rgb(x)}</span></span>`).join('')}</div></div>`).join(''))}
+      :h.results.map(r=>`<div class="hr"><span><b class="notr">${esc(r.name)}</b><small>${r.off?`Off by ${r.off}`:'Exact match!'}</small></span><span class="p notr">${r.score}</span><div class="pair"><i style="background:#${r.hex}"></i><i style="background:#${r.guess}"></i>${[['The color',r.hex],['Their guess',r.guess]].map(([l,x])=>`<span><span>${l}</span><code class="notr">#${x.toUpperCase()}</code><span class="rgb notr">${rgb(x)}</span></span>`).join('')}</div></div>`).join(''));
+  openDialog('dlg-fhue');$('dlg-fhue').scrollTop=0}
 function paintSum(S,E,N){let W=0,P=0,top=null;
   for(const [g,,rows,,,solved] of STATS){if(solved)continue;for(const [k] of rows){const w=+S[g+':'+k+':w']||0,lo=+S[g+':'+k+':l']||0,d=+S[g+':'+k+':d']||0;W+=w;P+=w+lo+d}
     if(+N[g]&&E[g]!=null&&(!top||+E[g]>top.r))top={r:+E[g],g}}

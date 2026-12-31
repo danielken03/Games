@@ -2001,4 +2001,6 @@ window.LANG_DICT={
 "{0} hasn't finished today's colors yet.":"{0} 还没有完成今天的颜色。",
 "Their guess":"对方的答案",
 "Play Hue Knew?":"开始玩 Hue Knew?",
+"Play to see":"玩过后可看",
+"Not finished yet":"尚未完成",
 };
