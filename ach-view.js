@@ -107,6 +107,7 @@ body.rot .ach-pop.ach-pop{inset:50% auto auto calc(10px + env(safe-area-inset-le
   // one game's achievements: the trophy button
   async function game(cat) {
     await names(); const p = Acct.profile, have = (p && p.ach) || {}, l = ACH.LIST.filter(a => a.cat === cat);
+    if (!l.length) return card(T('Achievements'), `${X()}<div class="av-head"><h3>Achievements</h3><div class="av-who"><span>No achievements for this game yet.</span></div></div>`);
     const d = card(T('Achievements'), `${X()}<div class="av-head"><h3>Achievements</h3><div class="av-who">${p ? `${Acct.avatar(p.av, 26)}<span class="notr" style="${Acct.nameCss(p)}">${esc(p.name)}</span>` : '<span>Sign in on the home screen to earn achievements.</span>'}<span class="av-cnt notr">${l.filter(a => have[a.id]).length}/${l.length}</span></div></div>`
       + `<ul class="av-grid">${l.map(a => `<li data-a="${a.id}" role="button" tabindex="0" class="${have[a.id] ? '' : 'off'}"><img src="/badge.svg" alt="${have[a.id] ? 'Earned' : 'Not earned yet'}"><span>${esc(a.name)}</span></li>`).join('')}</ul>`);
     const open = e => { const li = e.target.closest('li[data-a]'); if (li) detail(li.dataset.a, { got: !!have[li.dataset.a] }); };

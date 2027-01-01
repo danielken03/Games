@@ -3,10 +3,10 @@
 // TimesLB.submit(game, mode, seconds)      post a finished time (signed-in players only) -> {best, rank} or null
 // TimesLB.fmt(game, seconds)               how times are written for that game
 (function(){
-const MODES={sudoku:[['easy','Easy'],['normal','Normal'],['hard','Hard']],ms:[['easy','Easy'],['normal','Normal'],['hard','Hard']],golf:[['h9','9 holes'],['h18','18 holes']],hf:[['normal','Normal'],['plus','High Five +']],sol:[['spider','Spider'],['klondike','Klondike']]};
-const TITLE={sudoku:'Sudoku',ms:'Minesweeper',golf:'Mini Golf',hf:'High Five Dice',sol:'Solitaire'};
+const MODES={sudoku:[['easy','Easy'],['normal','Normal'],['hard','Hard']],ms:[['easy','Easy'],['normal','Normal'],['hard','Hard']],golf:[['h9','9 holes'],['h18','18 holes']],hf:[['normal','Normal'],['plus','High Five +']],sol:[['spider','Spider'],['klondike','Klondike']],blk:[['m6','6×6'],['m9','9×9']]};
+const TITLE={sudoku:'Sudoku',ms:'Minesweeper',golf:'Mini Golf',hf:'High Five Dice',sol:'Solitaire',blk:'Color Fit'};
 const fmt=(game,t)=>{t=+t;if(game==='golf')return t+' strokes';if(game==='hf')return t.toLocaleString();const m=Math.floor(t/60),s=t-m*60;
-  return game==='ms'||game==='sol'?m+':'+(s<10?'0':'')+s.toFixed(1):m+':'+String(Math.round(s)).padStart(2,'0')};
+  return game==='ms'||game==='sol'||game==='blk'?m+':'+(s<10?'0':'')+s.toFixed(1):m+':'+String(Math.round(s)).padStart(2,'0')};
 const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const css=document.createElement('style');css.textContent=`
 .tlb .tabs{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}

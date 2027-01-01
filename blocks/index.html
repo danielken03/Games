@@ -1,0 +1,630 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Color Fit · Games</title>
+<meta name="description" content="Fit every block onto the board around the X's, against the clock or against your friends online.">
+<meta name="theme-color" content="#191919">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<link rel="icon" href="/blocks/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#191919;--surface:#222222;--surface2:#2a2a2a;--line:#333333;--line2:#3d3d3d;
+  --ink:#f3f1ec;--muted:#a6a39c;--faint:#77746e;
+  --accent:#ffd166;--accent-ink:#2a2003;--online:#3ddc6a;--danger:#ff6b6b;
+  --x:#e5484d;--o:#5b9bff;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;color:var(--ink);text-decoration:none;font-weight:700;font-size:1.05rem}
+.iconbtn:hover{background:var(--surface2)}
+.iconbtn svg{width:22px;height:22px}
+.top .t{font-family:var(--display);font-weight:800;font-size:1.15rem;opacity:0;transition:opacity .2s}
+body.playing .top .t{opacity:1}
+main{max-width:460px;margin:0 auto;padding:0 16px 40px}
+
+/* menu */
+.hero{text-align:center;margin:4px 0 22px}
+.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,11vw,3.4rem);letter-spacing:-.03em;margin:0;line-height:1}
+.hero h1 .x{color:var(--x)}.hero h1 .o{color:var(--o)}
+.online{display:inline-flex;align-items:center;gap:7px;margin-top:10px;font-size:.85rem;font-weight:600;color:var(--online)}
+.online i{width:8px;height:8px;border-radius:50%;background:var(--online);box-shadow:0 0 0 3px rgba(61,220,106,.18),0 0 8px var(--online)}
+.online.off{color:var(--faint)}.online.off i{background:var(--faint);box-shadow:none}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;width:100%}
+.btn:hover{filter:brightness(1.06)}
+.btn:disabled{opacity:.5;cursor:default;filter:none}
+.btn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line2)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:9px 10px;border-radius:999px;font-weight:600;color:var(--muted)}
+.seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.field{display:flex;flex-direction:column;gap:6px;font-size:.85rem;font-weight:600;color:var(--muted)}
+.field input,.joinrow input{background:var(--bg);border:1px solid var(--line2);border-radius:12px;padding:11px 12px;font-weight:500;font-size:1rem;color:var(--ink);min-width:0}
+.field input:focus,.joinrow input:focus{outline:2px solid var(--accent);outline-offset:0;border-color:transparent}
+.joinrow{display:flex;gap:8px}
+.joinrow input{flex:1;text-transform:uppercase;letter-spacing:.2em;text-align:center}
+.joinrow .btn{width:auto;flex:none}
+.wait{text-align:center;display:flex;flex-direction:column;gap:8px;align-items:center}
+.wait .code{font-family:var(--display);font-weight:800;font-size:2.6rem;letter-spacing:.14em;color:var(--accent)}
+.wait p{margin:0;color:var(--muted)}
+.note{margin:0;font-size:.85rem;color:var(--danger);min-height:1.2em;text-align:center}
+.back{display:block;text-align:center;color:var(--muted);text-decoration:none;font-weight:600;font-size:.9rem;margin-top:6px}
+
+/* game */
+body.playing main{padding-bottom:8px}body.playing #game .sub:empty{display:none}
+.bar{display:flex;align-items:center;justify-content:center;gap:12px;margin:0 0 8px}
+.clock{font-family:var(--display);font-weight:800;font-size:1.7rem;font-variant-numeric:tabular-nums;line-height:1.1}
+.status{text-align:center;font-family:var(--display);font-weight:800;font-size:1.25rem;margin:0 0 8px}
+.status:empty{display:none}
+.status.win{color:var(--online)}.status.lose{color:var(--danger)}
+.players{display:grid;grid-template-columns:repeat(var(--n),minmax(0,1fr));gap:6px;margin:0 0 10px}
+.players:empty{display:none}
+.pl{padding:7px 8px 8px;border-radius:14px;background:var(--surface);border:2px solid var(--line);min-width:0;text-align:center}
+.pl .nm{font-weight:700;font-size:.82rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.pl small{display:block;color:var(--muted);font-size:.72rem;font-weight:600}
+.pl .pg{height:5px;border-radius:3px;background:var(--bg);margin-top:5px;overflow:hidden}
+.pl .pg i{display:block;height:100%;border-radius:3px;transition:width .25s}
+.pl.won{border-color:var(--online)}.pl.out{opacity:.4}
+.boardwrap{position:relative;width:min(100%,420px,max(270px,calc(100dvh - var(--rest,330px))));aspect-ratio:1;margin:0 auto}
+.boardwrap{touch-action:none;cursor:grab}
+/* touches land on the board's and the tray's own boxes, never on a block: blocks are redrawn during a drag, and a phone stops reporting a touch whose element is gone */
+#board,.slot{pointer-events:none}
+#board{width:100%;height:100%;display:block;overflow:visible;user-select:none;-webkit-user-select:none}
+.sqr{fill:#242424;stroke:#3a3a3a;stroke-width:1.5}
+.ex{stroke:#e5484d;stroke-width:13;stroke-linecap:round}
+.fillp{fill:var(--bf,#3b76d9)}.seam{stroke:var(--bs,#2c5fb5);stroke-width:2}
+/* block colors: blue is free, the rest are unlocked (UNLOCK.blkcol in /ach.js). --bl, --bq: a picked block */
+.b-green{--bf:#2f9e55;--bs:#237a41;--bl:#57cf80;--bq:#36a35e}
+.b-pink{--bf:#e0609f;--bs:#b8447c;--bl:#ff9ccb;--bq:#dc6fa4}
+.b-gold{--bf:url(#goldfill);--bs:#a87a14;--bl:url(#goldlit);--bq:#c9982c}
+.b-gold .edge.sel{stroke:#5ac8ff}
+.boards{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.boards button{display:flex;flex-direction:column;align-items:center;gap:8px;padding:12px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700;cursor:pointer}
+.boards button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.boards svg{display:block;overflow:visible}
+.edge{fill:none;stroke:#fff;stroke-width:5;stroke-linecap:round;stroke-linejoin:round}
+.pc{cursor:grab}.pc.sel .fillp{fill:var(--bl,#6ea6ff)}.pc.sel .seam{stroke:var(--bq,#4f88e0)}
+.edge.sel{stroke:var(--accent);stroke-width:7}
+.ghost .fillp{fill:#fff;opacity:.28}.ghost .seam{stroke:none}.ghost .edge{opacity:.9;stroke-dasharray:9 9}
+#game:not([class]) .done .fillp{fill:#35a866}#game:not([class]) .done .seam{stroke:#2b8c54}
+.ready{position:absolute;inset:0;display:grid;place-items:center;background:var(--surface);border-radius:12px;font-family:var(--display);font-weight:800;font-size:1.6rem;text-align:center;border:1px solid var(--line)}
+.tools{display:flex;gap:8px;margin:10px auto 8px;max-width:420px}
+.tools .btn{padding:10px 8px;font-size:.92rem;min-height:44px}
+.tools svg{width:18px;height:18px;flex:none}
+.tray{display:flex;flex-wrap:wrap;justify-content:center;gap:4px;touch-action:none;user-select:none;-webkit-user-select:none;max-width:460px;margin:0 auto}
+.slot{display:grid;place-items:center;border:1px solid transparent;border-radius:12px;background:none;padding:0;touch-action:none;cursor:grab;-webkit-touch-callout:none}
+.slot svg{display:block;overflow:visible;pointer-events:none}
+.slot.sel{background:var(--surface2);border-color:var(--accent)}
+.slot.used{visibility:hidden}
+#drag{position:fixed;left:0;top:0;z-index:50;pointer-events:none;filter:drop-shadow(0 8px 14px rgba(0,0,0,.55))}
+#drag svg{display:block;overflow:visible}
+.actions{display:flex;gap:10px;margin-top:14px}.actions .btn{flex:1}
+.sub{text-align:center;color:var(--muted);font-size:.88rem;margin:10px 0 0;min-height:1.2em}
+.best{text-align:center;color:var(--muted);font-size:.88rem;margin:0}.best b{color:var(--ink)}
+.row{display:flex;gap:10px}
+
+/* online tables: 2 to 4 players */
+.stepper{display:flex;align-items:center;justify-content:center;gap:14px;font-weight:700}
+.stepper button{width:40px;height:40px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);font-size:1.3rem;font-weight:700;padding:0}
+.stepper button:disabled{opacity:.35;cursor:default}
+.stepper b{font-family:var(--display);font-size:1.3rem;min-width:5.5em;text-align:center}
+.hint{text-align:center;color:var(--faint);font-size:.8rem;margin:0}
+.lobby .count{font-family:var(--display);font-size:1.3rem;font-weight:800;text-align:center;margin:0}
+.lobby .code{font-family:var(--display);font-weight:800;font-size:2.4rem;letter-spacing:.14em;color:var(--accent);text-align:center}
+.seats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.seat{display:flex;align-items:center;gap:9px;padding:10px 12px;border-radius:14px;background:var(--bg);border:1px solid var(--line);min-width:0}
+.seat .mk{width:12px;height:12px;border-radius:50%;flex:none}
+.seat .nm{font-weight:700;font-size:.9rem;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;min-width:0}
+.seat small{margin-left:auto;color:var(--faint);font-size:.72rem;font-weight:700;flex:none}
+.seat.empty{border-style:dashed;color:var(--faint)}
+.seat.empty .mk{background:none!important;border:2px dashed var(--line2)}
+/* how to */
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);padding:0;width:min(400px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:12px;position:relative}
+.dlg h3{margin:0;font-family:var(--display);font-weight:800;font-size:1.6rem}
+.dlg p,.dlg li{color:var(--muted);line-height:1.5;margin:0}
+.dlg ul{margin:0;padding-left:20px}
+.dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);padding:0;font-size:1.2rem}
+</style>
+<script src="/firebase-config.js"></script>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
+<script src="/lang.js"></script>
+<script src="/account.js"></script>
+<script src="/howto.js"></script>
+<script src="/emote.js"></script>
+<script src="/rejoin.js"></script>
+<script src="/times-lb.js"></script>
+<script src="/blocks/core.js"></script>
+<script src="/ach.js"></script>
+</head>
+<body>
+<header class="top">
+  <a class="iconbtn" href="/" aria-label="All games" id="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+  <span class="t">Color Fit</span>
+  <button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button>
+</header>
+
+<main>
+  <section id="menu">
+    <div class="hero">
+      <h1><span class="o">Color</span> Fit</h1>
+      <span class="online off" id="online"><i></i><span>Connecting…</span></span>
+    </div>
+    <div class="panel">
+      <h2>Board</h2>
+      <div class="seg" role="radiogroup" aria-label="Board size">
+        <button type="button" role="radio" id="size6" aria-checked="true">6×6</button>
+        <button type="button" role="radio" id="size9" aria-checked="false">9×9</button>
+      </div>
+    </div>
+    <div class="panel" id="colpanel" hidden>
+      <h2>Blocks</h2>
+      <div class="boards" id="colpick" role="radiogroup" aria-label="Block color"></div>
+    </div>
+    <div class="panel">
+      <h2>Play solo</h2>
+      <p class="best" id="best"></p>
+      <button class="btn" id="playsolo" type="button">Play against the clock</button>
+      <button class="btn ghost" id="lbbtn" type="button">Leaderboard</button>
+    </div>
+    <div class="panel">
+      <h2>Play online</h2>
+      <label class="field">Your name<input id="name" maxlength="16" autocomplete="nickname" placeholder="Guest"></label>
+      <button class="btn" id="findmatch" type="button">Find a match</button>
+      <p class="hint" style="margin-top:4px">Private room size</p>
+      <div class="stepper"><button type="button" id="roomminus" aria-label="Fewer seats">−</button><b id="roomseats">4 seats</b><button type="button" id="roomplus" aria-label="More seats">+</button></div>
+      <button class="btn ghost" id="makeroom" type="button">Create private room</button>
+      <div class="joinrow">
+        <input id="joincode" maxlength="4" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="Code" aria-label="Room code">
+        <button class="btn ghost" id="joinroom" type="button">Join room</button>
+      </div>
+      <p class="note" id="note" aria-live="polite"></p>
+    </div>
+    <a class="back" href="/">← All games</a>
+  </section>
+
+  <!-- waiting for players -->
+  <section id="lobby" class="lobby" hidden>
+    <div class="panel">
+      <h2 id="lobbytitle">Finding players</h2>
+      <div class="code" id="lobbycode" hidden></div>
+      <p class="count" id="lobbycount"></p>
+      <div class="seats" id="lobbyseats"></div>
+      <p class="hint" id="lobbyhint"></p>
+      <button class="btn" id="startnow" type="button" hidden>Start now</button>
+      <button class="btn ghost" id="lobbyleave" type="button">Leave</button>
+    </div>
+  </section>
+
+  <!-- game -->
+  <section id="game" hidden>
+    <div class="players" id="players"></div>
+    <div class="bar"><span class="clock notr" id="clock" role="timer" aria-label="Time">0:00</span></div>
+    <p class="status" id="status" aria-live="polite"></p>
+    <div class="boardwrap"><svg id="board" viewBox="-3 -3 606 606" role="group" aria-label="Board"></svg><div class="ready" id="ready" hidden></div></div>
+    <div class="tools" id="tools">
+      <button class="btn ghost" id="turnbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.5-5.8"/><path d="M20 3v5h-5"/></svg>Turn</button>
+      <button class="btn ghost" id="flipbtn" type="button"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round" aria-hidden="true"><path d="M9 6v12H3zM15 6v12h6zM12 3v18"/></svg>Flip</button>
+      <button class="btn ghost" id="clearbtn" type="button">Clear all</button>
+      <button class="btn ghost" id="giveup" type="button">Give up</button>
+    </div>
+    <div class="tray" id="tray"></div>
+    <div class="actions" id="actions" hidden>
+      <button class="btn" id="again" type="button">Play again</button>
+      <button class="btn ghost" id="leave2" type="button">Leave</button>
+    </div>
+    <div class="actions" id="ansrow" hidden><button class="btn ghost" id="ansbtn" type="button">Show an answer</button></div>
+    <p class="sub" id="sub" aria-live="polite"></p>
+  </section>
+</main>
+<div id="drag" hidden></div>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="goldfill" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#c8921b"/><stop offset=".3" stop-color="#f0c142"/><stop offset=".5" stop-color="#fff0b0"/><stop offset=".68" stop-color="#e9b530"/><stop offset="1" stop-color="#bd8716"/></linearGradient>
+<linearGradient id="goldlit" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#eabb4a"/><stop offset=".5" stop-color="#fffbe2"/><stop offset="1" stop-color="#e5b240"/></linearGradient></defs></svg>
+
+<dialog id="leavedlg" aria-labelledby="leavet"><div class="dlg">
+  <h3 id="leavet">Leave this game?</h3><p>Your game will be lost.</p>
+  <div class="row"><button class="btn ghost" id="stay" type="button">Stay</button><button class="btn" id="leaveyes" type="button">Leave</button></div>
+</div></dialog>
+
+<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
+  <button class="x" type="button" id="howclose" aria-label="Close">×</button>
+  <h3 id="howtitle">How to play</h3>
+  <p>Fit every block onto the board. Blocks can't overlap or cover a red X. When the board is full, you win.</p>
+  <ul>
+    <li>Drag a block onto the board. Drag it again to move it, or drag it off to take it back.</li>
+    <li>Tap a block below the board to turn it. Tap Flip to mirror it.</li>
+    <li>Tap a block on the board to light it up, so you can see its shape. Tap it again to take it back.</li>
+    <li>The 6×6 board has 9 blocks and 7 X's. The 9×9 board has 16 blocks and 14 X's.</li>
+    <li>Every board can be solved, often in more than one way.</li>
+    <li>Solo: your fastest time goes on the leaderboard. Online: everyone gets the same board, and the first to fill it wins.</li>
+  </ul>
+</div></dialog>
+
+<script>
+(()=>{
+const $=id=>document.getElementById(id);
+const API='/api/blk',GAME='blk',GAME_TITLE='Color Fit';
+// how long the others wait for you after a refresh or app switch before you're out
+const GRACE=(location.hostname==='localhost'&&+localStorage.getItem('rj-test-grace'))||120000;
+const esc=t=>String(t).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+// ---------- sound (shared setting with every game on the site) ----------
+let ac=null;const soundOn=()=>{try{return localStorage.getItem('games-sound')==='on'}catch(e){return false}};
+addEventListener('pointerdown',()=>{if(soundOn()&&!ac){try{ac=new (window.AudioContext||window.webkitAudioContext)()}catch(e){}}},{once:false,passive:true});
+function blip(f,d=.1,type='sine',v=.08){if(!soundOn()||!ac)return;const t=ac.currentTime,o=ac.createOscillator(),gn=ac.createGain();o.type=type;o.frequency.setValueAtTime(f,t);
+  gn.gain.setValueAtTime(v,t);gn.gain.exponentialRampToValueAtTime(.0001,t+d);o.connect(gn).connect(ac.destination);o.start(t);o.stop(t+d+.02)}
+
+// ---------- who am I ----------
+// one id per browser tab, so going in and out of games doesn't count you twice
+let PID=(()=>{const mk=()=>Array.from({length:12},()=>'abcdefghijkmnopqrstuvwxyz0123456789'[Math.random()*35|0]).join('');try{let p=sessionStorage.getItem('games-pid');if(!p||!/^[a-z0-9]{12}$/.test(p)){p=mk();sessionStorage.setItem('games-pid',p)}return p}catch(e){return mk()}})();
+addEventListener('pagehide',()=>{try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'bye',pid:PID})],{type:'application/json'}))}catch(e){}});
+let myName='';try{myName=localStorage.getItem('games-name')||localStorage.getItem('gloop-name')||''}catch(e){}
+if(!myName)myName='Guest '+(1000+Math.floor(Math.random()*9000));
+$('name').value=myName;
+function saveName(){const v=$('name').value.replace(/\s+/g,' ').trim().slice(0,16);if(v){myName=v;try{localStorage.setItem('games-name',v)}catch(e){}}}
+$('name').addEventListener('change',saveName);
+async function api(op,body){
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(Object.assign({op,pid:PID,name:myName},body||{}))});
+  const j=await r.json().catch(()=>({}));if(!r.ok){const e=new Error(j.error||'The game server could not be reached.');e.status=r.status;throw e}return j}
+
+// ---------- online count ----------
+function showOnline(n){const el=$('online'),tx=el.querySelector('span');
+  if(n==null){el.classList.add('off');tx.textContent='Online play unavailable · solo only'}
+  else{el.classList.remove('off');tx.textContent=n+' online'}}
+async function hello(){if(document.hidden||($('menu').hidden&&$('lobby').hidden))return;
+  try{const j=await api('hello');showOnline(j.online)}catch(e){showOnline(null)}}
+hello();setInterval(hello,5000);
+
+// ---------- private room size: 2 to 4 seats ----------
+let roomSeats=4;try{roomSeats=+localStorage.getItem('blk-roomseats')||4}catch(e){}if(!(roomSeats>=2&&roomSeats<=4))roomSeats=4;
+function paintRoomSeats(){$('roomseats').textContent=roomSeats+' seats';$('roomminus').disabled=roomSeats<=2;$('roomplus').disabled=roomSeats>=4}
+const setRoomSeats=n=>{roomSeats=n;try{localStorage.setItem('blk-roomseats',n)}catch(e){}paintRoomSeats()};
+$('roomminus').onclick=()=>setRoomSeats(Math.max(2,roomSeats-1));$('roomplus').onclick=()=>setRoomSeats(Math.min(4,roomSeats+1));
+paintRoomSeats();
+
+// ---------- board size (solo and quick match; the host's choice in a private room) ----------
+let size=6;try{size=+localStorage.getItem('blk-size')||6}catch(e){}if(size!==9)size=6;
+const fmt=t=>{t=Math.round(t*10)/10;const m=Math.floor(t/60),s=t-m*60;return m+':'+(s<10?'0':'')+s.toFixed(1)};
+const bestKey=()=>'blk-best-'+size,bestOf=()=>{let b=0;try{b=+localStorage.getItem(bestKey())||0}catch(e){}
+  const a=window.Acct&&Acct.stats&&+Acct.stats['blk:best_m'+size]||0;return a&&b?Math.min(a,b):a||b};
+function paintSize(){for(const n of [6,9])$('size'+n).setAttribute('aria-checked',size===n?'true':'false');
+  const b=bestOf();$('best').hidden=!b;$('best').innerHTML=b?`<span>Best time</span> <b class="notr">${fmt(b)}</b>`:''}
+for(const n of [6,9])$('size'+n).onclick=()=>{size=n;try{localStorage.setItem('blk-size',n)}catch(e){}paintSize()};
+paintSize();if(window.Acct&&Acct.on)Acct.on(paintSize);
+$('lbbtn').onclick=()=>TimesLB.open('blk','m'+size);
+
+// ---------- drawing ----------
+// Board units: 600 across. Every block is one color with one white line round its outside, never through it.
+const U=600,COL=['#ffd166','#5ac8ff','#6fdc8c','#c39bff'],NAMES={dot:'single block',two:'double block',three:'3-long block',corner:'small corner block',bar:'4-long block',square:'square block',tee:'T block',ell:'L block',zig:'zigzag block',
+  boot:'big block',stairs:'W block',cup:'U block',plus:'plus block',bigcorner:'big corner block',bigtee:'big T block',flag:'P block',hook:'long L block'};
+// {fill, edge} for cells (a list of [row, col]) with squares s wide, moved by x, y
+function art(cells,s,x,y){const has=new Set(cells.map(c=>c.join()));let f='',seam='',e='';
+  for(const [r,c] of cells){const X=x+c*s,Y=y+r*s;f+=`M${X} ${Y}h${s}v${s}h${-s}z`;
+    if(!has.has([r-1,c].join()))e+=`M${X} ${Y}h${s}`;if(!has.has([r+1,c].join()))e+=`M${X} ${Y+s}h${s}`;
+    if(!has.has([r,c-1].join()))e+=`M${X} ${Y}v${s}`;if(!has.has([r,c+1].join()))e+=`M${X+s} ${Y}v${s}`;
+    if(has.has([r,c+1].join()))seam+=`M${X+s} ${Y}v${s}`;if(has.has([r+1,c].join()))seam+=`M${X} ${Y+s}h${s}`}
+  return {fill:`<path class="fillp" d="${f}"/><path class="seam" d="${seam}"/>`,edge:e}}
+const dims=cs=>[Math.max(...cs.map(c=>c[0]))+1,Math.max(...cs.map(c=>c[1]))+1];
+const board=$('board');
+function small(k,t,s){const cs=Blocks.turn(k,t),[h,w]=dims(cs),a=art(cs,40,0,0);
+  return `<svg width="${w*s}" height="${h*s}" viewBox="0 0 ${w*40} ${h*40}">${a.fill}<path class="edge" style="stroke-width:${Math.min(5,80/s)}" d="${a.edge}"/></svg>`}
+function drawBoard(ghost){
+  const n=g.size,s=U/n;let h='';
+  for(let r=0;r<n;r++)for(let c=0;c<n;c++)h+=`<rect class="sqr" x="${c*s}" y="${r*s}" width="${s}" height="${s}"/>`;
+  for(const q of g.x){const X=(q%n+.5)*s,Y=((q/n|0)+.5)*s,d=s*.24;h+=`<path class="ex" d="M${X-d} ${Y-d}L${X+d} ${Y+d}M${X+d} ${Y-d}L${X-d} ${Y+d}"/>`}
+  let edges='',lit='';const show=g.answer||g.pos;
+  for(const k in show){const p=show[k];if(drag&&drag.k===k&&drag.on)continue;const a=art(Blocks.turn(k,p.t),s,p.c*s,p.r*s),sel=g.sel===k&&!locked();
+    h+=`<g class="pc${sel?' sel':''}${g.solved?' done':''}" data-k="${k}" role="button" aria-label="${NAMES[k]}">${a.fill}</g>`;if(sel)lit=`<path class="edge sel" d="${a.edge}"/>`;else edges+=a.edge}
+  h+=`<path class="edge" d="${edges}"/>`+lit;
+  if(ghost){const a=art(Blocks.turn(ghost.k,ghost.t),s,ghost.c*s,ghost.r*s);h+=`<g class="ghost">${a.fill}<path class="edge" d="${a.edge}"/></g>`}
+  board.innerHTML=h}
+const traySize=()=>g.size===9?13:18;
+const long=k=>Math.max(...dims(Blocks.P[k]));
+// every block keeps its own spot under the board, so nothing slides around while you play
+function drawTray(){const s=traySize();
+  $('tray').innerHTML=Blocks.SIZES[g.size].set.slice().sort((a,b)=>long(b)-long(a)).map(k=>{const t=g.turns[k]||0,[h,w]=dims(Blocks.turn(k,t)),b=Math.max(42,Math.max(h,w)*s+6);
+    return `<button type="button" class="slot${g.pos[k]||(drag&&drag.k===k&&drag.on)?' used':''}${g.sel===k?' sel':''}" data-k="${k}" aria-label="${NAMES[k]}" style="width:${b}px;height:${b}px">${small(k,t,s)}</button>`}).join('')}
+
+// ---------- block color: only what's unlocked shows, and only you see yours ----------
+const COLORS={blue:'Blue',green:'Green',pink:'Pink',gold:'Gold'};
+const colOpen=k=>k==='blue'||!!(window.ACH&&window.Acct&&Acct.profile&&Acct.profile.ach&&Acct.profile.ach[ACH.UNLOCK.blkcol[k]]);
+let colSaved='blue';try{colSaved=localStorage.getItem('blk-color')||'blue'}catch(e){}
+function paintColors(){const have=Object.keys(COLORS).filter(colOpen),t=have.includes(colSaved)?colSaved:'blue';
+  for(const el of [$('game'),$('drag')])if(t==='blue')el.removeAttribute('class');else el.className='b-'+t;
+  $('colpanel').hidden=have.length<2;if(have.length<2)return;
+  $('colpick').innerHTML=have.map(k=>`<button type="button" role="radio" data-b="${k}" aria-checked="${k===t}"><span class="b-${k}" aria-hidden="true">${small('corner',0,20)}</span><span>${COLORS[k]}</span></button>`).join('')}
+$('colpick').onclick=e=>{const b=e.target.closest('[data-b]');if(!b)return;colSaved=b.dataset.b;try{localStorage.setItem('blk-color',colSaved)}catch(x){}paintColors();const n=$('colpick').querySelector(`[data-b="${colSaved}"]`);if(n)n.focus()};
+paintColors();if(window.Acct&&Acct.on)Acct.on(paintColors);
+
+// ---------- achievements (the list is in /ach.js) ----------
+// Solo boards solved in a row: giving up ends it, and so does leaving a board once a block is on it, even by closing the page
+// (blk-open stays set until that board is solved).
+const ls=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){return null}};
+const rowStart=()=>{if(ls('blk-open')==='1')ls('blk-row',0);ls('blk-open',0)},rowTouch=()=>{if(g.mode==='solo')ls('blk-open',1)};
+// a board you solved, solo or online (only once the win is confirmed)
+function feats(){const B=(k,v)=>{if(window.Acct)Acct.best('blk',k,v)};
+  if(g.mode==='solo'){const n=(+ls('blk-row')||0)+1;ls('blk-row',n);ls('blk-open',0);B('inrow',n)}
+  const s=Math.round((g.mode==='net'?g.winMs:g.ms)/100)/10;
+  if(g.size===9)B('nine',1);if(g.size===6&&s<60)B('fast6',1);if(g.size===9&&s<210)B('fast9',1);
+  if(!g.back)B('stay',1);
+  if(g.mode==='net'&&g.n0===4)B('four',1)}
+
+// ---------- the game ----------
+// g = {mode:'solo'|'net', size, x (squares with an X), pos{block:{t,r,c}} on the board, turns{block:t} how each lies in the tray, sel,
+//      ms (time so far) and t0 (when the clock last started; solo stops it while the page is hidden), solved, over, gave,
+//      net only: me, seats[], round, wins[], n[] (blocks each player has down), winner, winMs, again[], tid, link, drops, note, ended, wait}
+let g=null,drag=null;
+const need=()=>Blocks.SIZES[g.size].set.length,down=()=>Object.keys(g.pos).length;
+const locked=()=>!g||g.over||g.solved||g.wait||g.ended;
+const newSeed=()=>Array.from({length:4},()=>(Math.random()*2**32>>>0).toString(36)).join('');
+const clockMs=()=>g.ms+(g.t0?Date.now()-g.t0:0);
+function runClock(on){if(on){if(!g.t0)g.t0=Date.now()}else if(g.t0){g.ms+=Date.now()-g.t0;g.t0=0}}
+function setBoard(seed){const b=Blocks.make(g.size,seed);g.seed=seed;g.x=b.x;g.pos={};g.turns={};g.sel=null;g.ms=0;g.t0=0;g.solved=false;g.over=false;g.gave=false;g.answer=null;g.back=false}
+function startSolo(){rowStart();saveName();g={mode:'solo',size};setBoard(newSeed());showGame();runClock(true);render()}
+$('playsolo').onclick=startSolo;
+function showGame(){$('menu').hidden=true;$('lobby').hidden=true;$('game').hidden=false;document.body.classList.add('playing');scrollTo(0,0);fitRest()}
+function toMenu(){$('game').hidden=true;$('lobby').hidden=true;$('menu').hidden=false;document.body.classList.remove('playing');paintSize();hello()}
+// leave room for the blocks under the board, so board and blocks fit on one screen where they can
+function fitRest(){if(!g)return;$('game').style.setProperty('--rest',(g.size===9?343:320)+(g.mode==='net'?68:0)+'px')}
+
+const cellsOf=(k,p)=>Blocks.turn(k,p.t).map(([a,b])=>[p.r+a,p.c+b]);
+function fits(k,p){const n=g.size,full=new Set(g.x);for(const o in g.pos)if(o!==k)for(const [r,c] of cellsOf(o,g.pos[o]))full.add(r*n+c);
+  return cellsOf(k,p).every(([r,c])=>r>=0&&c>=0&&r<n&&c<n&&!full.has(r*n+c))}
+function put(k,p){const o=g.pos[k];if(o&&(o.r!==p.r||o.c!==p.c||o.t!==p.t))g.back=true;rowTouch();g.pos[k]=p;g.turns[k]=p.t;blip(520,.06,'triangle',.06);changed()}
+function takeBack(k){if(!g.pos[k])return;g.back=true;delete g.pos[k];blip(300,.06,'triangle',.05);changed()}
+function changed(){render();if(g.mode==='net')sendProgress();
+  if(down()===need()&&Blocks.solved(g.size,g.x,Object.entries(g.pos).map(([k,p])=>({k,...p}))))finish()}
+function finish(){runClock(false);g.solved=true;g.sel=null;blip(660,.15,'triangle',.08);setTimeout(()=>blip(990,.22,'triangle',.08),130);
+  if(g.mode==='net'){g.link.send({m:{t:'done',r:g.round,ms:g.ms,a:Object.entries(g.pos).map(([k,p])=>[k,p.t,p.r,p.c])}},true);rjSave();render();return}
+  g.over=true;const t=Math.max(.1,Math.round(g.ms/100)/10),old=bestOf();g.note=!old||t<old?'New best time!':'Your best is '+fmt(old)+'.';
+  const sz=g.size,gg=g;try{const k='blk-best-'+sz,b=+localStorage.getItem(k)||0;if(!b||t<b)localStorage.setItem(k,t)}catch(e){}
+  feats();if(window.Acct){Acct.record('blk','solo','p');Acct.best('blk','m'+sz,t,true);
+    TimesLB.submit('blk','m'+sz,t).then(r=>{if(g!==gg||!g.over)return;if(r&&r.rank)g.rank=r.best<t?`Your best stays #${r.rank} on the leaderboard.`:`#${r.rank} on the leaderboard!`;else if(!Acct.profile)g.rank='Sign in on the home screen to get on the leaderboard.';render()})}
+  render()}
+
+// turn or mirror the picked block. On the board it turns in place; if it no longer fits it goes back under the board
+function turnTo(f){if(locked()||!g.sel)return;const k=g.sel,p=g.pos[k],t0=p?p.t:g.turns[k]||0,t=f(t0);g.turns[k]=t;
+  if(p){const q={...p,t};if(fits(k,q)){put(k,q);return}g.back=true;delete g.pos[k];changed();return}
+  blip(440,.04,'triangle',.04);render()}
+const turnRight=t=>(t&4)|((t+1)&3);
+// mirrored left to right as it lies now: a quarter turn the other way round on the other side
+const mirror=t=>(t^4)&4|((4-(t&3))&3);
+$('turnbtn').onclick=()=>turnTo(turnRight);$('flipbtn').onclick=()=>turnTo(mirror);
+$('clearbtn').onclick=()=>{if(locked()||!down())return;g.back=true;g.pos={};g.sel=null;blip(260,.1,'triangle',.05);changed()};
+let sure=0;
+$('giveup').onclick=()=>{if(locked()||g.mode!=='solo')return;if(Date.now()-sure>3000){sure=Date.now();$('giveup').textContent='Sure?';setTimeout(()=>{$('giveup').textContent='Give up'},3000);return}
+  sure=0;$('giveup').textContent='Give up';runClock(false);ls('blk-row',0);ls('blk-open',0);g.over=true;g.gave=true;g.sel=null;showAnswer()};
+function showAnswer(){g.answer={};for(const p of Blocks.make(g.size,g.seed).answer)g.answer[p.k]={t:p.t,r:p.r,c:p.c};render()}
+$('ansbtn').onclick=()=>{if(!g||!g.over)return;if(g.answer){g.answer=null;render()}else showAnswer()};
+
+// ---------- dragging ----------
+// A block follows the finger (a little above it on touch screens) and a dotted copy shows where it will land.
+function grab(e,k,from){if(locked()||e.button>0)return;if(drag)dropDrag();e.preventDefault();try{e.currentTarget.setPointerCapture(e.pointerId)}catch(x){}
+  const on=!!g.pos[k],t=on?g.pos[k].t:g.turns[k]||0,box=board.getBoundingClientRect(),s=box.width*(U/606)/g.size;let gx,gy;
+  const cs=Blocks.turn(k,t),[h,w]=dims(cs);
+  if(on){const o=origin();gx=e.clientX-(o.x+g.pos[k].c*s);gy=e.clientY-(o.y+g.pos[k].r*s)}else{const b=from.querySelector('svg').getBoundingClientRect(),z=s*w/b.width;gx=(e.clientX-b.left)*z;gy=(e.clientY-b.top)*z;gx=Math.max(0,Math.min(w*s,gx));gy=Math.max(0,Math.min(h*s,gy))}
+  drag={k,t,s,gx,gy,h,w,id:e.pointerId,x0:e.clientX,y0:e.clientY,x:e.clientX,y:e.clientY,on:false,was:on,lift:e.pointerType==='mouse'?0:on?s*.6:Math.max(0,h*s-gy)+s*.7}}
+const origin=()=>{const b=board.getBoundingClientRect(),z=b.width/606;return {x:b.left+3*z,y:b.top+3*z}};
+function spot(){const d=drag,o=origin(),x=(d.x-d.gx-o.x)/d.s,y=(d.y-d.gy-d.lift-o.y)/d.s;
+  let best=null,bd=.95;for(let r=Math.floor(y);r<=Math.floor(y)+1;r++)for(let c=Math.floor(x);c<=Math.floor(x)+1;c++){const m=Math.hypot(r-y,c-x);if(m<bd&&fits(d.k,{t:d.t,r,c})){bd=m;best={k:d.k,t:d.t,r,c}}}
+  // off the board altogether? (its middle is outside)
+  d.out=x+d.w/2<-.3||y+d.h/2<-.3||x+d.w/2>g.size+.3||y+d.h/2>g.size+.3;return best}
+function dragPaint(){const d=drag,el=$('drag');el.style.transform=`translate(${d.x-d.gx}px,${d.y-d.gy-d.lift}px)`;
+  const p=spot(),key=p?p.r+','+p.c:'';if(key!==d.key){d.key=key;drawBoard(p)}}
+addEventListener('pointermove',e=>{const d=drag;if(!d||e.pointerId!==d.id)return;if(locked()){dropDrag();return}d.x=e.clientX;d.y=e.clientY;
+  if(!d.on){if(Math.hypot(d.x-d.x0,d.y-d.y0)<7)return;d.on=true;d.key=null;g.sel=d.k;$('drag').innerHTML=small(d.k,d.t,d.s);$('drag').hidden=false;drawTray()}
+  dragPaint()});
+function dropDrag(){drag=null;$('drag').hidden=true;$('drag').innerHTML='';if(g)render()}
+function letGo(e,cancel){const d=drag;if(!d||e.pointerId!==d.id)return;
+  if(locked()||cancel){dropDrag();return}
+  if(!d.on){drag=null;
+    if(d.was){if(g.sel===d.k){g.sel=null;takeBack(d.k)}else{g.sel=d.k;render()}}
+    else{g.sel=d.k;turnTo(turnRight)}return}
+  d.x=e.clientX;d.y=e.clientY;const p=spot();dropDrag();
+  if(p)put(d.k,{t:p.t,r:p.r,c:p.c});else if(d.was&&d.out)takeBack(d.k)}   // a bad spot on the board: back where it was
+addEventListener('pointerup',e=>letGo(e));addEventListener('pointercancel',e=>letGo(e,true));
+const wrap=board.parentNode,tray=$('tray');
+// which block is under the finger
+function blockAt(e){const o=origin(),z=(board.getBoundingClientRect().width*U/606)/g.size,r=Math.floor((e.clientY-o.y)/z),c=Math.floor((e.clientX-o.x)/z);
+  return Object.keys(g.pos).find(k=>cellsOf(k,g.pos[k]).some(q=>q[0]===r&&q[1]===c))}
+const slotAt=e=>[...tray.children].find(t=>{const b=t.getBoundingClientRect();return !t.classList.contains('used')&&e.clientX>=b.left-2&&e.clientX<=b.right+2&&e.clientY>=b.top-2&&e.clientY<=b.bottom+2});
+wrap.addEventListener('pointerdown',e=>{if(!g||locked())return;const k=blockAt(e);if(k)grab(e,k);else if(g.sel&&!drag){g.sel=null;render()}});
+tray.addEventListener('pointerdown',e=>{if(!g||locked())return;const t=slotAt(e);if(t)grab(e,t.dataset.k,t)});
+for(const el of [wrap,tray]){el.addEventListener('lostpointercapture',e=>letGo(e,true));
+  // iPhones scroll or zoom on a held touch otherwise
+  for(const t of ['touchstart','touchmove'])el.addEventListener(t,e=>{if(drag&&e.cancelable)e.preventDefault()},{passive:false})}
+tray.addEventListener('contextmenu',e=>e.preventDefault());wrap.addEventListener('contextmenu',e=>e.preventDefault());
+// keyboard: Enter on a block turns it; R and F turn and flip the picked block, in the middle of a drag too
+$('tray').addEventListener('keydown',e=>{const t=e.target.closest('.slot');if(t&&(e.key==='Enter'||e.key===' ')&&!locked()){e.preventDefault();const k=t.dataset.k;g.sel=k;turnTo(turnRight);const b=$('tray').querySelector(`[data-k="${k}"]`);if(b)b.focus()}});
+addEventListener('keydown',e=>{if(!g||locked()||e.ctrlKey||e.metaKey||e.altKey||/INPUT|SELECT/.test(e.target.tagName)||document.querySelector('dialog[open]'))return;const f=/^r$/i.test(e.key)?turnRight:/^f$/i.test(e.key)?mirror:null;if(!f)return;
+  if(drag&&drag.on){const d=drag;d.t=f(d.t);if(!d.was)g.turns[d.k]=d.t;[d.h,d.w]=dims(Blocks.turn(d.k,d.t));d.gx=Math.min(d.gx,d.w*d.s);d.gy=Math.min(d.gy,d.h*d.s);d.key=null;$('drag').innerHTML=small(d.k,d.t,d.s);dragPaint()}else turnTo(f)});
+
+// ---------- painting ----------
+function paintPlayers(){const bar=$('players');if(g.mode!=='net'){bar.innerHTML='';return}
+  const n=g.seats.length,tot=need();bar.style.setProperty('--n',n);
+  bar.innerHTML=g.seats.map((s,i)=>(g.me+i)%n).map(k=>{const s=g.seats[k],v=k===g.me?down():g.n[k]||0,w=g.wins[k]||0;
+    return `<div class="pl${g.over&&g.winner===k?' won':''}${s.gone?' out':''}"><div class="nm" data-k="${k}">${esc(k===g.me?myName:s.name)}</div><small>${s.gone?'Left':w?w+(w===1?' win':' wins'):'&nbsp;'}</small><div class="pg"><i style="width:${v/tot*100}%;background:${COL[k]}"></i></div></div>`}).join('');
+  if(window.Acct)bar.querySelectorAll('.nm').forEach(el=>{const k=+el.dataset.k;if(k===g.me)Acct.badge(el,Acct.profile&&Acct.profile.av,!!Acct.profile,Acct.profile);else Acct.badge(el,g.seats[k].av,true,g.seats[k])})}
+function tickClock(){if(!g||$('game').hidden)return;const t=g.over&&g.mode==='net'&&g.winMs!=null?g.winMs:clockMs();$('clock').textContent=g.solved||g.over?fmt(t/1000):Math.floor(t/60000)+':'+String(Math.floor(t/1000)%60).padStart(2,'0');
+  if(g.wait&&g.go){const s=Math.ceil((g.go-Date.now())/1000);if(s<=0){g.wait=false;g.t0=g.go;render()}else $('ready').textContent='Get ready… '+s}}
+setInterval(tickClock,100);
+function render(){if(!g)return;
+  $('ready').hidden=!g.wait;if(g.wait&&!g.go)$('ready').textContent='Getting the board…';
+  if(g.wait){board.innerHTML='';$('tray').innerHTML=''}else{drawBoard();drawTray()}
+  paintPlayers();tickClock();
+  const st=$('status'),net=g.mode==='net',shut=locked();
+  $('tools').hidden=g.wait||g.over||g.solved||g.ended;$('tray').hidden=g.over||g.solved;$('giveup').hidden=net;
+  for(const id of ['turnbtn','flipbtn'])$(id).disabled=shut||!g.sel;$('clearbtn').disabled=shut||!down();
+  $('ansrow').hidden=!(g.over&&!g.solved&&!g.gave)||!g.x;$('ansbtn').textContent=g.answer?'Show my board':'Show an answer';
+  if(g.ended)return;
+  $('actions').hidden=!g.over;$('again').textContent=net?'Play again':'New board';
+  if(!g.over){st.className='status';st.textContent=g.solved?'Done! Checking who was first…':'';$('sub').textContent=g.note||'';return}
+  if(!net){st.textContent=g.gave?'Here is one answer':'Solved!';st.className='status'+(g.gave?'':' win');$('again').disabled=false;$('sub').textContent=g.gave?'':[g.note,g.rank].filter(Boolean).join(' ');return}
+  const me=g.me,w=g.winner,lv=liveSeats(),others=lv.filter(k=>k!==me);
+  st.textContent=g.alone?'Everyone else left: you win':w===me?'You win!':g.seats[w].name+' wins!';st.className='status '+(w===me?'win':'lose');
+  if(!others.length){$('again').disabled=true;$('sub').textContent=g.note||'';return}
+  if(g.again[me]){$('again').disabled=true;const wait=others.filter(k=>!g.again[k]).map(k=>g.seats[k].name);$('sub').textContent=wait.length?'Waiting for '+wait.join(', ')+'…':''}
+  else{$('again').disabled=false;const ready=others.filter(k=>g.again[k]);$('sub').textContent=!ready.length?(g.note||''):ready.length===1?g.seats[ready[0]].name+' wants a rematch!':ready.length+' players want a rematch!'}}
+$('again').onclick=()=>{if(!g||!g.over||g.ended)return;if(g.mode==='solo'){rowStart();const s=g.size;g={mode:'solo',size:s};setBoard(newSeed());runClock(true);render();return}
+  if(!g.again[g.me]){g.again[g.me]=true;g.link.send({m:{t:'again',r:g.round}},true);render();rjSave()}};
+
+// ---------- online: lobby (2 to 4 real players; empty seats stay empty) ----------
+let Lb=null;
+const note=t=>{$('note').textContent=t||''};
+function enterLobby(j){$('menu').hidden=true;$('lobby').hidden=false;document.body.classList.add('playing');
+  Lb={tid:j.tid};paintLobby(j);Lb.timer=setInterval(pollLobby,1000)}
+async function pollLobby(){if(!Lb||Lb.busy)return;Lb.busy=true;const L=Lb;
+  try{const j=await api('tpoll',{tid:L.tid});if(Lb!==L)return;
+    if(j.status==='started'){clearInterval(L.timer);Lb=null;beginOnline(j);return}
+    if(j.status==='closed'){clearInterval(L.timer);Lb=null;toMenu();note('The host closed the room.');return}
+    paintLobby(j)}
+  catch(e){if(Lb===L&&(e.status===404||e.status===403)){clearInterval(L.timer);Lb=null;toMenu();note('That table is gone.')}}
+  finally{L.busy=false}}
+function paintLobby(j){
+  const quick=j.kind==='quick',n=j.seats,have=j.players.length;
+  $('lobbytitle').textContent=quick?'Finding players':'Private room';$('lobbycode').hidden=quick;$('lobbycode').textContent=j.code||'';
+  const left=j.deadline?Math.max(0,Math.ceil((j.deadline-j.now)/1000)):null;
+  $('lobbycount').textContent=quick?(have<2?'Waiting for another player…':`${have} of ${n} players · starting in ${left}s`):`${have} of ${n} seats filled`;
+  let h='';for(let k=0;k<n;k++){const p=j.players[k];
+    h+=p?`<div class="seat"><span class="mk" style="background:${COL[k]}"></span><span class="nm">${esc(p.name)}</span>${k===j.seat?'<small>You</small>':''}</div>`:'<div class="seat empty"><span class="mk"></span><span class="nm">Open seat</span></div>'}
+  $('lobbyseats').innerHTML=h;
+  $('lobbyhint').textContent=quick?'More players can join until the timer runs out.':j.host?(have<2?'Share the code. You need at least 2 players to start.':'Start when everyone is in. Empty seats stay empty.'):'Waiting for the host to start.';
+  const canStart=have>=2&&(quick||j.host);$('startnow').hidden=!canStart;$('startnow').textContent=quick?'Start now':'Start game'}
+$('startnow').onclick=async()=>{const L=Lb;if(!L)return;try{const j=await api('start',{tid:L.tid});if(Lb===L&&j.status==='started'){clearInterval(L.timer);Lb=null;beginOnline(j)}}catch(e){}};
+function leaveLobby(){if(Lb){clearInterval(Lb.timer);api('leave',{tid:Lb.tid}).catch(()=>{});Lb=null}toMenu()}
+$('lobbyleave').onclick=leaveLobby;
+$('findmatch').onclick=async()=>{saveName();note('');try{enterLobby(await api('quick',{sz:size}))}catch(e){note(e.message)}};
+$('makeroom').onclick=async()=>{saveName();note('');try{enterLobby(await api('room',{seats:roomSeats}))}catch(e){note(e.message)}};
+$('joinroom').onclick=async()=>{saveName();note('');const code=$('joincode').value.trim().toUpperCase();
+  if(code.length!==4){note('Type the 4-character code.');$('joincode').focus();return}
+  try{enterLobby(await api('join',{code}))}catch(e){note(e.message)}};
+$('joincode').addEventListener('keydown',e=>{if(e.key==='Enter')$('joinroom').click()});
+
+// ---------- online: playing ----------
+// Everyone gets the same board, made from the table's id and the round number. Nobody is in charge: every page reads the
+// table's message log in the same order, so the first finished board in the log wins on every screen. Messages: cfg (the
+// board size, from the first player; the round starts when it's read), prog, done (with the finished board, checked by
+// every page), again, left (from the server), drop.
+const live=k=>g.seats[k]&&!g.seats[k].gone,liveSeats=()=>g.seats.map((s,k)=>k).filter(live);
+function netLink(tid,from){const t={out:[],next:from||0,cur:from||0,closed:false,busy:false,ages:[]};
+  t.send=(m,now)=>{if(t.closed)return;t.out.push(m);if(now)t.tick()};
+  t.tick=async()=>{if(t.closed||t.busy)return;t.busy=true;const msgs=t.out.splice(0);
+    try{const j=await api('sync',{tid,since:t.next,msgs});t.next=j.next;t.ages=j.ages||[];
+      if(!t.closed)for(const e of j.msgs||[]){if(!g||g.link!==t)break;t.cur=e.n+1;const s=g.seats[e.from];
+        if(!(window.Emote&&Emote.take(e.m,s&&s.name,e.from===g.me,e.from)))onNet(e)}
+      if(!t.closed&&g&&g.link===t){t.cur=j.next;rjSave()}}
+    catch(e){if(!t.closed)t.out.unshift(...msgs);if(e.status===404||e.status===403)t.gone=true}
+    t.busy=false;if(t.out.some(m=>m.m.t==='done'))setTimeout(t.tick,60)};
+  t.timer=setInterval(t.tick,400);t.tick();if(window.Emote)Emote.link(t,e=>({m:{t:'emote',e}}));
+  t.close=()=>{if(t.closed)return;t.closed=true;clearInterval(t.timer)};
+  return t}
+function beginOnline(j){
+  g={mode:'net',tid:j.tid,me:j.seat,size,seats:j.players.map(p=>({name:p.name,av:p.av,nc:p.nc})),round:0,wins:j.players.map(()=>0),drops:{},wait:true,go:0,x:[],pos:{},turns:{},ms:0,t0:0,n:[],again:[]};
+  g.link=netLink(j.tid,0);if(g.me===0)g.link.send({m:{t:'cfg',s:size}},true);showGame();render();rjTrack();blip(660,.12,'triangle')}
+const COUNT=3000;
+function newRound(){const was=g.round;g.round=was+1;dropDrag();setBoard(g.tid+'|'+g.round);g.wait=true;g.go=Date.now()+COUNT;g.n=[];g.again=[];g.winner=null;g.winMs=null;g.n0=liveSeats().length;g.alone=false;g.note='';g.rank='';fitRest();render();rjSave()}
+// how many blocks you have down, at most once a second
+let progT=null,progN=-1;
+function sendProgress(){if(progT)return;progT=setTimeout(()=>{progT=null;if(!g||g.mode!=='net'||g.over||g.ended||g.wait)return;const n=down(),key=g.round+':'+n;if(key!==progN){progN=key;g.link.send({m:{t:'prog',r:g.round,n}})}},1000)}
+function onNet(e){if(!g||g.mode!=='net'||g.ended)return;const m=e.m||{},k=e.from;
+  if(m.t==='cfg'){if(k===0&&!g.round){g.size=m.s===9?9:6;newRound()}}
+  else if(m.t==='prog'){if(k!==g.me&&m.r===g.round&&!g.over&&m.n>=0&&m.n<=need()){g.n[k]=m.n;paintPlayers()}}
+  else if(m.t==='done'){if(m.r!==g.round||g.over||!live(k)||!Array.isArray(m.a))return;
+    let ok=false;try{ok=Blocks.solved(g.size,g.x,m.a.map(([a,t,r,c])=>({k:a,t,r,c})))}catch(x){}
+    if(ok){g.n[k]=need();g.winMs=Math.max(0,+m.ms||0);endRound(k,false)}}
+  else if(m.t==='again'){if(m.r===g.round&&g.over){g.ready=g.ready&&g.ready.r===m.r?g.ready:{r:m.r,s:{}};g.ready.s[k]=1;g.again[k]=true;checkAgain()}}
+  else if(m.t==='left'){if(k!==g.me)drop(k,'left')}
+  else if(m.t==='drop'&&Number.isInteger(m.k)){if(m.k===g.me)ended('You were away too long and are out of this game.');else drop(m.k,'away')}}
+function endRound(w,alone){if(drag)dropDrag();runClock(false);g.over=true;g.wait=false;g.alone=alone;g.winner=w;g.wins[w]++;g.sel=null;
+  const win=w===g.me;if(win&&!alone)feats();
+  if(window.Acct){Acct.record('blk','online',win?'w':'l');
+    // online ratings: everyone reports the winner; the server rates it once two agree
+    if(Acct.signedIn&&Acct.token){const round=g.round||1,tid=g.tid;Acct.token().then(t=>{if(t)fetch(API,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({op:'result',pid:PID,tid,round,winner:w,token:t})}).catch(()=>{})}).catch(()=>{})}}
+  if(!win)blip(200,.4,'sawtooth',.06);render();rjSave()}
+// the next round starts once everyone still at the table has tapped Play again (counted from the log, so it starts together)
+function checkAgain(){if(!g.over||g.ended)return;const lv=liveSeats(),s=g.ready&&g.ready.r===g.round?g.ready.s:{};if(lv.length>=2&&lv.every(k=>s[k]))newRound();else render()}
+function drop(k,why){const s=g.seats[k];if(!s||s.gone)return;s.gone=true;g.note=s.name+(why==='away'?' was away too long and is out.':' left the game.');
+  if(!g.over){if(liveSeats().length<=1)endRound(g.me,true);
+    else if(!g.round&&k===0){ended('The host left before the game started.');return}
+    else render()}
+  else checkAgain()}
+// this page can't go on with the table: say why and keep the board as it was
+function ended(msg){if(!g||g.ended)return;if(drag)dropDrag();runClock(false);g.ended=true;g.wait=false;if(window.Rejoin){Rejoin.end();Rejoin.away(null)}
+  render();const st=$('status');st.textContent=msg;st.className='status lose';$('actions').hidden=false;$('again').disabled=true;$('sub').textContent=''}
+// a player who goes quiet gets the grace period to come back (everyone sees a countdown), then anyone's page puts them out
+setInterval(()=>{if(!g||g.mode!=='net'||!g.link||g.ended)return;const l=g.link,a=l.ages||[];
+  if(l.gone){ended('This game has ended.');return}
+  let who=null;
+  a.forEach((ms,k)=>{if(k===g.me||ms==null||!live(k))return;
+    if(ms>GRACE){if(!g.drops[k]){g.drops[k]=1;l.send({m:{t:'drop',k}})}return}
+    if(ms>15000&&!who)who={name:g.seats[k].name,left:GRACE-ms}});
+  if(window.Rejoin)Rejoin.away(who&&who.name,who&&who.left)},1000);
+
+// ---------- leaving ----------
+function leaveGame(){if(drag)dropDrag();
+  if(g&&g.mode==='net'){if(window.Rejoin){Rejoin.end();Rejoin.away(null)}if(g.link)g.link.close();if(!g.ended)api('leave',{tid:g.tid}).catch(()=>{})}
+  if(window.Rejoin&&Rejoin.botEnd)Rejoin.botEnd(GAME);
+  g=null;toMenu()}
+$('leave2').onclick=leaveGame;
+$('stay').onclick=()=>$('leavedlg').close();$('leaveyes').onclick=()=>{$('leavedlg').close();leaveGame()};
+$('backbtn').addEventListener('click',async e=>{
+  if(!$('lobby').hidden){e.preventDefault();leaveLobby();return}
+  if(!g)return;e.preventDefault();
+  if(g.mode==='solo'){if(!g.over&&down()){$('leavedlg').showModal();$('stay').focus()}else leaveGame();return}
+  // an online round that's still going: ask first
+  if(!g.over&&!g.ended&&liveSeats().length>1&&window.Rejoin&&!(await Rejoin.confirmLeave()))return;
+  if(!g)return;if(window.Rejoin)Rejoin.end();const gg=g;
+  if(gg.link)gg.link.close();
+  if(!gg.ended)try{navigator.sendBeacon(API,new Blob([JSON.stringify({op:'leave',pid:PID,tid:gg.tid})],{type:'application/json'}))}catch(x){}
+  location.href='/'});
+
+// ---------- rejoin (see /rejoin.js) ----------
+// Online, the game is saved with how far into the message log this page has read and anything not yet sent.
+const KEEP=['mode','tid','me','seats','size','seed','x','pos','turns','ms','t0','solved','over','gave','round','wins','n','winner','winMs','alone','again','ready','drops','note','rank','wait','go','back','n0'];
+const snap=()=>{const s={v:1};for(const k of KEEP)s[k]=g[k];return JSON.parse(JSON.stringify(s))};
+function unsnap(s){g={};for(const k of KEEP)if(s[k]!=null)g[k]=s[k];g.sel=null}
+function rjTrack(){if(!window.Rejoin)return;const others=g.seats.filter((s,k)=>k!==g.me);
+  Rejoin.track({game:GAME,page:location.pathname,title:GAME_TITLE,mid:g.tid,pid:PID,seat:g.me,oppName:others.length===1?others[0].name:'your friends',oppAv:others.length===1?others[0].av:undefined,myName,grace:GRACE});
+  rjSave()}
+function rjSave(){if(!window.Rejoin||!g||g.mode!=='net'||g.ended||!g.link)return;
+  const s=snap();s.cur=g.link.cur;s.out=JSON.parse(JSON.stringify(g.link.out));Rejoin.save(s)}
+// solo: a refresh puts you back where you were (the clock stops while the page is away); leaving doesn't
+function soloSave(){if(!window.Rejoin||!g||g.mode!=='solo')return;const s=snap();s.ms=clockMs();s.t0=0;Rejoin.botSave(GAME,s)}
+setInterval(()=>{rjSave();soloSave()},1000);addEventListener('pagehide',()=>{rjSave();soloSave()});
+document.addEventListener('visibilitychange',()=>{if(document.hidden){rjSave();soloSave()}if(g&&g.mode==='solo'&&!g.over)runClock(!document.hidden)});
+// opening the page with a game still waiting: put the player straight back in
+(()=>{if(!window.Rejoin)return;const R=Rejoin.load(GAME);
+  if(R){const s=R.state;if(!s||s.v!==1||!s.tid){Rejoin.end(GAME);return}
+    PID=R.pid;try{sessionStorage.setItem('games-pid',PID)}catch(e){}if(R.myName)myName=R.myName;
+    unsnap(s);showGame();Rejoin.track(R);render();g.link=netLink(s.tid,s.cur);for(const m of s.out||[])g.link.out.push(m);return}
+  if(Rejoin.expired)note('Your last game ended while you were away.');
+  const s=Rejoin.botLoad(GAME);if(!s||s.v!==1)return;unsnap(s);showGame();if(!g.over&&!document.hidden)runClock(true);render()})();
+// local tests only: a look at the game state
+if(location.hostname==='localhost'&&/[?&]blktest/.test(location.search))window.__blk={get g(){return g},put,render,answer:()=>Blocks.make(g.size,g.seed).answer};
+
+// ---------- how to play ----------
+$('helpbtn').onclick=()=>$('howto').showModal();$('howclose').onclick=()=>$('howto').close();
+$('howto').addEventListener('click',e=>{if(e.target===$('howto'))$('howto').close()});
+})();
+</script>
+</body>
+</html>
