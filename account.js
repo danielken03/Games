@@ -166,10 +166,14 @@ async function refresh(){
 A.refresh=refresh;
 function devKey(){try{const u=new URL(location.href),k=u.searchParams.get('dev');if(k)localStorage.setItem('gloop-dev',k);return localStorage.getItem('gloop-dev')||''}catch(e){return ''}}
 
+// A.loaded: the signed-in account's profile has been fetched (so "no profile" really means no username yet).
+// Until then the page must not ask for a username (owner's report, Jan 2027: signing back in opened the avatar screen with a random avatar).
+let loadedRes=null;A.loaded=false;A.whenLoaded=Promise.resolve();
 async function onUser(u){
+  A.loaded=false;A.whenLoaded=new Promise(r=>loadedRes=r);
   A.user=u;A.signedIn=!!u;
-  if(!u){LS.set('games-ach-q',null);A.stats={};setProfile(null);return}
-  try{await refresh()}catch(e){emit()}}
+  if(!u){LS.set('games-ach-q',null);A.stats={};setProfile(null);A.loaded=true;loadedRes();return}
+  try{await refresh();A.loaded=true;emit()}catch(e){emit()}finally{loadedRes()}}
 
 A.ready=(async()=>{
   if(!A.enabled){A.signedIn=false;emit();return}

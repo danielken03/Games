@@ -886,7 +886,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.2.0</span></p>
+  <p class="ver">Version <span class="notr">1.2.1</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1076,12 +1076,15 @@ function paintAcct(){
   else if(dot)dot.remove();
   paintTabBadge();if(hubTab===1)friendsAuth();
   // signed in but no username yet: ask for one
-  if(Acct.signedIn&&!p&&!asked&&!document.querySelector('dialog[open]')){asked=true;openSetup(true)}}
+  if(Acct.signedIn&&Acct.loaded&&!p&&!asked&&!document.querySelector('dialog[open]')){asked=true;openSetup(true)}}
 let asked=false;
 const notes=()=>(Acct.requests||0)+((Acct.invites||[]).length);
 Acct.on(paintAcct);
 async function trySignIn(fn){$('sierr').textContent='';
-  try{await fn();$('dlg-signin').close();await Acct.ready;if(!Acct.profile)openSetup(true)}
+  try{await fn();$('dlg-signin').close();await Acct.ready;
+    // wait for this account to load (up to 15 s) before deciding it still needs a username
+    for(let i=0;i<60&&!(Acct.user&&Acct.loaded);i++){await Acct.whenLoaded;if(!(Acct.user&&Acct.loaded))await new Promise(r=>setTimeout(r,250))}
+    if(Acct.loaded&&Acct.user&&!Acct.profile)openSetup(true)}
   catch(e){if(e&&e.code!=='auth/popup-closed-by-user'&&e.code!=='auth/cancelled-popup-request')$('sierr').textContent='Sign-in didn\'t work. Please try again.'}}
 $('sigoogle').onclick=()=>trySignIn(Acct.signInGoogle);
 $('siguest').onclick=()=>trySignIn(Acct.signInGuest);
@@ -1214,7 +1217,7 @@ const sortFriends=()=>{if(FR)FR.friends.sort((x,y)=>(!!y.best-!!x.best)||((y.las
 function friendsAuth(){const p=Acct.profile;$('frname').placeholder=T('Username');$('fr-out').hidden=!!p;$('fr-in').hidden=!p;
   $('frsignin').textContent=Acct.signedIn&&!p?T('Pick a username'):T('Sign in');
   if(p&&hubTab===1){paintInvites();if(!FR||Date.now()-frLast>20000||(FR&&Acct.requests!==FR.incoming.length))loadFriends()}}
-$('frsignin').onclick=()=>Acct.signedIn&&!Acct.profile?openSetup(true):openDialog('dlg-signin');
+$('frsignin').onclick=()=>Acct.signedIn&&Acct.loaded&&!Acct.profile?openSetup(true):openDialog('dlg-signin');
 // game invites from friends: join or dismiss them here, as well as from the pop-up
 function paintInvites(){const L=$('frinv'),inv=Acct.invites||[];L.hidden=!inv.length;
   if(!inv.length){L.innerHTML='';return}
