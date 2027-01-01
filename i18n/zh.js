@@ -1660,6 +1660,7 @@ window.LANG_DICT={
 "That game is no longer here.":"这局游戏已经不在了。",
 "Sign in on the home screen to open this game.":"请在主页登录后再打开这局游戏。",
 "The game is busy. Try again in a moment.":"对局正忙，请稍后再试。",
+"New!":"全新！",
 "New! Daily Game":"全新！每日游戏",
 "Hue Knew?":"Hue Knew?",
 "Daily challenge game, guess 3 colors and get as close as you can to score better than your friends!":"每日挑战游戏，猜 3 种颜色，越接近越好，争取比朋友得分更高！",
