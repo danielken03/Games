@@ -16,6 +16,7 @@ P = {
     'gincard': ('gin', '#cardpick [data-i="{}"] .pair'), 'manboard': ('mancala', '#boardpick [data-b="{}"] svg'), 'ffframe': ('facefinder', '#framepick [data-f="{}"] .card'),
     'carboard': ('carrom', '#boardpick [data-b="{}"] canvas'), 'chboard': ('chess', '#boardpick [data-b="{}"] svg'), 'ccboard': ('chinesecheckers', '#boardpick [data-b="{}"] svg'),
     'c4board': ('connect4', '#boardpick [data-b="{}"] svg'), 'ckboard': ('checkers', '#boardpick [data-b="{}"] svg'), 'mjset': ('mahjong', '#setpick [data-b="{}"] .tb'),
+    'jughand': ('juggling', '#handpick [data-b="{}"] canvas'),
     'blkcol': ('blocks', '#colpick [data-b="{}"] svg'),
     'suboard': ('sudoku', '#boardpick [data-b="{}"] .nmini'), 'solback': ('solitaire', '#backpick [data-b="{}"] .card'),
 }
@@ -29,7 +30,7 @@ with sync_playwright() as pw:
     # a made-up player who has earned everything
     me = {'profile': {'name': 'Player', 'av': 1048576, 'anon': False, 'dev': False, 'nc': 0, 'ach': {i: '1' for i in A['ids']}, 'ncok': [], 'ncp': {}}, 'stats': {}, 'elo': {}, 'elon': {}}
     c.route('**/api/account', lambda r: r.fulfill(content_type='application/json', body=json.dumps(me)))
-    c.add_init_script("localStorage.setItem('games-fakeauth','1');localStorage.setItem('games-fakeuser','{\"uid\":\"pics\"}');localStorage.setItem('howto-off',JSON.stringify(Object.fromEntries('gloop highfive blocks curling pool golf wordbox wordsea cards gofish gin mancala facefinder carrom chess chinesecheckers connect4 checkers mahjong sudoku solitaire'.split(' ').map(g=>['/'+g+'/',1]))))")
+    c.add_init_script("localStorage.setItem('games-fakeauth','1');localStorage.setItem('games-fakeuser','{\"uid\":\"pics\"}');localStorage.setItem('howto-off',JSON.stringify(Object.fromEntries('gloop highfive blocks juggling curling pool golf wordbox wordsea cards gofish gin mancala facefinder carrom chess chinesecheckers connect4 checkers mahjong sudoku solitaire'.split(' ').map(g=>['/'+g+'/',1]))))")
     p = c.new_page(); want = sys.argv[1:]
     for kind, (_, keys) in A['names'].items():
         if want and kind not in want: continue

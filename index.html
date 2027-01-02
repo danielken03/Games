@@ -407,6 +407,17 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <h2 class="section">New!</h2>
   <ul class="games" id="newgames">
     <li class="game">
+      <button class="info" type="button" data-howto="/juggling/" aria-label="How to play Juggling">?</button>
+      <a href="/juggling/">
+        <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><path d="M12 45C14 8 50 8 52 45" fill="none" stroke="#4a4a4a" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="1 6"/><circle cx="32" cy="17" r="9" fill="#ffd166"/><circle cx="14.5" cy="37" r="9" fill="#ef4b4b"/><circle cx="49.5" cy="37" r="9" fill="#3fa7f5"/><path d="M5.5 50a9 5.5 0 0 0 18 0zM40.5 50a9 5.5 0 0 0 18 0z" fill="#dda377"/><g fill="#fff" fill-opacity=".55"><circle cx="29" cy="13.5" r="2.3"/><circle cx="11.5" cy="33.5" r="2.3"/><circle cx="46.5" cy="33.5" r="2.3"/></g></svg></div>
+        <div>
+          <h2>Juggling</h2>
+          <p class="desc" data-nosnippet>Juggle balls, clubs and rings. Keep your rhythm as more join and the pace speeds up!</p>
+        </div>
+        <span class="go" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"><path d="M9 6l6 6-6 6"/></svg></span>
+      </a>
+    </li>
+    <li class="game">
       <button class="info" type="button" data-howto="/blocks/" aria-label="How to play Color Fit">?</button>
       <a href="/blocks/">
         <div class="art" aria-hidden="true"><svg viewBox="0 0 64 64" width="100%" height="100%"><rect width="64" height="64" rx="14" fill="#191919"/><rect x="9" y="9" width="46" height="46" rx="3" fill="#262626"/><path d="M9 9h23v23h11.5v23H20.5V43.5H9z" fill="#3b76d9"/><path d="M9 9h23v23H20.5v11.5H9zM20.5 32H32v11.5h11.5V55h-23z" fill="none" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><path d="M46 12l6.5 6.5M52.5 12L46 18.5M46 46l6.5 6.5M52.5 46L46 52.5M11.5 46l6.5 6.5M18 46l-6.5 6.5M34.5 23l6.5 6.5M41 23l-6.5 6.5" stroke="#e5484d" stroke-width="3" stroke-linecap="round"/></svg></div>
@@ -766,6 +777,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     </div>
     <p class="favempty" id="favempty" hidden>No favorites yet. Tap the ☆ on a game to add it here.</p>
     <a class="item" href="/hueknew/"><span class="dot" style="background:conic-gradient(#f4504a 0 33.3%,#35c46f 0 66.6%,#4a78ff 0)"></span>Hue Knew?</a>
+    <a class="item" href="/juggling/"><span class="dot" style="background:#ef4b4b;box-shadow:inset 0 0 0 3px #ffd166"></span>Juggling</a>
     <a class="item" href="/blocks/"><span class="dot" style="background:#3b76d9;box-shadow:inset 0 0 0 2px #fff"></span>Color Fit</a>
     <a class="item" href="/gloop/"><span class="dot" style="background:#ffb36b"></span>Gloop Gloop</a>
     <a class="item" href="/highfive/"><span class="dot" style="background:#fff;box-shadow:inset 0 0 0 3px #d90036"></span>High Five Dice</a>
@@ -813,6 +825,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
     <div><b>Hue Knew?</b><span>Guess the color on the screen with a hex code or the RGB sliders. You get 1 guess per color. Be within 25 for 100 points.</span></div>
     <div><b>Gloop Gloop</b><span>Drag a gloop from the top row and let go to shoot it. Matching numbers merge. In multiplayer, chains send stones to your opponents (private rooms hold 2 to 4 players; last one standing wins). Make an 8 or bigger next to a stone to break it, and merge in the top row to block incoming stones. Tap the ? in Gloop's menu for the full guide.</span></div>
     <div><b>High Five Dice</b><span>Roll up to three times a turn, tapping dice to keep them. Tap a score to use it; each one counts once. Fill all 13 to finish. In High Five +, unused rolls are saved for later turns.</span></div>
+    <div><b>Juggling</b><span>Tap a side to throw balls, or flick up to throw clubs and rings. Throw before the next one lands in that hand.</span></div>
     <div><b>Color Fit</b><span>Drag every block onto the board without covering an X. Tap a block to turn it, or tap Flip to mirror it. Fill the board to win.</span></div>
     <div><b>Curling</b><span>Remember where the stones are, then set your aim, power and spin and throw. Rub the ice in front of your stone to sweep it farther. Each stone closer to the center than the other player's best scores 1.</span></div>
     <div><b>Sea Battle</b><span>Drag your ships onto your board, then take turns firing. Hit a ship and you fire again. In Advanced, pick a class: Bomber (Bomb, Airstrike), Scout (Sonar, Spotter) or Gunner (Double shot, Torpedo).</span></div>
@@ -843,7 +856,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
 <dialog id="dlg-lb" aria-labelledby="t-lb"><div class="dlg">
   <button class="x" type="button" data-close aria-label="Close">×</button>
   <h3 id="t-lb">Leaderboards</h3>
-  <select class="lbgame" id="lbgame" aria-label="Game"><option value="gloop">Gloop Gloop</option><option value="hf">High Five Dice</option><option value="blk">Color Fit</option><option value="sudoku">Sudoku</option><option value="sol">Solitaire</option><option value="ms">Minesweeper</option><option value="golf">Mini Golf</option></select>
+  <select class="lbgame" id="lbgame" aria-label="Game"><option value="gloop">Gloop Gloop</option><option value="hf">High Five Dice</option><option value="blk">Color Fit</option><option value="jug">Juggling</option><option value="sudoku">Sudoku</option><option value="sol">Solitaire</option><option value="ms">Minesweeper</option><option value="golf">Mini Golf</option></select>
   <div class="tabs" role="tablist" aria-label="Difficulty">
     <button type="button" role="tab" data-mode="easy" aria-selected="false" id="lbeasy">Casual</button>
     <button type="button" role="tab" data-mode="normal" aria-selected="true">Normal</button>
@@ -889,7 +902,7 @@ label.f input:focus,label.f textarea:focus{outline:2px solid var(--accent);outli
   <p>Simple, fun games to play on your own or with friends, made by Daniel at kenndoesdev.com.</p>
   <p class="ai"><b>Disclaimer:</b> these games were made with the help of AI.</p>
   <!-- site version (owner's request, Dec 2026): 0.MINOR.PATCH, bumped in each chat that ships changes (see HANDOFF.md) -->
-  <p class="ver">Version <span class="notr">1.2.1</span></p>
+  <p class="ver">Version <span class="notr">1.3.0</span></p>
 </div></dialog>
 
 <dialog id="dlg-signin" aria-labelledby="t-signin"><div class="dlg">
@@ -1210,8 +1223,8 @@ const ago=t=>{const m=Math.round((Date.now()-t)/60000);return m<1?'just now':m<6
 const T=s=>window.Lang&&Lang.t?Lang.t(s):s;
 let FR=null,frSel=null,frBusy=false,frLast=0;const frProf={};
 try{frSel=localStorage.getItem('hub-frsel')}catch(e){}
-// the game tiles for invites come from the multiplayer cards, in the same order
-const INV_GAMES=[...document.querySelectorAll('#newgames > li.game > a,#games > li.game > a')].map(a=>{const path=a.getAttribute('href'),key=Object.keys(Acct.GAMES).find(k=>Acct.GAMES[k][1]===path);
+// the game tiles for invites come from the multiplayer cards (the ones with an online count), in the same order
+const INV_GAMES=[...document.querySelectorAll('#newgames > li.game > a,#games > li.game > a')].filter(a=>a.querySelector('.online')).map(a=>{const path=a.getAttribute('href'),key=Object.keys(Acct.GAMES).find(k=>Acct.GAMES[k][1]===path);
   return key&&{key,path,name:a.querySelector('h2').textContent.trim(),art:a.querySelector('.art').innerHTML}}).filter(Boolean);
 // favorite games first (in their usual order), then the rest
 const invGames=()=>[...INV_GAMES.filter(g=>favs.has(g.path)),...INV_GAMES.filter(g=>!favs.has(g.path))];
@@ -1358,6 +1371,7 @@ const STATS=[
   ['gloop','Gloop Gloop',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']],[['easy','Best Casual score'],['normal','Best Normal score'],['hard3','Best Hard score']],'score'],
   ['hf','High Five Dice',[['online','Online']],[['normal','Best Normal score'],['plus','Best High Five + score']],'score'],
   ['blk','Color Fit',[['online','Online']],[['m6','Best 6×6 time'],['m9','Best 9×9 time']],'time'],
+  ['jug','Juggling',[],[['balls','Most throws with balls','throws'],['clubs','Most throws with clubs','throws'],['rings','Most throws with rings','throws']],'score'],
   ['curl','Curling',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
   ['bs','Sea Battle',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['bot_extreme','vs Extreme bot'],['online','Online']]],
   ['pool','Pool',[['bot_easy','vs Easy bot'],['bot_normal','vs Normal bot'],['bot_hard','vs Hard bot'],['online','Online']]],
@@ -1500,16 +1514,16 @@ refreshOnline();setInterval(refreshOnline,15000);document.addEventListener('visi
 // Gloop: high scores by name. Sudoku and Minesweeper: fastest times by account.
 let lbMode='normal',lbGame='gloop';
 for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.onclick=()=>{lbMode=t.dataset.mode;loadBoard()};
-$('lbgame').onchange=()=>{lbGame=$('lbgame').value;if(lbGame==='hf'||lbGame==='blk')lbMode='easy';loadBoard()};   // High Five Dice opens on Normal, its first tab
-const fmtTime=(g,t)=>{t=+t;if(g==='golf')return t+' strokes';if(g==='hf')return t.toLocaleString();const m=Math.floor(t/60),x=t-m*60;return g==='ms'||g==='sol'||g==='blk'?m+':'+(x<10?'0':'')+x.toFixed(1):m+':'+String(Math.round(x)).padStart(2,'0')};
+$('lbgame').onchange=()=>{lbGame=$('lbgame').value;if(lbGame==='hf'||lbGame==='blk'||lbGame==='jug')lbMode='easy';loadBoard()};   // High Five Dice opens on Normal, its first tab
+const fmtTime=(g,t,secs)=>{t=+t;if(g==='jug')return t.toLocaleString()+(secs!=null?' ('+fmtT(secs)+')':'');if(g==='golf')return t+' strokes';if(g==='hf')return t.toLocaleString();const m=Math.floor(t/60),x=t-m*60;return g==='ms'||g==='sol'||g==='blk'?m+':'+(x<10?'0':'')+x.toFixed(1):m+':'+String(Math.round(x)).padStart(2,'0')};
 async function loadBoard(){
   for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
   if(lbGame==='sol'&&lbMode==='hard')lbMode='easy';
-  $('lbeasy').textContent=lbGame==='gloop'?'Casual':lbGame==='golf'?'9 holes':lbGame==='sol'?'Spider':lbGame==='hf'?'Normal':lbGame==='blk'?'6×6':'Easy';$('lbeasy').hidden=false;
-  const nb=document.querySelector('#dlg-lb [data-mode="normal"]'),hb=document.querySelector('#dlg-lb [data-mode="hard"]');nb.textContent=lbGame==='golf'?'18 holes':lbGame==='sol'?'Klondike':lbGame==='hf'?'High Five +':lbGame==='blk'?'9×9':'Normal';hb.hidden=lbGame==='golf'||lbGame==='sol'||lbGame==='hf'||lbGame==='blk';if((lbGame==='golf'||lbGame==='hf'||lbGame==='blk')&&lbMode==='hard')lbMode='normal';
+  $('lbeasy').textContent=lbGame==='gloop'?'Casual':lbGame==='golf'?'9 holes':lbGame==='sol'?'Spider':lbGame==='hf'?'Normal':lbGame==='blk'?'6×6':lbGame==='jug'?'Balls':'Easy';$('lbeasy').hidden=false;
+  const nb=document.querySelector('#dlg-lb [data-mode="normal"]'),hb=document.querySelector('#dlg-lb [data-mode="hard"]');nb.textContent=lbGame==='golf'?'18 holes':lbGame==='sol'?'Klondike':lbGame==='hf'?'High Five +':lbGame==='blk'?'9×9':lbGame==='jug'?'Clubs':'Normal';hb.textContent=lbGame==='jug'?'Rings':'Hard';hb.hidden=lbGame==='golf'||lbGame==='sol'||lbGame==='hf'||lbGame==='blk';if((lbGame==='golf'||lbGame==='hf'||lbGame==='blk')&&lbMode==='hard')lbMode='normal';
   for(const t of document.querySelectorAll('#dlg-lb [role=tab]'))t.setAttribute('aria-selected',t.dataset.mode===lbMode?'true':'false');
   const list=$('lblist'),note=$('lbnote');list.textContent='';note.textContent='Loading…';const g=lbGame;
-  try{const md=g==='golf'?(lbMode==='easy'?'h9':'h18'):g==='sol'?(lbMode==='easy'?'spider':'klondike'):g==='hf'?(lbMode==='easy'?'normal':'plus'):g==='blk'?(lbMode==='easy'?'m6':'m9'):lbMode,url=g==='gloop'?'/api/leaderboard?mode='+lbMode:`/api/times?game=${g}&mode=${md}`;
+  try{const md=g==='golf'?(lbMode==='easy'?'h9':'h18'):g==='sol'?(lbMode==='easy'?'spider':'klondike'):g==='hf'?(lbMode==='easy'?'normal':'plus'):g==='blk'?(lbMode==='easy'?'m6':'m9'):g==='jug'?{easy:'balls',normal:'clubs',hard:'rings'}[lbMode]:lbMode,url=g==='gloop'?'/api/leaderboard?mode='+lbMode:`/api/times?game=${g}&mode=${md}`;
     const r=await fetch(url,{cache:'no-store'}),j=await r.json().catch(()=>({}));
     if(g!==lbGame)return;
     if(!r.ok)throw new Error(j.error||'The leaderboard could not be reached.');
@@ -1517,10 +1531,10 @@ async function loadBoard(){
     for(const en of j.entries||[]){const li=document.createElement('li'),n=document.createElement('span'),s=document.createElement('span');
       n.className=Acct.ncOf(en).rainbow?'n dev':'n';n.style.cssText=Acct.ncStyle(en);n.textContent=en.name;s.className='s';
       if(g==='gloop'){s.textContent=Number(en.score).toLocaleString();li.append(n,s)}
-      else{s.textContent=fmtTime(g,en.time);li.className='av';const a=document.createElement('span');a.innerHTML=Acct.avatar(en.av,22);li.append(a.firstChild,n,s)}
+      else{s.textContent=fmtTime(g,en.time,en.secs);li.className='av';const a=document.createElement('span');a.innerHTML=Acct.avatar(en.av,22);li.append(a.firstChild,n,s)}
       if(me&&en.name===me)li.style.background='rgba(255,209,102,.12)';
       list.appendChild(li)}
-    note.textContent=(j.entries||[]).length?(g!=='gloop'&&!me?(g==='hf'?'Sign in to get your scores on this board.':'Sign in to get your times on this board.'):''):(g==='gloop'||g==='golf'||g==='hf'?'No scores yet. Be the first!':'No times yet. Be the first!')}
+    note.textContent=(j.entries||[]).length?(g!=='gloop'&&!me?(g==='hf'||g==='jug'?'Sign in to get your scores on this board.':'Sign in to get your times on this board.'):''):(g==='gloop'||g==='golf'||g==='hf'||g==='jug'?'No scores yet. Be the first!':'No times yet. Be the first!')}
   catch(e){note.textContent=e.message||'The leaderboard could not be reached.'}}
 
 // ---------- install ----------

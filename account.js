@@ -51,7 +51,7 @@ const AVX={
       // Gloop Gloop's Original colours: gloops 1, 2, 4 ... 32768
       ['Gloop 1','#c7bedb'],['Gloop 2','#ff8fb0'],['Gloop 4','#ffa86b'],['Gloop 8','#ffe066'],['Gloop 16','#9fe36b'],['Gloop 32','#56d6c2'],['Gloop 64','#6bb4ff'],['Gloop 128','#9c8cff'],['Gloop 256','#e07bff'],['Gloop 512','#ff6b6b'],['Gloop 1024','#fff4d6'],['Gloop 2048','#f47171'],['Gloop 4096','#f0cd4c'],['Gloop 8192','#aaf471'],['Gloop 16384','#4cf085'],['Gloop 32768','#71e2f4'],
       // Snowy: a picture over the colour (the third part)
-      ['Snowy','#bfe2f8','/snow.svg'],['Green felt','#2a925c','/felt.webp'],['Grass','#2f9e55','/grass.webp'],['Wave','#37a0d0','/wave.svg'],['Ena','#3b7cf0','/ena.svg'],['Poker','#c4202f','/poker.svg'],['Bubbles','#7cc0ef','/bubbles.svg'],['Question marks','#7443d8','/question.svg'],['Chess','#cfae7f','/chess/bg.svg'],['Mahjong','#2f9468','/mahjong/bg.svg'],['Fire','#c9300f','/fire.svg']],
+      ['Snowy','#bfe2f8','/snow.svg'],['Green felt','#2a925c','/felt.webp'],['Grass','#2f9e55','/grass.webp'],['Wave','#37a0d0','/wave.svg'],['Ena','#3b7cf0','/ena.svg'],['Poker','#c4202f','/poker.svg'],['Bubbles','#7cc0ef','/bubbles.svg'],['Question marks','#7443d8','/question.svg'],['Chess','#cfae7f','/chess/bg.svg'],['Mahjong','#2f9468','/mahjong/bg.svg'],['Fire','#c9300f','/fire.svg'],['Juggling clubs','#8c2f78','/juggling/clubs.svg']],
   // shirt colours (Play 50 games): white is the art's own
   SHIRT:[['White','#ffffff',null],['Red','#e0483f',[224,72,63]],['Blue','#3f78dc',[63,120,220]],['Yellow','#ffd23f',[255,210,63]],
          ['Green','#3fae5a',[63,174,90]],['Black','#3a3a44',[58,58,68]],['Purple','#8a55d6',[138,85,214]],['Orange','#f58a2e',[245,138,46]],['Pink','#f586bb',[245,134,187]]]
@@ -125,8 +125,8 @@ const NC_SHINE={23:['#2a5cf2','#dfe9ff'],8:['#e8b530','#fffbe6'],9:['#a9b4c4','#
 const NC_EDGE={20:'.035em #cfc8e6'};
 // Opal has several soft colours instead of one metal: its stops, repeated reps times (the glint sits in the middle)
 const shineStops=(n,reps)=>{const [,b,cs]=NC_SHINE[n];if(!cs||typeof cs==='string')return cs||null;const m=cs.length*reps,out=[];for(let k=0;k<=m;k++)out.push((k*2===m?b:cs[k%cs.length])+' '+(k*100/m).toFixed(1)+'%');return out.join(',')};
-// still gradients that repeat along the name (Clownfish: orange and white; the owner wants it not to move, and smooth, not letter by letter)
-const NC_GRAD={17:'repeating-linear-gradient(90deg,#ff7414 0,#fff 1.6em,#ff7414 3.2em)'};
+// still gradients that repeat along the name (Clownfish: orange and white; RGB: red, green, blue; the owner wants them not to move, and smooth, not letter by letter)
+const NC_GRAD={17:'repeating-linear-gradient(90deg,#ff7414 0,#fff 1.6em,#ff7414 3.2em)',24:'repeating-linear-gradient(90deg,#ff4d4d 0,#3ddc6a 1.3em,#4d8dff 2.6em,#ff4d4d 3.9em)'};
 function nameCss(e){if(!e)return'';return [ncFont(e.nc),colCss(e)].filter(Boolean).join(';')}
 function colCss(e){const n=e.nc!=null&&e.nc!==''?ncCol(+e.nc):(e.dev?7:-1);
   if(n===7)return'background:linear-gradient(90deg,#ff5a6a,#ffb35a,#ffe45a,#6ee87a,#5ac8ff,#a07bff,#ff5a6a);background-size:200% auto;-webkit-background-clip:text;background-clip:text;color:transparent;animation:acct-rb 3s linear infinite';
@@ -204,7 +204,7 @@ A.useExistingGoogle=async()=>{await A.signOut();await A.signInGoogle()};
 A.signOut=async()=>{try{await A.push.forget()}catch(e){}if(FAKE){fakeUser=null;LS.set('games-fakeuser',null);await onUser(null);return}await fb.signOut(auth)};
 A.setup=async(name,av,nc)=>{const j=await api('setup',{name,av,nc,dev:devKey()||undefined});await refresh();return j};
 // username colours (Dec 2026, owner's request): 7 rainbow is the developer's; most others need an achievement (UNLOCK in ach.js)
-A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e'],['Ice blue','#74cdf5'],['Emerald','#25b873'],['Ruby','#ea2150'],['Clownfish','linear-gradient(90deg,#ff7414 8%,#fff 50%,#ff7414 92%)'],['Amber','#ff9208'],['Opal','linear-gradient(135deg,#98eadb 8%,#a4d0ff 36%,#cdb6ff 64%,#ffb9dc 92%)'],['Obsidian','linear-gradient(135deg,#0c0a12 32%,#8f82cc 50%,#0c0a12 68%)'],['Maroon','#b03a48'],['Silver','#b9bec7'],['Sapphire','#2a5cf2']];
+A.NC=[['White','#f3f1ec'],['Red','#ff5a6a'],['Orange','#ffb35a'],['Yellow','#ffe45a'],['Green','#6ee87a'],['Blue','#5ac8ff'],['Purple','#a07bff'],['Rainbow',''],['Gold','#e8b530'],['Platinum','#a9b4c4'],['Neon red',NC_NEON[10]],['Neon green',NC_NEON[11]],['Neon blue',NC_NEON[12]],['Bronze','#c07a3e'],['Ice blue','#74cdf5'],['Emerald','#25b873'],['Ruby','#ea2150'],['Clownfish','linear-gradient(90deg,#ff7414 8%,#fff 50%,#ff7414 92%)'],['Amber','#ff9208'],['Opal','linear-gradient(135deg,#98eadb 8%,#a4d0ff 36%,#cdb6ff 64%,#ffb9dc 92%)'],['Obsidian','linear-gradient(135deg,#0c0a12 32%,#8f82cc 50%,#0c0a12 68%)'],['Maroon','#b03a48'],['Silver','#b9bec7'],['Sapphire','#2a5cf2'],['RGB','linear-gradient(90deg,#ff4d4d 12%,#3ddc6a 50%,#4d8dff 88%)']];
 A.NF=NF;A.NC_SHINE=NC_SHINE;A.shineStops=shineStops;A.NC_EDGE=NC_EDGE;A.NC_NEON=NC_NEON;A.NC_GRAD=NC_GRAD;
 // colour for a name from an entry {nc, dev}: {rainbow:true} for the developer's rainbow, else {color}
 // free colours; the server sends the rest a player has unlocked (profile.ncok)
@@ -287,7 +287,7 @@ window.fetch=async(input,init)=>{
   return ofetch(input,init)};
 
 // ---------- friends: who's online, game invites, joining from an invite ----------
-const GAMES={hue:['Hue Knew?','/hueknew/'],gloop:['Gloop Gloop','/gloop/'],hf:['High Five Dice','/highfive/'],blk:['Color Fit','/blocks/'],curl:['Curling','/curling/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Sea Battle','/battleship/'],man:['Mancala','/mancala/'],
+const GAMES={hue:['Hue Knew?','/hueknew/'],gloop:['Gloop Gloop','/gloop/'],hf:['High Five Dice','/highfive/'],blk:['Color Fit','/blocks/'],jug:['Juggling','/juggling/'],curl:['Curling','/curling/'],ttt:['Tic Tac Toe','/tictactoe/'],dab:['Dots and Boxes','/dots/'],bs:['Sea Battle','/battleship/'],man:['Mancala','/mancala/'],
   c4:['Four in a Row','/connect4/'],bg:['Backgammon','/backgammon/'],cards:['Ena','/cards/'],gf:['Go Fish','/gofish/'],gin:['Gin Rummy','/gin/'],ck:['Checkers','/checkers/'],chess:['Chess','/chess/'],cc:['Chinese Checkers','/chinesecheckers/'],pool:['Pool','/pool/'],
   golf:['Mini Golf','/golf/'],ff:['Face Finder','/facefinder/'],carrom:['Carrom','/carrom/'],wb:['WordBox','/wordbox/'],ws:['Wordsea','/wordsea/'],mj:['Mahjong','/mahjong/'],sudoku:['Sudoku','/sudoku/'],sol:['Solitaire','/solitaire/'],ms:['Minesweeper','/minesweeper/']};
 A.GAMES=GAMES;

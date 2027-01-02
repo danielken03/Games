@@ -65,6 +65,12 @@
     { id: 'bkstay', cat: 'Color Fit', name: 'Solve a board without taking a piece back', need: ['blk:best_stay', 1] },
     { id: 'bkwin10', cat: 'Color Fit', name: 'Win 10 online games', need: ['blk:online:w', 10] },
     { id: 'bkfour', cat: 'Color Fit', name: 'Win an online game against 3 players', need: ['blk:best_four', 1] },
+    // Juggling (juggling/index.html, heldNow() and timeNow(): the most in the air at once, counted once the newest is caught, and the longest time in seconds)
+    { id: 'jg5', cat: 'Juggling', name: 'Juggle 5 balls at once', need: ['jug:best_held_balls', 5] },
+    { id: 'jg2m', cat: 'Juggling', name: 'Juggle for 2 minutes', need: ['jug:best_long', 120] },
+    { id: 'jgclubs', cat: 'Juggling', name: 'Juggle for 3 minutes with clubs', need: ['jug:best_long_clubs', 180] },
+    { id: 'jgrings', cat: 'Juggling', name: 'Juggle for 3 minutes with rings', need: ['jug:best_long_rings', 180] },
+    { id: 'jg17', cat: 'Juggling', name: 'Juggle 17 of any object at once', need: ['jug:best_held', 17] },
     // Curling (tools/curling_parts.py, reach(): extra end won, opponent's stones knocked out in a throw, thrown stone resting on the button, most points in an end)
     { id: 'cu5', cat: 'Curling', name: 'Play 5 games', need: [/^curl:(online|bot_\w+):[wld]$/, 5] },
     { id: 'cu25', cat: 'Curling', name: 'Play 25 games', need: [/^curl:(online|bot_\w+):[wld]$/, 25] },
@@ -253,11 +259,12 @@
   const UNLOCK = {
     bg: { 1: 'later', 6: 'later', 7: 'later', 8: 'later', 9: 'later', 10: 'play100', 11: 'play100', 12: 'play100', 13: 'play100', 14: 'friend', 15: 'hue250', 16: 'hue250', 17: 'hue250' },
     sh: { 1: 'play50', 2: 'play50', 3: 'play50', 4: 'play50', 5: 'play50', 6: 'sunormal10', 7: 'sunormal10', 8: 'sunormal10' },
-    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50', 19: 'ckjump3', 20: 'suhard15', 21: 'solklon3', 22: 'solklon3', 23: 'bkfast9' },
+    nc: { 2: 'play10', 6: 'play10', 8: 'uniq25', 9: 'play500', 10: 'hue100', 11: 'hue100', 12: 'hue100', 13: 'glh5000', 14: 'cubutton', 15: 'porun', 16: 'wb9', 17: 'gfturn3', 18: 'gi50', 19: 'ckjump3', 20: 'suhard15', 21: 'solklon3', 22: 'solklon3', 23: 'bkfast9', 24: 'jgrings' },
     nf: { 1: 'hue25', 2: 'glwin25', 3: 'pobank', 4: 'solspider10', 5: 'msnoflag' },
     look: { pastel: 'gl16384' },         // Gloop Gloop themes (lookOpen() in gloop/index.html); Original and Midnight are free
     dice: { 2: 'hffive', 3: 'hf25', 4: 'hfright', 5: 'hf250' },   // High Five Dice sets (highfive/dice<n>.webp); 1, white, is free
     blkcol: { green: 'bkfast6', pink: 'bkfast6', gold: 'bkstay' },   // Color Fit blocks; blue is free
+    jughand: { robot: 'jg2m', bear: 'jg17' },   // Juggling hands (juggling/hands.js); classic is free
     curlc: { 1: 'cu25', 2: 'cuhard' },   // Curling colours, in home/away pairs: 0 red/yellow (free), 1 orange/purple, 2 blue/green
     curls: { 1: 'cu3', 2: 'cu4' },       // Curling stones: 0 classic (free), 1 granite, 2 gold
     felt: { blue: 'po25', red: 'po2', purple: 'po2', black: 'po4' },   // Pool tables; green is free
@@ -293,6 +300,7 @@
   UNLOCK.bg[42] = 'chkeepq';   // Chess
   UNLOCK.bg[43] = 'mjpungs';   // Mahjong
   UNLOCK.bg[44] = 'bkfour';    // Fire
+  UNLOCK.bg[45] = 'jgclubs';   // Juggling clubs
   // What the game looks in UNLOCK are called, for the "?" on the achievements card: { kind: [game, { key: name }] }.
   // Name colours, fonts, backgrounds and shirts get their names from account.js. tools/check_unlocks.js checks nothing is missing
   const M = { midnight: 'Midnight board' };
@@ -300,6 +308,7 @@
     look: ['Gloop Gloop', { pastel: 'Pastel theme' }],
     dice: ['High Five Dice', { 2: 'Red dice', 3: 'Wood dice', 4: 'Galaxy dice', 5: 'Holographic dice' }],
     blkcol: ['Color Fit', { green: 'Green blocks', pink: 'Pink blocks', gold: 'Gold blocks' }],
+    jughand: ['Juggling', { robot: 'Robot hands', bear: 'Bear hands' }],
     curlc: ['Curling', { 1: 'Orange and purple stones', 2: 'Blue and green stones' }],
     curls: ['Curling', { 1: 'Granite stones', 2: 'Gold stones' }],
     felt: ['Pool', { blue: 'Blue table', red: 'Red table', purple: 'Purple table', black: 'Black and gold table' }],

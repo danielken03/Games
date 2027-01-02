@@ -1,0 +1,535 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Juggling · Games</title>
+<meta name="description" content="Juggle balls, clubs and rings. Keep your rhythm as more join and the pace speeds up.">
+<meta name="theme-color" content="#191919">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Games">
+<link rel="icon" href="/juggling/icon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/icon-180.png">
+<link rel="manifest" href="/manifest.webmanifest">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,600;12..96,800&family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+:root{
+  color-scheme:dark;
+  --bg:#191919;--surface:#222222;--surface2:#2a2a2a;--line:#333333;--line2:#3d3d3d;
+  --ink:#f3f1ec;--muted:#a6a39c;--faint:#77746e;
+  --accent:#ffd166;--accent-ink:#2a2003;--online:#3ddc6a;--danger:#ff6b6b;
+  --display:"Bricolage Grotesque",system-ui,sans-serif;--body:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--body);-webkit-font-smoothing:antialiased}
+body{min-height:100dvh;padding:env(safe-area-inset-top) env(safe-area-inset-right) env(safe-area-inset-bottom) env(safe-area-inset-left);-webkit-tap-highlight-color:transparent}
+button,input{font:inherit;color:inherit}
+button{cursor:pointer}
+:focus-visible{outline:3px solid var(--accent);outline-offset:2px;border-radius:10px}
+[hidden]{display:none!important}
+.top{display:flex;align-items:center;justify-content:space-between;padding:12px 16px}
+.iconbtn{width:44px;height:44px;border-radius:14px;border:1px solid var(--line);background:var(--surface);display:grid;place-items:center;padding:0;color:var(--ink);text-decoration:none;font-weight:700;font-size:1.05rem}
+.iconbtn:hover{background:var(--surface2)}
+.iconbtn svg{width:22px;height:22px}
+.top .t{font-family:var(--display);font-weight:800;font-size:1.15rem;opacity:0;transition:opacity .2s}
+body.playing .top .t{opacity:1}
+main{position:relative;z-index:1;max-width:460px;margin:0 auto;padding:0 16px 40px}
+
+/* menu */
+.hero{text-align:center;margin:4px 0 18px}
+.hero h1{font-family:var(--display);font-weight:800;font-size:clamp(2.4rem,11vw,3.4rem);letter-spacing:-.03em;margin:0;line-height:1}
+.panel{background:var(--surface);border:1px solid var(--line);border-radius:18px;padding:16px;margin-bottom:14px;display:flex;flex-direction:column;gap:12px}
+.panel h2{margin:0;font-size:.78rem;font-weight:700;letter-spacing:.1em;text-transform:uppercase;color:var(--faint)}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:13px 18px;border-radius:999px;border:0;background:var(--accent);color:var(--accent-ink);font-weight:700;width:100%}
+.btn:hover{filter:brightness(1.06)}
+.btn.ghost{background:var(--surface2);color:var(--ink);border:1px solid var(--line2)}
+.seg{display:flex;background:var(--bg);border:1px solid var(--line);border-radius:999px;padding:3px}
+.seg button{flex:1;border:0;background:none;padding:9px 10px;border-radius:999px;font-weight:600;color:var(--muted)}
+.seg button[aria-checked="true"]{background:var(--ink);color:var(--bg)}
+.say{margin:0;color:var(--muted);font-size:.92rem;line-height:1.45;text-align:center}
+.best{text-align:center;color:var(--muted);font-size:.9rem;margin:0}.best b{color:var(--ink)}
+.hands{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px}
+.hands button{display:flex;flex-direction:column;align-items:center;gap:6px;padding:10px 6px;border-radius:14px;border:2px solid var(--line2);background:var(--bg);color:var(--muted);font-weight:700}
+.hands button[aria-checked="true"]{border-color:var(--accent);color:var(--ink)}
+.hands canvas{display:block;width:64px;height:72px}
+.row{display:flex;gap:10px}
+
+/* the hands and everything in the air: behind the menu, and the whole screen while you play */
+#cv{position:fixed;inset:0;width:100%;height:100%;pointer-events:none}
+body.ingame{overflow:hidden;overscroll-behavior:none;touch-action:none;user-select:none;-webkit-user-select:none;-webkit-touch-callout:none}
+body.ingame #cv{pointer-events:auto;touch-action:none}
+body.ingame main{display:none}
+.top{position:relative;z-index:2}body.ingame .top{pointer-events:none}body.ingame .top :is(a,button){pointer-events:auto}body.playing .top .t{opacity:0}
+#hud{position:fixed;z-index:1;top:calc(env(safe-area-inset-top) + 8px);left:0;right:0;text-align:center;pointer-events:none}
+#score{font-family:var(--display);font-weight:800;font-size:2.9rem;line-height:1.1;font-variant-numeric:tabular-nums}
+#info{color:var(--muted);font-weight:600;font-size:.92rem;font-variant-numeric:tabular-nums}
+#soon:not(:empty)::before{content:"· "}
+#sound{position:fixed;z-index:2;top:calc(env(safe-area-inset-top) + 66px);right:calc(env(safe-area-inset-right) + 16px)}
+#sound .x{display:none}#sound.off .w{display:none}#sound.off .x{display:block}#sound.off{color:var(--faint)}
+#pop{position:fixed;z-index:1;top:26%;left:0;right:0;text-align:center;font-family:var(--display);font-weight:800;font-size:clamp(1.7rem,8vw,2.5rem);color:var(--accent);pointer-events:none;opacity:0}
+#pop.go{animation:pop 1.5s ease-out}
+@keyframes pop{0%{opacity:0;transform:scale(.6)}15%{opacity:1;transform:scale(1.08)}25%,70%{opacity:1;transform:none}100%{opacity:0;transform:translateY(-16px)}}
+.card{position:fixed;z-index:3;left:50%;top:46%;transform:translate(-50%,-50%);width:min(360px,calc(100% - 32px));max-height:calc(100dvh - 90px);overflow:auto;padding:22px;border-radius:22px;background:var(--surface);border:1px solid var(--line);text-align:center;display:flex;flex-direction:column;gap:12px;touch-action:auto}
+.card h2{margin:0;font-family:var(--display);font-weight:800;font-size:2rem;line-height:1.1}
+.card p{margin:0;color:var(--muted)}
+.nums{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.nums b{display:block;font-family:var(--display);font-size:1.9rem;line-height:1.15;font-variant-numeric:tabular-nums}.nums span{color:var(--muted);font-size:.85rem;font-weight:600}
+/* an achievement earned in the middle of a game shows at the top, so it never covers the hands */
+body.ingame .ach-pop.ach-pop{inset:calc(env(safe-area-inset-top) + 122px) auto auto 50%;animation:none}
+@media (prefers-reduced-motion:reduce){#pop.go{animation-timing-function:steps(1)}}
+/* how to */
+dialog{border:1px solid var(--line);border-radius:22px;background:var(--surface);color:var(--ink);padding:0;width:min(400px,calc(100vw - 32px));box-shadow:0 30px 80px rgba(0,0,0,.6)}
+dialog::backdrop{background:rgba(0,0,0,.6)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:12px;position:relative}
+.dlg h3{margin:0;font-family:var(--display);font-weight:800;font-size:1.6rem}
+.dlg p,.dlg li{color:var(--muted);line-height:1.5;margin:0}
+.dlg ul{margin:0;padding-left:20px}
+.dlg .x{position:absolute;top:14px;right:14px;width:36px;height:36px;border-radius:50%;border:1px solid var(--line2);background:var(--surface2);padding:0;font-size:1.2rem}
+</style>
+<script src="/firebase-config.js"></script>
+<script>window.va=window.va||function(){(window.vaq=window.vaq||[]).push(arguments)}</script><script defer src="/_vercel/insights/script.js"></script>
+<script src="/lang.js"></script>
+<script src="/account.js"></script>
+<script src="/howto.js"></script>
+<script src="/times-lb.js"></script>
+<script src="/juggling/hands.js"></script>
+<script src="/ach.js"></script>
+</head>
+<body>
+<canvas id="cv" aria-hidden="true"></canvas>
+<header class="top">
+  <a class="iconbtn" href="/" aria-label="All games" id="backbtn"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"><path d="M15 6l-6 6 6 6"/></svg></a>
+  <span class="t">Juggling</span>
+  <button class="iconbtn" id="helpbtn" type="button" aria-label="How to play">?</button>
+</header>
+<button class="iconbtn off" id="sound" type="button" aria-label="Sound" aria-pressed="false" hidden><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9v6h4l5 4V5L8 9z"/><path class="w" d="M16.5 8.5a5 5 0 0 1 0 7M19 6a8.5 8.5 0 0 1 0 12"/><path class="x" d="M17 9.5l5 5M22 9.5l-5 5"/></svg></button>
+
+<main id="menu">
+  <div class="hero"><h1>Juggling</h1></div>
+  <div class="panel">
+    <h2>Mode</h2>
+    <div class="seg" role="radiogroup" aria-label="Mode">
+      <button type="button" role="radio" id="m-balls">Balls</button>
+      <button type="button" role="radio" id="m-clubs">Clubs</button>
+      <button type="button" role="radio" id="m-rings">Rings</button>
+    </div>
+    <p class="say" id="say"></p>
+  </div>
+  <div class="panel" id="handpanel" hidden>
+    <h2>Hands</h2>
+    <div class="hands" id="handpick" role="radiogroup" aria-label="Hands"></div>
+  </div>
+  <div class="panel">
+    <p class="best" id="best0"></p>
+    <button class="btn" id="play" type="button">Play</button>
+    <button class="btn ghost" id="lbbtn" type="button">Leaderboard</button>
+  </div>
+</main>
+
+<div id="hud" hidden><div id="score" class="notr">0</div><div id="info"><span id="cnt"></span> <span class="notr">· <span id="clock">0:00</span></span> <span id="soon"></span></div></div>
+<div id="pop" role="status"></div>
+<div class="card" id="over" hidden><h2 id="overt">Dropped!</h2><p id="why"></p>
+  <div class="nums"><div><b id="o1" class="notr"></b><span>throws</span></div><div><b id="o2" class="notr"></b><span id="o2n">balls</span></div><div><b id="o3" class="notr"></b><span>time</span></div></div>
+  <p class="best" id="best1"></p>
+  <button class="btn" id="again" type="button">Play again</button><div class="row"><button class="btn ghost" id="tomenu" type="button">Menu</button><button class="btn ghost" id="lbbtn2" type="button">Leaderboard</button></div></div>
+<div class="card" id="paused" hidden><h2>Paused</h2><p>It starts slowly so you can find your rhythm again.</p><button class="btn" id="resume" type="button">Carry on</button></div>
+
+<dialog id="leavedlg" aria-labelledby="leavet"><div class="dlg">
+  <h3 id="leavet">Leave this game?</h3><p>Your game will be lost.</p>
+  <div class="row"><button class="btn ghost" id="stay" type="button">Stay</button><button class="btn" id="leaveyes" type="button">Leave</button></div>
+</div></dialog>
+
+<dialog id="howto" aria-labelledby="howtitle"><div class="dlg">
+  <button class="x" type="button" id="howclose" aria-label="Close">×</button>
+  <h3 id="howtitle">How to play</h3>
+  <p>Keep everything in the air. Each hand can only hold one thing, so throw before the next one lands. More join as you go, and the pace speeds up.</p>
+  <ul>
+    <li><b>Balls:</b> tap the right side to throw from the right hand, and the left side to throw from the left.</li>
+    <li><b>Clubs:</b> flick up on each side to throw. A harder flick goes higher. Try to reach the dashed line every time.</li>
+    <li><b>Rings:</b> flick straight up on each side to throw. A slanted or curved flick makes the ring wobble, and a ring that wobbles too much can't be caught.</li>
+    <li>The circle around a hand shows how long until the next one lands in it.</li>
+    <li>Your most throws in each mode goes on the leaderboard.</li>
+  </ul>
+</div></dialog>
+
+<script>
+(()=>{
+/* ---------- Settings to tune ---------- */
+// How many seconds each stage lasts: 1 ball, 2 balls, 3 balls...; after the list, every stage lasts EVERY.
+const STAGE = [5, 10, 15, 20], EVERY = 30;
+// Seconds between throws (left, right, left...) in perfect rhythm, for 1 ball, 2 balls, 3 balls...; smaller = faster.
+const BEATS = [.54, .54, .5, .455, .415, .385, .36, .34, .325, .31], FASTEST = .26;
+const SPEEDUP = .006;    // how quickly the pace slides to the next stage's (seconds of beat per second)
+const beatFor = n => n <= BEATS.length ? BEATS[n - 1] : Math.max(FASTEST, .31 - .01 * (n - BEATS.length));
+let beat = BEATS[0];     // the pace right now
+const held = () => .8 * beat; // how long a ball sits in the hand in perfect rhythm
+const GRACE = .09;       // a throw this late still saves you
+const EARLY = .12;       // a tap this early still counts, thrown as the ball lands
+// Clubs: how hard you flick sets the height. 1 = your usual flick; FEEL is how much a harder or softer one changes the time in the air.
+const FEEL = .42, LOW = .72, HIGH = 1.34;
+// Rings: degrees of slant and amount of curve that are free, and where a ring becomes impossible to catch.
+const SLANT = [12, 38], CURVE = [.05, .2], CARRY = .4; // CARRY: how much of a ring's old wobble stays on its next throw
+const flight = n => n === 1 ? .65 : n * beat - held();
+const height = n => n === 1 ? .85 : 1.5 * ((n - .8) / 2.2) ** 1.15;
+const addAt = n => { let t = 0; for (let k = 0; k < n; k++) t += STAGE[k] ?? EVERY; return t; }; // when ball n+1 joins
+
+/* ---------- State ---------- */
+const $ = id => document.getElementById(id), cv = $('cv'), c = cv.getContext('2d');
+const COL = ['#ef4b4b', '#3fa7f5', '#ffd166', '#43c478', '#ff8f3f', '#a77bf3', '#ff7fb5', '#35d0cf', '#f2efe6', '#b6dd4a'];
+const SAY = { balls: 'Tap a side to throw from that hand.', clubs: 'Flick up to throw. Keep every throw the same height.', rings: 'Flick straight up to throw. A crooked flick makes the ring wobble.' };
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), lerp = (a, b, u) => a + (b - a) * u, ease = u => u * u * (3 - 2 * u);
+const R = .15, LIFT = .1, SWING = .13;
+let W = 0, H = 0, dpr = 1, gt = 0, last = 0, rate = 1, mode = 'menu', auto = true;
+let fingers = new Map(), marks = [], lineY = 0; // fingers on the screen, and the paths of recent flicks
+let frozen = false; // only used by local tests (?jugtest=1)
+let N, balls, hands, throws, lastThrow, nextAdd, started, failAt, sep = .46, sc = 0, paused = false, clock0 = 0, held1 = 0, sent = {};
+const store = { get(k) { try { return localStorage.getItem(k) } catch { return null } }, set(k, v) { try { localStorage.setItem(k, v) } catch {} } };
+let K = store.get('jug-mode'); if (!SAY[K]) K = 'balls';
+// best throws per mode: this device's (with its time), and the account's
+let best = {}; const stat = k => window.Acct && Acct.profile && Acct.stats && +Acct.stats['jug:best_' + k] || 0;
+const loadBest = () => { best = {}; try { best = JSON.parse(store.get('jug-best-' + K)) || {} } catch {} };
+const bestThrows = () => Math.max(best.throws || 0, stat(K));
+// one best result for the account; only sent when it beats the one it knows (this is also what earns the achievements)
+const send = (k, v) => { if (window.Acct && v > stat(k)) Acct.best('jug', k, v); };
+const one = () => K.slice(0, -1), many = n => n + ' ' + (n === 1 ? one() : K);
+let usual = +store.get('jug-flick') || 1; // the strength of this player's normal flick, learned as they play
+const soundOn = () => store.get('games-sound') === 'on'; // shared with every game on the site
+let safeB = 0, hudB = 90;
+
+function reset(demo) {
+  N = 1; beat = BEATS[0]; throws = 0; lastThrow = -9; started = false; failAt = 0; rate = 1; auto = demo; clock0 = gt;
+  hands = [-1, 1].map(s => ({ s, ball: null, from: { x: 0, y: 0 }, t0: gt - 9, dur: .3, hold: false, buf: false, miss: [], lock: 0, curl: .5, drag: 0 }));
+  balls = []; balls.push(mk()); hold(1, balls[0], gt - 1); hands[1].from = { x: -1, y: 0 };
+  nextAdd = demo ? gt + 2 : Infinity; held1 = 0; sent = {};
+}
+const mk = () => ({ col: COL[(balls ? balls.length : 0) % COL.length], spin: Math.random() * 6, vs: 0, air: null, hand: -1, ox: 0, oy: 0, tc: 0, w: 0 });
+
+/* ---------- Hands: scoop from the outside in, flick up to throw, swing back out ---------- */
+function rel(h) {
+  const u = clamp((gt - h.t0) / h.dur, 0, 1), e = ease(u);
+  if (h.hold) return { x: lerp(h.from.x, -1, e), y: lerp(h.from.y, 0, e) - .12 * Math.sin(Math.PI * u) + h.drag };
+  const v = clamp((gt - h.t0) / .3, 0, 1);
+  return { x: lerp(h.from.x, 1, e), y: lerp(h.from.y, 0, ease(v)) + .24 * Math.sin(Math.PI * Math.sqrt(v)) };
+}
+const pos = h => { const p = rel(h); return { x: h.s * (sep + SWING * p.x), y: p.y } };
+const arrivals = i => balls.filter(b => b.air && b.air.to === i).map(b => b.air.t + b.air.F).sort((a, b) => a - b);
+
+function at(b, t = gt) {
+  if (b.free) return { x: b.free.x, y: b.free.y };
+  if (b.air) {
+    const a = b.air, u = clamp((t - a.t) / a.F, 0, 1), tx = hands[a.to].s * (sep + SWING);
+    return { x: lerp(a.x, tx, u), y: lerp(a.y, LIFT, u) + 4 * a.H * u * (1 - u) };
+  }
+  const p = pos(hands[b.hand]), k = Math.exp(-(gt - b.tc) * 22);
+  return { x: p.x + b.ox * k, y: p.y + LIFT + b.oy * k };
+}
+// Clubs and rings are held by one end, so their middle sits away from the hand. Returns the middle and the angle.
+const ARM = { balls: 0, clubs: .2, rings: .25 }, SIDE = { balls: 0, clubs: 0, rings: .0 }, tilt = h => h.s * (K === 'clubs' ? .2 : .04);
+function place(b, t = gt) {
+  const p = at(b, t), A = ARM[K]; if (!A) return { ...p, a: b.spin };
+  if (b.free) return { ...p, a: b.free.a };
+  const off = (a, h) => { const x = -h.s * SIDE[K]; return [Math.sin(a) * A + Math.cos(a) * x, Math.cos(a) * A - Math.sin(a) * x]; };
+  let o, a;
+  if (b.air) {
+    const r = b.air, u = clamp((t - r.t) / r.F, 0, 1), z = tilt(hands[r.to]), m = off(r.a, hands[r.from ?? r.to]), n = off(z, hands[r.to]);
+    o = [lerp(m[0], n[0], u), lerp(m[1], n[1], u)]; a = lerp(r.a, z + (K === 'clubs' ? r.turn * 2 * Math.PI : 0), u);
+  } else { a = tilt(hands[b.hand]); o = off(a, hands[b.hand]); }
+  return { x: p.x + o[0], y: p.y + o[1] - LIFT, a };
+}
+function hold(i, b, t) {
+  const h = hands[i], p = b.air ? at(b, t) : null, r = rel(h);
+  h.from = r; h.t0 = gt; h.dur = held() * .95; h.hold = true; h.ball = b;
+  if (b.fresh) { b.fresh = false; if (!auto) heldNow(); }
+  b.air = null; b.hand = i; b.tc = gt; b.ox = b.oy = 0;
+  if (p) { const q = pos(h); b.ox = p.x - q.x; b.oy = p.y - q.y - LIFT; }
+}
+// achievements (the list is in /ach.js): how many at once, once the newest has been caught, and how long
+const sendAt = (k, v, marks) => { const m = marks.filter(x => v >= x).pop(); if (m && sent[k] !== m) { sent[k] = m; send(k, m); } };
+function heldNow() { held1 = balls.length; sendAt('held', held1, [5, 17]); if (K === 'balls') sendAt('held_balls', held1, [5, 17]); }
+function timeNow(s) { sendAt('long', s, [120, 180]); sendAt('long_' + K, s, [120, 180]); }
+function enter(i, F) { // a new ball is tossed in from the side
+  const b = mk(), s = hands[i].s;
+  b.air = { t: gt, F, H: Math.max(.5, height(N) * .6), x: s * (W / 2 / sc + .2), y: .5, to: i, a: 0, turn: -s }; b.vs = -s * 5; b.fresh = true; balls.push(b);
+  if (!auto) { pop(many(N + 1)); chime(); }
+}
+function toss(i, sw) { // sw: the flick, {f: strength, w: wobble}
+  const h = hands[i], b = h.ball, p = at(b);
+  if (!started && !auto) { started = true; clock0 = gt; nextAdd = gt + addAt(1); }
+  if (gt >= nextAdd) { // this throw goes up in the new, higher pattern; the new ball takes the spot it would have landed in
+    enter(N % 2 ? 1 - i : i, flight(N)); N++; schedule();
+  }
+  // A small nudge (at most 10%) keeps two balls from landing in one hand almost together when your rhythm slips.
+  const to = N % 2 ? 1 - i : i; let F = flight(N);
+  let Hh = height(N);
+  if (K === 'clubs' && sw) {
+    const q = sw.f / usual, f = clamp(q ** FEEL, LOW, HIGH); F *= f; Hh *= f ** 1.6;
+    usual = clamp(usual * q ** (N < 3 ? .3 : .05), .3, 3.5);
+  }
+  for (const t of arrivals(to)) { const gap = gt + F - t; const want = beat * 1.04; if (Math.abs(gap) < want) { F += Math.sign(gap || 1) * Math.min(want - Math.abs(gap), F * .1, K === 'clubs' ? .07 : .2); break; } }
+  b.w = K === 'rings' && sw ? sw.w + b.w * CARRY : 0;
+  b.air = { t: gt, F, H: Hh, x: p.x, y: p.y, to, from: i, a: tilt(h), turn: -h.s * (N < 5 ? 1 : N < 7 ? 2 : 3), bad: b.w >= 1 };
+  b.hand = -1; b.vs = h.s * (3 + Math.random() * 3);
+  h.ball = null; h.from = rel(h); h.t0 = gt; h.hold = false; h.buf = false; h.drag = 0;
+  const nx = arrivals(i)[0]; h.dur = clamp((nx ?? 9e9) - gt, .08, .32);
+  throws++; note(i);
+  if (!auto) $('score').textContent = throws;
+  lastThrow = gt;
+}
+function schedule() { nextAdd = auto ? (N < 5 ? gt + 6 : Infinity) : clock0 + addAt(N); }
+
+function tap(i, sw) {
+  if (mode !== 'play' || paused) return;
+  const h = hands[i], now = gt;
+  if (gt < h.lock) { h.lock = gt + .5; return; }
+  if (h.ball) return toss(i, sw);
+  const nx = arrivals(i)[0];
+  if (nx !== undefined && nx - gt < EARLY) { h.buf = sw || true; return; }
+  // Tapping over and over on an empty hand makes it fumble, so mashing doesn't work.
+  h.miss = h.miss.filter(t => now - t < beat * 1.4); h.miss.push(now);
+  if (h.miss.length > 1) h.lock = gt + .5;
+  if (gt - h.t0 > .2) { h.from = rel(h); h.t0 = gt; h.dur = .2; }
+}
+
+/* ---------- Step ---------- */
+function step() {
+  if (mode === 'fall') {
+    return;
+  }
+  if (auto) for (const i of [0, 1]) {
+    const h = hands[i];
+    if (h.ball && gt - h.ball.tc >= held() - .01 && gt - lastThrow > beat * .8 && (N > 2 || balls.length < 2 || hands[1 - i].ball === null || hands[1 - i].ball.tc >= h.ball.tc)) toss(i);
+  }
+  if (gt > nextAdd + 2.5) { enter(hands[0].ball ? 1 : 0, .8); N++; schedule(); } // stalling doesn't keep the next ball away
+  for (const b of balls.filter(b => b.air).sort((p, q) => p.air.t + p.air.F - q.air.t - q.air.F)) {
+    const t = b.air.t + b.air.F, i = b.air.to, h = hands[i];
+    if (t > gt) break;
+    if (b.air.bad) return fail(i, b, true);
+    if (h.ball) { if (gt > t + GRACE) return fail(i, b); continue; }
+    hold(i, b, t); thud();
+    if (h.buf) toss(i, h.buf === true ? undefined : h.buf);
+  }
+}
+function fail(i, hit, wob) {
+  if (auto) return reset(true);
+  const e = .01, held = hands[i].ball;
+  for (const b of balls) {
+    const p = at(b), q = b.air ? at(b, gt - e) : p;
+    b.free = { ...place(b), vx: (p.x - q.x) / e, vy: (p.y - q.y) / e, va: b.air && K === 'clubs' ? b.air.turn * 6.3 / b.air.F : 0 };
+  }
+  const s = hands[i].s;
+  Object.assign(hit.free, { vx: -s * .9, vy: 2.6, y: hit.free.y + (wob ? 0 : R), va: -s * 7 }); hit.vs = -s * 12;
+  if (held) { Object.assign(held.free, { vx: s * .7, vy: 1.5, va: s * 4 }); held.vs = s * 9; }
+  for (const b of balls) b.air = null;
+  hands.forEach(h => { h.from = rel(h); h.t0 = gt; h.dur = .4; h.hold = false; h.ball = null; });
+  mode = 'fall'; document.body.classList.remove('playing'); failAt = gt; rate = .55; crash(); try { navigator.vibrate?.(120) } catch {}
+  const secs = Math.floor(gt - clock0), rec = throws > bestThrows();
+  if (rec) { best = { throws, n: N, secs }; store.set('jug-best-' + K, JSON.stringify(best)); }
+  if (window.Acct) { Acct.record('jug', K, 'p'); send(K, throws); send('held', held1); if (K === 'balls') send('held_balls', held1); send('long', secs); send('long_' + K, secs); if (throws) TimesLB.submit('jug', K, throws, { secs }); }
+  $('overt').textContent = rec ? 'New best!' : 'Dropped!';
+  $('why').textContent = wob ? 'That ring wobbled too much to catch.' : `A second ${one()} landed in your ${i ? 'right' : 'left'} hand.`;
+  $('o2n').textContent = K; store.set('jug-flick', usual);
+  $('pop').classList.remove('go'); $('o1').textContent = throws; $('o2').textContent = N; $('o3').textContent = mmss(secs); showBest();
+}
+const mmss = s => Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0');
+function showBest() {
+  const t = bestThrows(), secs = best.throws === t ? best.secs : 0;
+  for (const e of [$('best0'), $('best1')]) { e.hidden = !t; e.innerHTML = t ? `<span>Most throws</span> <b class="notr">${t.toLocaleString()}${secs ? ' (' + mmss(secs) + ')' : ''}</b>` : ''; }
+}
+function pop(t) { const p = $('pop'); p.textContent = t; p.classList.remove('go'); void p.offsetWidth; p.classList.add('go'); }
+
+/* ---------- Drawing ---------- */
+function size() { dpr = Math.min(devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight; cv.width = W * dpr; cv.height = H * dpr; safeB = parseFloat(getComputedStyle(document.body).paddingBottom) || 0; if (!$('hud').hidden) hudB = $('hud').getBoundingClientRect().bottom; if (!sc) sc = fit(); }
+function fit() {
+  let top = height(Math.max(3, N || 3));
+  if (K === 'clubs') top = top * 1.22 + .3; // room for throws that go over the line
+  else { for (const b of balls || []) if (b.air) top = Math.max(top, b.air.H); if (K === 'rings') top += .45; }
+  return Math.min(W / 1.75, (H - hudB - safeB - 50) / (top + .95));
+}
+const X = x => W / 2 + x * sc, Y = y => H - safeB - .68 * sc - 22 - y * sc;
+
+function hand(h, front) {
+  const p = pos(h), shake = gt < h.lock ? Math.sin(gt * 70) * .02 : 0, z = sc * (1 + p.y * .35);
+  c.save(); c.translate(X(p.x + shake), Y(p.y)); c.scale(h.s * z, z); c.rotate(-.07 - rel(h).x * .05 + (K === 'clubs' ? h.curl * .2 : 0));
+  Hands.draw(c, K, h.curl, !!front, skin); c.restore();
+}
+function club(b) {
+  const p = place(b), z = Math.max(sc, 64), L = () => { c.beginPath(); c.moveTo(-.03, .37); c.lineTo(-.028, .1); c.bezierCurveTo(-.04, 0, -.105, -.08, -.105, -.22); c.bezierCurveTo(-.105, -.34, -.075, -.42, -.045, -.45); c.quadraticCurveTo(0, -.475, .045, -.45); c.bezierCurveTo(.075, -.42, .105, -.34, .105, -.22); c.bezierCurveTo(.105, -.08, .04, 0, .028, .1); c.lineTo(.03, .37); c.closePath(); };
+  c.save(); c.translate(X(p.x), Y(p.y)); c.scale(z, z); c.rotate(p.a); c.lineJoin = 'round';
+  c.beginPath(); c.arc(0, .385, .045, 0, 7); c.fillStyle = b.col; c.fill(); c.lineWidth = .02; c.strokeStyle = '#111'; c.stroke();
+  L(); c.stroke(); c.fillStyle = '#f4f1ea'; c.fill(); c.save(); c.clip();
+  c.fillStyle = b.col; c.fillRect(-.2, -.37, .4, .29); c.fillRect(-.2, -.04, .4, .035); c.fillRect(-.2, .3, .4, .1);
+  c.fillStyle = '#0003'; c.fillRect(.035, -.5, .1, .9); c.fillStyle = '#fff6'; c.fillRect(-.06, -.5, .025, .6); c.restore(); c.restore();
+}
+function ring(b) {
+  const p = place(b), z = Math.max(sc, 64), w = Math.min(b.w, 1.3) * (b.hand >= 0 && !b.free ? Math.exp(-(gt - b.tc) * 7) : 1), rx = Math.max(.03, .125 + .11 * w * Math.sin(gt * 15)), ry = .29, a = p.a + .75 * w * Math.sin(gt * 11.3);
+  c.save(); c.translate(X(p.x), Y(p.y)); c.scale(z, z); c.rotate(a); c.lineCap = 'butt';
+  const e = (lw, col, dx = 0) => { c.beginPath(); c.ellipse(dx, 0, rx, ry, 0, 0, 7); c.lineWidth = lw; c.strokeStyle = col; c.stroke(); };
+  e(.105, '#111', .012); e(.08, b.col);
+  c.setLineDash([.1, .262]); c.lineDashOffset = b.spin * .25; e(.08, b.col === '#f2efe6' ? '#ef4b4b' : '#fffffff0'); c.setLineDash([]);
+  e(.016, '#fff8', -.02); c.restore();
+}
+function item(b) {
+  if (K === 'balls') ball(b); else if (K === 'clubs') club(b); else ring(b);
+  if (b.hand >= 0 && mode === 'play' && !b.free) { // time left before the next one lands in this hand
+    const nx = arrivals(b.hand)[0]; if (nx === undefined) return; const f = clamp((nx - gt) / (beat * 1.8), 0, 1), q = K === 'balls' ? at(b) : pos(hands[b.hand]);
+    if (f < 1) { c.beginPath(); c.arc(X(q.x), Y(q.y), K === 'balls' ? Math.max(R * sc, 9) + 6 : .27 * sc, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * f); c.lineWidth = 4; c.lineCap = 'round'; c.strokeStyle = f < .35 ? '#ff5a4f' : '#ffd166'; c.stroke(); }
+  }
+}
+function ball(b) {
+  const p = at(b), r = Math.max(R * sc, 9), x = X(p.x), y = Y(p.y);
+  if (b.air) for (let k = 5; k > 0; k--) { const t = gt - k * .028; if (t < b.air.t) continue; const q = at(b, t); c.globalAlpha = .05 * (6 - k) * .7; c.fillStyle = b.col; c.beginPath(); c.arc(X(q.x), Y(q.y), r * (1 - k * .09), 0, 7); c.fill(); }
+  c.globalAlpha = 1; c.save(); c.translate(x, y);
+  c.beginPath(); c.arc(0, 0, r, 0, 7); c.fillStyle = b.col; c.fill(); c.save(); c.clip();
+  c.rotate(b.spin); c.fillStyle = b.col === '#f2efe6' ? '#ef4b4b' : '#fff'; c.globalAlpha = .88; c.fillRect(-r, -r * .2, 2 * r, r * .4);
+  c.globalAlpha = .2; c.fillStyle = '#000'; c.fillRect(-r, r * .2, 2 * r, r); c.restore();
+  const g = c.createRadialGradient(-r * .35, -r * .45, r * .1, 0, 0, r * 1.05); g.addColorStop(0, '#ffffffa0'); g.addColorStop(.4, '#ffffff00'); g.addColorStop(1, '#00000080');
+  c.fillStyle = g; c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.lineWidth = Math.max(1, r * .07); c.strokeStyle = '#0009'; c.stroke(); c.restore();
+}
+function draw() {
+  c.setTransform(dpr, 0, 0, dpr, 0, 0); c.fillStyle = '#191919'; c.fillRect(0, 0, W, H);
+  c.fillStyle = '#262626'; // faint dots hang in the air so you can feel the zoom
+  const hw = Math.ceil(W / 2 / sc / .6);
+  for (let j = 0; Y(j * .6 + .6) > -9; j++) for (let i = -hw; i <= hw; i++) { c.beginPath(); c.arc(X((i + (j % 2) / 2) * .6), Y(j * .6 + .6), Math.max(1.5, .022 * sc), 0, 7); c.fill(); }
+  if (K === 'clubs' && mode !== 'over') { // the height to aim for
+    lineY = lineY ? lerp(lineY, height(N), .06) : height(N);
+    const y = Y(lineY + ARM.clubs); c.save(); c.setLineDash([10, 10]); c.lineWidth = 2; c.strokeStyle = '#ffd16677'; c.beginPath(); c.moveTo(0, y); c.lineTo(W, y); c.stroke(); c.restore();
+  }
+  hands.forEach(h => hand(h)); balls.forEach(item); hands.forEach(h => hand(h, true));
+  const now = performance.now(); marks = marks.filter(m => now - m.at < 450); // the path your finger took
+  for (const m of [...marks, ...[...fingers.values()].map(f => ({ pts: f.pts, at: now, col: '#ffffff' }))]) {
+    if (m.pts.length < 2) continue; c.globalAlpha = .5 * (1 - (now - m.at) / 450); c.lineWidth = 7; c.lineCap = c.lineJoin = 'round'; c.strokeStyle = m.col; c.beginPath(); m.pts.forEach((q, j) => j ? c.lineTo(q.x, q.y) : c.moveTo(q.x, q.y)); c.stroke(); c.globalAlpha = 1;
+  }
+}
+
+/* ---------- Loop ---------- */
+function frame(now) {
+  requestAnimationFrame(frame);
+  if (mode === 'play' && !paused && document.querySelector('dialog[open]')) pause();
+  stalled();
+  const dt = Math.min((now - last) / 1000, .05); last = now;
+  if (!paused && !frozen) advance(dt);
+  draw();
+}
+const shownText = {}, put = (id, t) => { if (shownText[id] !== t) { shownText[id] = t; $(id).textContent = t; } };
+function advance(dt) {
+  if (mode === 'play' && rate < 1) rate = Math.min(1, rate + dt * .6);
+  const d = dt * rate; gt += d; beat = Math.max(beatFor(N), beat - SPEEDUP * d);
+  step();
+  for (const b of balls) {
+    b.spin += b.vs * d * (b.hand >= 0 && !b.free ? 0 : 1);
+    if (b.free) { b.free.vy -= 9 * d; b.free.x += b.free.vx * d; b.free.y += b.free.vy * d; b.free.a += b.free.va * d; }
+  }
+  for (const [i, h] of hands.entries()) { const nx = arrivals(i)[0]; h.curl = lerp(h.curl, h.ball ? 1 : nx - gt < .3 || gt - h.t0 < .2 ? .05 : K === 'balls' ? .4 : .3, 1 - Math.exp(-d * 18)); }
+  sep = lerp(sep, .46 + .045 * clamp(N - 3, 0, 8), 1 - Math.exp(-d * 2));
+  sc = lerp(sc, fit(), 1 - Math.exp(-dt * 2.2));
+  if (mode === 'play') {
+    const t = started ? gt - clock0 : 0, left = nextAdd - gt;
+    put('cnt', many(N)); put('clock', mmss(t)); put('soon', left < 3.2 && left > 0 ? `New ${one()} in ${Math.ceil(left)}` : ''); if (started) timeNow(t);
+  }
+  if (mode === 'fall' && gt - failAt > .75) { mode = 'over'; rate = 1; $('over').hidden = false; $('hud').hidden = true; $('again').focus({ preventScroll: true }); }
+}
+function play() {
+  reset(false); mode = 'play'; paused = false; for (const k of ['over', 'paused']) $(k).hidden = true; $('hud').hidden = $('sound').hidden = false;
+  document.body.classList.add('playing', 'ingame'); scrollTo(0, 0); size(); $('score').textContent = 0; pop(K === 'balls' ? 'Tap right' : 'Flick up on the right'); fingers.clear(); wake();
+}
+function pause() { paused = true; fingers.clear(); $('paused').hidden = false; }
+function toMenu() {
+  mode = 'menu'; paused = false; for (const k of ['over', 'paused', 'hud', 'sound']) $(k).hidden = true; $('pop').classList.remove('go');
+  document.body.classList.remove('playing', 'ingame'); pick(K);
+}
+
+/* ---------- Hands: only what's unlocked shows ---------- */
+const handOpen = k => k === 'classic' || !!(window.ACH && window.Acct && Acct.profile && Acct.profile.ach && Acct.profile.ach[ACH.UNLOCK.jughand[k]]);
+let skin = 'classic';
+function paintHands() {
+  const have = Object.keys(Hands.NAMES).filter(handOpen), want = store.get('jug-hands'); skin = have.includes(want) ? want : 'classic';
+  $('handpanel').hidden = have.length < 2; if (have.length < 2) return;
+  $('handpick').innerHTML = have.map(k => `<button type="button" role="radio" data-b="${k}" aria-checked="${k === skin}"><canvas width="256" height="288" aria-hidden="true"></canvas><span>${Hands.NAMES[k]}</span></button>`).join('');
+  for (const b of $('handpick').children) { const x = b.firstChild.getContext('2d'); x.translate(122, 168); x.scale(450, 450); for (const f of [false, true]) Hands.draw(x, 'balls', .15, f, b.dataset.b); }
+}
+$('handpick').onclick = e => { const b = e.target.closest('[data-b]'); if (!b) return; store.set('jug-hands', b.dataset.b); paintHands(); $('handpick').querySelector(`[data-b="${skin}"]`).focus(); };
+
+/* ---------- Sound ---------- */
+let ac; 
+function wake() { try { ac ??= new (window.AudioContext || webkitAudioContext)(); if (ac.state !== 'running') ac.resume()?.catch?.(() => {}); } catch {} }
+function tone(f, len, vol, type = 'triangle', to = f, wait = 0) {
+  if (!soundOn() || auto || !ac || ac.state !== 'running') return;
+  const t = ac.currentTime + wait, o = ac.createOscillator(), g = ac.createGain(); o.type = type; o.frequency.setValueAtTime(f, t); o.frequency.exponentialRampToValueAtTime(to, t + len);
+  g.gain.setValueAtTime(vol, t); g.gain.exponentialRampToValueAtTime(.001, t + len); o.connect(g).connect(ac.destination); o.start(t); o.stop(t + len);
+}
+const SC = [0, 4, 7, 9, 12, 9, 7, 4];
+function note(i) { tone(262 * 2 ** ((SC[throws % 8] + (i ? 0 : -12)) / 12), .28, .2); }
+function thud() { tone(150, .07, .22, 'sine', 70); }
+function chime() { [784, 988, 1175].forEach((f, i) => tone(f, .25, .09, 'sine', f, i * .07)); }
+function crash() { tone(330, .6, .22, 'sawtooth', 55); }
+
+/* ---------- Input ---------- */
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); wake(); const i = e.clientX < innerWidth / 2 ? 0 : 1;
+  if (K === 'balls') return tap(i);
+  if (mode !== 'play' || paused) return;
+  try { cv.setPointerCapture(e.pointerId); } catch {}
+  fingers.set(e.pointerId, { i, pts: [{ x: e.clientX, y: e.clientY, t: e.timeStamp }], top: e.clientY });
+});
+cv.addEventListener('pointermove', e => {
+  const f = fingers.get(e.pointerId); if (!f) return;
+  const list = e.getCoalescedEvents?.() || []; for (const q of list.length ? list : [e]) track(f, { x: q.clientX, y: q.clientY, t: q.timeStamp });
+});
+for (const k of ['pointerup', 'pointercancel']) cv.addEventListener(k, e => { const f = fingers.get(e.pointerId); if (f) { fling(f); fingers.delete(e.pointerId); } });
+function track(f, q) {
+  const up = f.pts[0].y - f.top;
+  if (up > 30 && q.y > f.top + 14) { fling(f); f.pts = [q]; f.top = q.y; return; }   // coming back down: that was the throw
+  if (up <= 30 && q.y >= f.pts[0].y) { f.pts = [q]; f.top = q.y; return; }            // winding up
+  f.pts.push(q); f.top = Math.min(f.top, q.y);
+  const h = hands[f.i]; if (h.ball) h.drag = clamp((f.pts[0].y - q.y) / 900, 0, .12);
+}
+function stalled() { // finger stopped at the top without lifting: throw now
+  const now = performance.now();
+  for (const f of fingers.values()) if (f.pts[0].y - f.top > 40 && now - f.pts[f.pts.length - 1].t > 80) { const q = f.pts[f.pts.length - 1]; fling(f); f.pts = [q]; f.top = q.y; }
+}
+function read(pts) { // strength and straightness of a flick
+  const n = pts.findIndex(q => q.y === Math.min(...pts.map(q => q.y))), P = pts.slice(0, n + 1), a = P[0], z = P[n], dx = z.x - a.x, dy = a.y - z.y, len = Math.hypot(dx, dy) || 1;
+  let v = .05; for (let j = 0, k = 0; k < P.length; k++) { while (P[k].t - P[j + 1]?.t >= 20) j++; const t = P[k].t - P[j].t; if (t >= 8) v = Math.max(v, (P[j].y - P[k].y) / t); }
+  const dev = Math.max(...P.map(q => Math.abs(dx * (a.y - q.y) - dy * (q.x - a.x)) / len)), slant = Math.atan2(Math.abs(dx), dy) * 180 / Math.PI;
+  const part = (x, [lo, hi]) => Math.max(0, (x - lo) / (hi - lo));
+  return { dy, f: Math.sqrt(dy / 200 * v / 1.3), w: part(slant, SLANT) + part(Math.max(0, dev - 3) / len, CURVE), slant, dev };
+}
+function fling(f) {
+  if (f.pts.length < 2) return; const sw = read(f.pts); if (sw.dy < 24) return;
+  marks.push({ pts: f.pts, at: performance.now(), col: K === 'clubs' ? '#ffd166' : sw.w < .15 ? '#43c478' : sw.w < .7 ? '#ffd166' : '#ff5a4f' });
+  tap(f.i, sw); hands[f.i].drag = 0;
+}
+addEventListener('pointerup', wake); cv.addEventListener('touchmove', e => e.preventDefault(), { passive: false }); addEventListener('contextmenu', e => { if (document.body.classList.contains('ingame')) e.preventDefault(); });
+addEventListener('keydown', e => {
+  if (e.repeat || K !== 'balls' || mode !== 'play' || paused) return; const k = e.key.toLowerCase(), i = ['arrowleft', 'a', 'f'].includes(k) ? 0 : ['arrowright', 'l', 'j', 'd'].includes(k) ? 1 : -1;
+  if (i >= 0) { e.preventDefault(); wake(); tap(i); }
+});
+$('play').onclick = $('again').onclick = play; $('tomenu').onclick = toMenu;
+$('lbbtn').onclick = $('lbbtn2').onclick = () => TimesLB.open('jug', K);
+function pick(k) {
+  K = k; store.set('jug-mode', k); loadBest(); showBest(); $('say').textContent = SAY[k]; lineY = 0;
+  for (const m in SAY) $('m-' + m).setAttribute('aria-checked', m === k);
+  reset(true);
+}
+for (const m in SAY) $('m-' + m).onclick = () => pick(m);
+const carryOn = () => { paused = false; rate = .25; $('paused').hidden = true; wake(); };
+$('resume').onclick = carryOn;
+document.addEventListener('visibilitychange', () => { if (document.hidden && mode === 'play') pause(); });
+// the back arrow is the way out: it asks during a game, and goes to the menu from the results
+$('backbtn').onclick = e => { if (mode === 'menu') return; e.preventDefault(); if (mode === 'play') { pause(); $('leavedlg').showModal(); } else toMenu(); };
+$('stay').onclick = () => { $('leavedlg').close(); carryOn(); }; $('leaveyes').onclick = () => { $('leavedlg').close(); toMenu(); };
+const paintSound = () => { $('sound').classList.toggle('off', !soundOn()); $('sound').setAttribute('aria-pressed', soundOn()); };
+$('sound').onclick = () => { store.set('games-sound', soundOn() ? 'off' : 'on'); paintSound(); wake(); $('sound').blur(); };
+$('helpbtn').onclick = () => $('howto').showModal(); $('howclose').onclick = () => $('howto').close(); $('howto').onclick = e => { if (e.target === $('howto')) $('howto').close(); };
+addEventListener('resize', size);
+paintSound(); N = 1; size(); pick(K); paintHands(); requestAnimationFrame(t => { last = t; frame(t); });
+if (window.Acct && Acct.on) Acct.on(() => { paintHands(); showBest(); });
+if (location.hostname === 'localhost' && /jugtest/.test(location.search)) window.__jug = { pick, play, tap, advance, draw, pause, stop(v = true) { frozen = v }, get s() { return { gt, N, mode, paused, throws, clock: gt - clock0, lastThrow, hands, balls, arrivals, skin } }, set skip(v) { clock0 -= v; }, get beat() { return beat }, get HOLD() { return held() } };
+})();
+</script>
+</body>
+</html>
